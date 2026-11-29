@@ -1,6 +1,6 @@
 # Native virtual MIDI acceptance
 
-Start with the [Windows bridge and hardware test](../bridge/TESTING.md). The 0.1.0 probe uses a Windows-managed A/B pair to test AM4-Edit enumeration, SysEx transport, and USB reconnection on build 26300.9974. AM4-Edit connected and Gain tracked both ways. Replugging USB required reopening v0.1.0. Retest with v0.1.1 using the saved port mapping.
+Start with the [Windows bridge and hardware test](../bridge/TESTING.md). The 0.1.0 probe uses a Windows-managed A/B pair to test AM4-Edit enumeration, SysEx transport, and USB reconnection on build 26300.9974. AM4-Edit connected and Gain tracked both ways. Replugging USB required reopening v0.1.0. On November 29, 2026, the v0.1.1 retest passed on the same rig. The console reported port removal, waited for the saved ports, and reopened them automatically. Gain tracking resumed. The last visible cumulative counts were 8,776 complete SysEx messages toward the AM4 and 8,775 toward AM4-Edit, with zero missing log entries.
 
 The next transport test is an application-owned virtual device with MIDI 1.0 client exposure. Passing the A/B test alone does not establish compatibility for that endpoint type.
 
