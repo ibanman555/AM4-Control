@@ -1,6 +1,6 @@
 # Native virtual MIDI acceptance
 
-Start with the [Windows bridge and hardware test](../bridge/TESTING.md). The 0.1.0 probe uses a Windows-managed A/B pair to test AM4-Edit enumeration, SysEx transport, and USB reconnection on build 26300.9974. Hardware acceptance is pending.
+Start with the [Windows bridge and hardware test](../bridge/TESTING.md). The 0.1.0 probe uses a Windows-managed A/B pair to test AM4-Edit enumeration, SysEx transport, and USB reconnection on build 26300.9974. AM4-Edit connected and Gain tracked both ways. Replugging USB required reopening v0.1.0. Retest with v0.1.1 using the saved port mapping.
 
 The next transport test is an application-owned virtual device with MIDI 1.0 client exposure. Passing the A/B test alone does not establish compatibility for that endpoint type.
 

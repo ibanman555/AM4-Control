@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 internal static class Program
 {
-    const string Version = "0.1.0";
+    const string Version = "0.1.1";
     static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AM4-Control", "Bridge");
     static readonly string Config = Path.Combine(Folder, "ports.txt");
     static readonly CancellationTokenSource Stop = new CancellationTokenSource();
@@ -55,6 +55,63 @@ internal static class Program
         return ids;
     }
 
+    // Latch removal until the owner releases this route, even if the same ID
+    // returns between two presence checks.
+    sealed class PortWatch : IDisposable
+    {
+        readonly DeviceWatcher watcher;
+        readonly string first, second;
+        public volatile bool Removed;
+        public PortWatch(bool input, string first, string second)
+        {
+            this.first = first;
+            this.second = second;
+            watcher = DeviceInformation.CreateWatcher(input ? MidiInPort.GetDeviceSelector() : MidiOutPort.GetDeviceSelector());
+            watcher.Added += Added;
+            watcher.Updated += Updated;
+            watcher.Removed += OnRemoved;
+            watcher.Start();
+        }
+        void Added(DeviceWatcher sender, DeviceInformation device) { }
+        void Updated(DeviceWatcher sender, DeviceInformationUpdate device) { }
+        void OnRemoved(DeviceWatcher sender, DeviceInformationUpdate device)
+        {
+            if (Matches(device.Id, first, second)) Removed = true;
+        }
+        public static bool Matches(string id, string first, string second)
+        {
+            return string.Equals(id, first, StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(id, second, StringComparison.OrdinalIgnoreCase);
+        }
+        public void Dispose()
+        {
+            watcher.Removed -= OnRemoved;
+            watcher.Added -= Added;
+            watcher.Updated -= Updated;
+            var status = watcher.Status;
+            if (status == DeviceWatcherStatus.Started || status == DeviceWatcherStatus.EnumerationCompleted) watcher.Stop();
+        }
+    }
+
+    // AM4-Edit repeats this discovery request while waiting for the device.
+    // Idle sessions and ordinary parameter traffic are never timed out.
+    sealed class Discovery
+    {
+        static readonly byte[] Request = {0xf0,0,1,0x74,0x7f,0,0x7a,0xf7};
+        long first;
+        int count;
+        public void Observe(bool hardware, byte[] bytes, long now)
+        {
+            if (hardware && CompleteSysEx(bytes)) { count = 0; return; }
+            if (!hardware && bytes.SequenceEqual(Request))
+            {
+                if (count == 0) first = now;
+                if (count < 3) count++;
+            }
+        }
+        public bool TimedOut(long now) { return count >= 3 && now - first >= 8000; }
+    }
+
     // A generation owns all four handles. A failed generation never replays its traffic.
     sealed class Route : IDisposable
     {
@@ -63,11 +120,26 @@ internal static class Program
         readonly object gate = new object();
         readonly Capture capture;
         bool active;
+        PortWatch inputs, outputs;
+        readonly Discovery discovery = new Discovery();
+        readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+        public string ReconnectReason()
+        {
+            lock (gate)
+            {
+                if (Broken) return "MIDI send failed";
+                if (inputs.Removed || outputs.Removed) return "selected MIDI port removed";
+                if (discovery.TimedOut(clock.ElapsedMilliseconds)) return "editor discovery received no hardware reply";
+                return null;
+            }
+        }
         public volatile bool Broken;
         public Route(Capture capture) { this.capture = capture; }
 
         public async Task Open(string[] ids)
         {
+            inputs = new PortWatch(true, ids[0], ids[2]);
+            outputs = new PortWatch(false, ids[1], ids[3]);
             hardwareOut = await MidiOutPort.FromIdAsync(ids[1]);
             editorOut = await MidiOutPort.FromIdAsync(ids[3]);
             hardwareIn = await MidiInPort.FromIdAsync(ids[0]);
@@ -92,7 +164,9 @@ internal static class Program
                 {
                     var data = e.Message.RawData;
                     (hardware ? editorOut : hardwareOut).SendBuffer(data);
-                    capture.Packet(hardware, data.ToArray());
+                    var bytes = data.ToArray();
+                    discovery.Observe(hardware, bytes, clock.ElapsedMilliseconds);
+                    capture.Packet(hardware, bytes);
                 }
                 catch (Exception ex) { Broken = true; Console.Error.WriteLine("Route failure: " + ex.Message); }
             }
@@ -100,6 +174,8 @@ internal static class Program
         public void Dispose()
         {
             lock (gate) { active = false; }
+            if (inputs != null) inputs.Dispose();
+            if (outputs != null) outputs.Dispose();
             if (hardwareIn != null) { hardwareIn.MessageReceived -= FromHardware; hardwareIn.Dispose(); }
             if (editorIn != null) { editorIn.MessageReceived -= FromEditor; editorIn.Dispose(); }
             if (hardwareOut != null) hardwareOut.Dispose();
@@ -159,17 +235,22 @@ internal static class Program
             {
                 using (var route = new Route(capture))
                 {
+                    if (!await Present(ids)) throw new IOException("Waiting for saved MIDI ports to return.");
                     await route.Open(ids);
                     previousError = "";
                     Console.WriteLine("Connected. Open AM4-Edit on side A. Ctrl+C to finish.");
                     capture.Event("CONNECTED");
                     int ticks = 0;
+                    string reason;
                     do
                     {
                         await Task.Delay(1500, Stop.Token);
                         if (++ticks % 4 == 0) Console.WriteLine(capture.Summary());
-                    } while (!route.Broken && await Present(ids));
-                    capture.Event("DISCONNECTED");
+                        reason = route.ReconnectReason();
+                        if (reason == null && !await Present(ids)) reason = "selected MIDI port unavailable";
+                    } while (reason == null);
+                    Console.WriteLine("Reconnecting: " + reason);
+                    capture.Event("DISCONNECTED " + reason);
                 }
             }
             catch (Exception ex)
@@ -186,6 +267,14 @@ internal static class Program
     {
         if (args.Contains("--self-test"))
         {
+            var probe = new byte[]{0xf0,0,1,0x74,0x7f,0,0x7a,0xf7};
+            var discovery = new Discovery();
+            if (discovery.TimedOut(20000)) throw new Exception("Idle route timed out");
+            foreach (var time in new long[]{100,200,300}) discovery.Observe(false, probe, time);
+            if (discovery.TimedOut(8099) || !discovery.TimedOut(8100)) throw new Exception("Discovery timeout regression");
+            discovery.Observe(true, new byte[]{0xf0,0xf7}, 9000);
+            if (discovery.TimedOut(20000)) throw new Exception("Reply failed to clear timeout");
+            if (!PortWatch.Matches("a","A","B") || PortWatch.Matches("C","A","B")) throw new Exception("Port matching regression");
             using (var capture = new Capture(Path.GetTempFileName()))
             {
                 capture.Packet(false, new byte[]{0xf0,0xf7});
