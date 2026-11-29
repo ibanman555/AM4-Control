@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 internal static class Program
 {
-    const string Version = "0.1.1";
+    const string Version = "0.2.0";
     static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AM4-Control", "Bridge");
     static readonly string Config = Path.Combine(Folder, "ports.txt");
     static readonly CancellationTokenSource Stop = new CancellationTokenSource();
@@ -115,7 +115,9 @@ internal static class Program
     // A generation owns all four handles. A failed generation never replays its traffic.
     sealed class Route : IDisposable
     {
-        MidiInPort hardwareIn, editorIn;
+        MidiInPort hardwareIn, editorIn, codeIn;
+        IMidiOutPort codeOut;
+        Gain gain;
         IMidiOutPort hardwareOut, editorOut;
         readonly object gate = new object();
         readonly Capture capture;
@@ -146,11 +148,28 @@ internal static class Program
             editorIn = await MidiInPort.FromIdAsync(ids[2]);
             if (hardwareIn == null || editorIn == null || hardwareOut == null || editorOut == null)
                 throw new IOException("A port is missing or busy.");
+            if (ids.Length == 6)
+            {
+                codeIn = await MidiInPort.FromIdAsync(ids[4]);
+                codeOut = await MidiOutPort.FromIdAsync(ids[5]);
+                if (codeIn == null || codeOut == null) throw new IOException("Code 2 port unavailable.");
+                gain = new Gain(b => hardwareOut.SendBuffer(b.AsBuffer()), b => codeOut.SendBuffer(b.AsBuffer()));
+            }
             lock (gate)
             {
+                if (gain != null) codeIn.MessageReceived += FromCode;
                 hardwareIn.MessageReceived += FromHardware;
                 editorIn.MessageReceived += FromEditor;
                 active = true;
+            }
+        }
+        void FromCode(MidiInPort source, MidiMessageReceivedEventArgs e)
+        {
+            lock (gate)
+            {
+                if (!active || Broken) return;
+                try { gain.Turn(e.Message.RawData.ToArray(), clock.ElapsedMilliseconds); }
+                catch (Exception ex) { Broken=true; Console.Error.WriteLine(ex.Message); }
             }
         }
         void FromHardware(MidiInPort source, MidiMessageReceivedEventArgs e) { Forward(true, e); }
@@ -163,8 +182,9 @@ internal static class Program
                 try
                 {
                     var data = e.Message.RawData;
-                    (hardware ? editorOut : hardwareOut).SendBuffer(data);
                     var bytes = data.ToArray();
+                    if (gain != null && gain.Observe(hardware,bytes,clock.ElapsedMilliseconds)) return;
+                    (hardware ? editorOut : hardwareOut).SendBuffer(data);
                     discovery.Observe(hardware, bytes, clock.ElapsedMilliseconds);
                     capture.Packet(hardware, bytes);
                 }
@@ -174,6 +194,8 @@ internal static class Program
         public void Dispose()
         {
             lock (gate) { active = false; }
+            if (codeIn != null) { codeIn.MessageReceived -= FromCode; codeIn.Dispose(); }
+            if (codeOut != null) codeOut.Dispose();
             if (inputs != null) inputs.Dispose();
             if (outputs != null) outputs.Dispose();
             if (hardwareIn != null) { hardwareIn.MessageReceived -= FromHardware; hardwareIn.Dispose(); }
@@ -223,8 +245,8 @@ internal static class Program
     {
         var ins = await Ports(true);
         var outs = await Ports(false);
-        return new[] {ids[0], ids[2]}.All(id => ins.Any(p => p.Id == id))
-            && new[] {ids[1], ids[3]}.All(id => outs.Any(p => p.Id == id));
+        return ids.Where((id,index) => index%2 == 0).All(id => ins.Any(p => p.Id == id))
+            && ids.Where((id,index) => index%2 == 1).All(id => outs.Any(p => p.Id == id));
     }
     static async Task Run(string[] ids, Capture capture)
     {
@@ -267,6 +289,7 @@ internal static class Program
     {
         if (args.Contains("--self-test"))
         {
+            Gain.Test();
             var probe = new byte[]{0xf0,0,1,0x74,0x7f,0,0x7a,0xf7};
             var discovery = new Discovery();
             if (discovery.TimedOut(20000)) throw new Exception("Idle route timed out");
@@ -289,6 +312,15 @@ internal static class Program
         var ids = !args.Contains("--setup") && File.Exists(Config) ? File.ReadAllLines(Config) : await Setup();
         if (ids.Length != 4 || ids.Any(string.IsNullOrWhiteSpace) || ids[0] == ids[2] || ids[1] == ids[3])
             throw new IOException("Invalid saved ports. Run with --setup.");
+        if (args.Contains("--code2"))
+        {
+            string input = Pick("Code 2 encoder INPUT", await Ports(true), "Code 1");
+            string output = Pick("Code 2 LED OUTPUT", await Ports(false), "Code 1");
+            if (ids.Contains(input) || ids.Contains(output) || new[]{input,output}.Any(id => id.IndexOf("MIDIU_LOOP_",StringComparison.OrdinalIgnoreCase)>=0))
+                throw new IOException("Select the Code 2 USB ports for the encoder and LED.");
+            ids = ids.Concat(new[]{input, output}).ToArray();
+            Console.WriteLine("Code 2 Gain test active: CH1 CC4 relative input, CC72 ring feedback.");
+        }
         var path = Path.Combine(Folder, "bridge-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff") + ".log");
         Console.WriteLine("Session log: " + path);
         using (var capture = new Capture(path))

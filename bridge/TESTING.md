@@ -1,4 +1,4 @@
-# AM4 Bridge 0.1.1 • Windows x64 transport test
+# AM4 Bridge 0.2.0 • Windows x64 transport test
 
 ## Connect once
 
@@ -29,3 +29,7 @@ The session log path is printed on startup. Open `%LOCALAPPDATA%\AM4-Control\Bri
 This release tests a Windows-managed native A/B pair through the MIDI 1.0 application API. Creation of a private virtual device by the plugin itself is a separate SDK test. No MidiFire or loopMIDI component is used.
 
 [Microsoft Windows MIDI Services](https://microsoft.github.io/MIDI/) · [Microsoft loopback documentation](https://microsoft.github.io/MIDI/tools/midiloopbacksetup/)
+
+## Code 2 Gain test
+
+Close the previous bridge and Bome. Connect the Code 2 via USB, extract the ZIP and double-click Test-Code2-Gain.cmd. Select the Code 2 input and output (Code 1 on the reference rig). The bridge reuses the saved AM4 and side B mapping. In AM4-Edit keep both ports on side A and open the Amp block. Use the v2.10 mapping: channel 1 relative CC4, 127 up and 1 down, ring feedback CC72. Test the encoder in both directions, then change Gain in the editor and on the AM4. Check that the ring follows and the next detent starts from the new value. Hardware ring updates depend on the editor polling Gain. Double-clicking AM4-Bridge.exe still runs the ordinary bridge.
