@@ -1,0 +1,52 @@
+name: Windows bridge
+on:
+  push:
+    paths: ['bridge/**', 'src/**', 'test/**', '.github/workflows/bridge.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test
+      - run: dotnet publish bridge/AM4Bridge.csproj -c Release -o out
+      - run: ./out/AM4-Bridge.exe --self-test
+      - name: Package bridge
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content bridge/AM4Bridge.csproj -Raw)).Project.PropertyGroup.Version
+          Copy-Item bridge/TESTING.md out/
+          Compress-Archive out/AM4-Bridge.exe,out/TESTING.md AM4-Bridge-$version-win-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AM4-Bridge-win-x64
+          path: AM4-Bridge-*-win-x64.zip
+  prerelease:
+    if: github.ref == 'refs/heads/main'
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: AM4-Bridge-win-x64
+      - name: Publish immutable version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          asset=$(ls AM4-Bridge-*-win-x64.zip)
+          version=${asset#AM4-Bridge-}
+          tag="bridge-v${version%-win-x64.zip}"
+          if gh release view "$tag" >/dev/null 2>&1; then exit 0; fi
+          gh release create "$tag" "$asset" --target "$GITHUB_SHA" --prerelease --title "AM4 Bridge ${tag#bridge-v}" --notes "Windows x64 transport test. Hardware acceptance pending. See TESTING.md in the ZIP."

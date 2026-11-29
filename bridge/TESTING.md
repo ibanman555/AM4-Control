@@ -1,0 +1,31 @@
+# AM4 Bridge 0.1.0 • Windows x64 transport test
+
+## Connect once
+
+1. Close AM4-Edit and stop the Bome project so only the bridge routes editor traffic. Leave the AM4 USB cable connected. Stream Deck is unnecessary for this test.
+2. In Microsoft's Windows MIDI Services tools, create a **bidirectional loopback pair** named **AM4 Control**, with sides A and B exposed to MIDI 1.0 applications. In MIDI Settings look for loopback endpoints. If your tool offers separate names, use **AM4 Control (A)** and **AM4 Control (B)**. A single basic loopback echoes back to its sender and is unsuitable for this wiring.
+3. Extract the release ZIP and launch **AM4-Bridge.exe**. The first run lists numbered devices for each of four connections. Choose the physical AM4 for hardware input and output. Choose **B** for both editor-facing bridge ports. The program saves Windows device IDs. If it lists no B input or output, record which side is missing and the installed MIDI Services runtime version.
+4. Start AM4-Edit. In its MIDI device preferences choose **A** for **both** input and output. If A is absent, record which menu is missing it. If the editor rejects A, record its exact error. Never route A directly back to B in another app.
+5. On subsequent starts, the bridge reopens the saved IDs. To change devices run `AM4-Bridge.exe --setup`. For a source checkout on Windows, `dotnet run --project bridge` uses the .NET 8 SDK. The alternative `bridge\Start-Bridge.cmd` attempts a local build with the Windows .NET Framework compiler.
+
+## Record the result on the test PC
+
+Target: Windows 11 Pro 26H2 build 26300.9974. Note the exact Windows build, AM4 firmware, AM4-Edit version, MIDI Services version, and selected A/B names. Mark each item independently.
+
+| Check | Passing observation |
+|---|---|
+| Discovery | Both A directions appear in AM4-Edit and both B directions in the bridge. |
+| Handshake | AM4-Edit finishes connecting and reads the correct preset. The two complete-SysEx counters advance. |
+| Edit to hardware | With the Amp block visible, change Gain and Bass in the editor. The AM4 displays the same values. |
+| Hardware to Edit | Change those parameters on the AM4. The editor follows. Also try a preset change. |
+| Long messages | Read a preset. Compare the ordered F0…F7 frames and payloads against a known-good Bome capture of the same operation and preset. Ignore timestamps and unrelated periodic reads. A counter alone cannot prove payload integrity. |
+| Reconnection | Disconnect USB, wait for a disconnect, reconnect to the same socket. Repeat both parameter changes without restarting the bridge. Note separately whether AM4-Edit needed a rescan. |
+| Shutdown | Press Ctrl+C; the final summary prints and the log closes. Reopen the bridge and editor. |
+
+The session log path is printed on startup. Open `%LOCALAPPDATA%\AM4-Control\Bridge` for timestamped logs containing endpoint IDs, connection events, and full hex for each message accepted by the destination API. Endpoint acceptance and editor/hardware response are separate observations. A nonzero missing-log count invalidates a byte comparison. Existing sessions are never replayed. Windows may assign new device IDs when USB sockets change; use --setup in that case.
+
+**Bome fallback.** Close the bridge, restore the working v2.10 Bome project and the original editor ports. Record this as a separate control run. It does not establish native compatibility.
+
+This release tests a Windows-managed native A/B pair through the MIDI 1.0 application API. Creation of a private virtual device by the plugin itself is a separate SDK test. No MidiFire or loopMIDI component is used.
+
+[Microsoft Windows MIDI Services](https://microsoft.github.io/MIDI/) · [Microsoft loopback documentation](https://microsoft.github.io/MIDI/tools/midiloopbacksetup/)

@@ -1,15 +1,15 @@
 # AM4 Control
 
-Dedicated Windows Stream Deck + plugin for Fractal AM4. Independent of MidiFire.
+Dedicated Windows Stream Deck + control for the Fractal Audio AM4. The first milestone is a standalone bidirectional MIDI bridge for testing AM4-Edit on Windows 11 Pro 26H2 build 26300.9974.
 
-## Development status
+## Windows bridge test
 
-Early prototype, not ready for hardware use. First milestone: verify bidirectional SysEx routing between AM4 and AM4-Edit using native Windows MIDI Services virtual endpoints. Existing Bome routing is the fallback; loopMIDI is not required or planned.
+[Downloadable builds](https://github.com/ibanman555/AM4-Control/releases) · [Setup and hardware test](bridge/TESTING.md)
 
-## Architecture
-
-Stream Deck + → plugin → MIDI bridge → physical AM4 and virtual AM4-Edit endpoint. The bridge forwards editor traffic unchanged and observes replies for parameter synchronization. No automatic writes until the proven Bome baseline has been reviewed.
+AM4-Edit uses side A of a native Windows MIDI Services loopback pair. The bridge connects side B to the physical AM4, forwards messages in both directions, logs SysEx and reconnects to the selected device IDs. The existing v2.10 Bome project is the fallback. The bridge runs independently of MidiFire, Stream Deck and loopMIDI.
 
 ## Development
 
-The initial routing core is transport-independent and can be tested with `node --test` (Node.js 20+). Native Windows transport and Stream Deck SDK integration are pending.
+Bridge 0.1.0 is a transport test. Physical AM4 compatibility is pending. The dedicated Stream Deck + plugin, configurable keys, dials and touch actions, graphical feedback and controller writes are subsequent milestones. [Synchronization rules and acceptance criteria](docs/virtual-midi-test.md)
+
+Run the routing tests with `node --test`. On Windows, build the bridge with `dotnet publish bridge/AM4Bridge.csproj -c Release`. The release workflow tests the router and Windows executable before packaging a versioned prerelease.
