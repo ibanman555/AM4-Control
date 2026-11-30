@@ -10,7 +10,7 @@ AM4-Edit uses side A of a native Windows MIDI Services loopback pair. The bridge
 
 ## Livid Code 2 Gain test
 
-Bridge 0.2.0 includes `Test-Code2-Gain.cmd` for testing one encoder and its LED ring through the Code 2 USB MIDI ports. [Test instructions](bridge/TESTING.md#code-2-gain-test)
+Bridge 0.2.0 includes `Test-Code2-Gain.cmd` for testing one encoder and its LED ring through the Code 2 USB MIDI ports. Three-way Gain tracking and automatic USB reconnection passed on the test rig. [Test instructions](bridge/TESTING.md#code-2-gain-test)
 
 ## Development
 
