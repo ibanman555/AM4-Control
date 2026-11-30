@@ -2,6 +2,15 @@
 
 Dedicated Windows Stream Deck + control for the Fractal Audio AM4. The first milestone is a standalone bidirectional MIDI bridge for testing AM4-Edit on Windows 11 Pro 26H2 build 26300.9974.
 
+## Install Windows MIDI Services Tools
+
+Windows 11 25H2 and later includes the MIDI service and the bidirectional loopback transport. As of November 2026, the **Windows MIDI Services Tools** used to create the AM4 Control ports are a separate preview download and require manual installation.
+
+1. Open the [Microsoft MIDI releases page](https://github.com/microsoft/MIDI/releases).
+2. Find the latest Tools preview and expand **Assets** at the bottom of its release notes.
+3. Download the **Windows MIDI Services Tools** installer for your PC (**x64** for Intel/AMD). Follow that release’s installation instructions, including any steps for upgrading an older preview.
+4. Open **Windows MIDI Loopback Setup** and create the bidirectional pair named **AM4 Control**. Continue with the [bridge setup instructions](bridge/TESTING.md#connect-once).
+
 ## Windows bridge test
 
 [Downloadable builds](https://github.com/ibanman555/AM4-Control/releases) · [Setup and hardware test](bridge/TESTING.md)
