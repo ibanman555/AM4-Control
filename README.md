@@ -1,5 +1,8 @@
 # AM4 Control
 
+> [!IMPORTANT]
+> **AM4 Control is in development.** Follow the [setup instructions](bridge/TESTING.md#connect-once) carefully. AM4-Edit must use **AM4 Control (A)** for both input and output. In the bridge, select the **physical AM4** for the hardware ports and **AM4 Control (B)** for the editor ports. Incorrect port assignments can prevent AM4-Edit from communicating with the AM4.
+
 Dedicated Windows Stream Deck + control for the Fractal Audio AM4. The first milestone is a standalone bidirectional MIDI bridge for testing AM4-Edit on Windows 11 Pro 26H2 build 26300.9974.
 
 ## Install Windows MIDI Services Tools
