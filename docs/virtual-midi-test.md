@@ -74,3 +74,7 @@ On Delay selection, the hardware returned Digital Mono and formatted values incl
 On December 1, 2026, a Code 2 button press (`90 04 40`) triggered Bome to send the captured Delay request to AM4 Control (A). The bridge trace shows two requests during initial Delay activity, followed by a switch to Amp polling. At 16:08:01.250 UTC, while Amp polling was active, the bridge forwarded one isolated Delay request. The AM4 returned a matching response about 5.5 ms later. Edit continued polling Amp Gain, Bass and Mid through the end of the capture, and the operator observed no panel change. Bome displayed four sends without timestamps, so individual presses cannot all be matched to this trace.
 
 The single request successfully elicited a hardware reply. It did not switch the visible editor panel in this test. A Deck key can select a local parameter page independently. External control of Edit’s visible panel remains unverified.
+
+## Desktop slot selection via Windows UI Automation
+
+On December 1, 2026, the operator confirmed that running [Test-EditSlot.ps1](../bridge/Test-EditSlot.ps1) with `-Slot 2` opened the Amp panel on X1 Cleans. The probe locates the radio button whose accessible name starts with `Grid row 0 column 1:` in the AM4-Edit window and calls its selection action. The lookup uses the slot index and requires no stored mouse coordinates. Selecting slot 3 after moving the editor window and triggering selection from a physical Stream Deck + key are pending checks.
