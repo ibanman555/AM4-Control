@@ -24,6 +24,11 @@ AM4-Edit uses side A of a native Windows MIDI Services loopback pair. The bridge
 
 Bridge 0.2.0 includes `Test-Code2-Gain.cmd` for testing one encoder and its LED ring through the Code 2 USB MIDI ports. Three-way Gain tracking and automatic USB reconnection passed on the test rig. [Test instructions](bridge/TESTING.md#code-2-gain-test)
 
+## Parameter maps
+
+- [Amp parameter map](docs/mappings/AM4-Amp-Parameter-Map.xlsx) — Amp-tab layouts and SysEx addresses for 251 models. The workbook identifies 21 assignments verified by individual edits and 2,058 inferred from the model sweep.
+- [Effects parameter map](docs/mappings/AM4-Effects-Parameter-Map.xlsx) — 502 catalog entries across 16 effects blocks, including selector choices and hardware readbacks for Delay and Phaser. NAM and Pitch addresses remain open.
+
 ## Development
 
 On Windows build 26300.9974, v0.1.0 passed editor discovery and two-way Gain tracking. USB reconnection required reopening the bridge. Version 0.1.1 monitors selected port removal and retries unanswered editor discovery. In the v0.1.1 hardware test, the bridge automatically reconnected after USB was unplugged and reinserted, and Gain tracking resumed. The dedicated Stream Deck + plugin, configurable keys, dials and touch actions, graphical feedback and controller writes are subsequent milestones. [Synchronization rules and acceptance criteria](docs/virtual-midi-test.md)
