@@ -8,6 +8,14 @@ Bridge v0.2.0 passed the three-way Gain and USB reconnect tests on Windows 11 Pr
 
 The next transport test is an application-owned virtual device with MIDI 1.0 client exposure. Passing the A/B test alone does not establish compatibility for that endpoint type.
 
+## Stream Deck + preset and block view
+
+The four upper keys represent preset slots 1–4 in signal-chain order. Preserve empty positions. A key press selects that block for the four dials. Each touchscreen segment shows its parameter name and formatted value. Holding the rightmost segment advances one group of four. A preset change invalidates old slot and dial assignments before the next encoder write. Block selection on the Deck can be local; changing the open panel in AM4-Edit requires independent verification.
+
+The [forgefx-midi AM4 codec](https://github.com/sKuhLight/forgefx-midi/tree/master/src/am4) describes four slot registers, block type IDs, parameter names and value formatting. Its blockTypes.ts comment and setParam.ts implementation differ by one on the starting slot address. Confirm slot order from a known preset capture. Also verify the order of the visible editor controls separately from parameter IDs or poll order.
+
+For the first capture use the ordinary v0.2.0 bridge with the saved A/B routing. Start on another preset, recall a known four-block preset in AM4-Edit, click Amp and capture the visible controls and values in a screenshot. Change one named parameter to a recorded value, pause, then change it again. Stop the bridge with Ctrl+C and retain the timestamped log. Compare editor requests with hardware replies. Check whether labels, units and layout are present or must be supplied by a firmware-aware catalog.
+
 ## v2.10 synchronization reference
 
 The reviewed source is AM4_Code2_v2.10_Hardware_Three_Way_Sync_Fix.bmtp. The transparent bridge implements the two existing editor/hardware routes. It originates no reads or writes. Preserve these controller rules when implementing the Stream Deck actions:
