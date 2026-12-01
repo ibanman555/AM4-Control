@@ -68,3 +68,9 @@ The video starts on Delay in X1 Cleans. With the chain unchanged, the operator s
 Each event was followed by reads for the selected block. Both Amp events also included the same operation for ID `4E 01` during setup. For a passive display, use the following block-specific parameter reads to confirm the panel. The preceding reorder test also produced this operation during refresh. It is evidence of panel activity, and its effect when sent by an external controller remains untested.
 
 On Delay selection, the hardware returned Digital Mono and formatted values including Time `500 ms` (parameter `0C 00`), Feedback `10.0 %` (`0E 00`), and Mix `30.0 %` (`01 00`). These were initial reads during panel selection. Encoder writes to these Delay parameters were outside this test.
+
+## External Delay request while Edit displayed Amp
+
+On December 1, 2026, a Code 2 button press (`90 04 40`) triggered Bome to send the captured Delay request to AM4 Control (A). The bridge trace shows two requests during initial Delay activity, followed by a switch to Amp polling. At 16:08:01.250 UTC, while Amp polling was active, the bridge forwarded one isolated Delay request. The AM4 returned a matching response about 5.5 ms later. Edit continued polling Amp Gain, Bass and Mid through the end of the capture, and the operator observed no panel change. Bome displayed four sends without timestamps, so individual presses cannot all be matched to this trace.
+
+The single request successfully elicited a hardware reply. It did not switch the visible editor panel in this test. A Deck key can select a local parameter page independently. External control of Edit’s visible panel remains unverified.
