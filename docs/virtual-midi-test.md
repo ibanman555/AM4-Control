@@ -42,3 +42,15 @@ On the JMPre-1 Clean1 Amp page, AM4-Edit requested these parameters of block `3A
 | Treble | `40 00` | `9.60` |
 
 The recorded Gain sweep ended at 3.02. For this model the bridge can obtain the displayed values directly from hardware replies. The capture does not establish a general source for parameter labels, page order, or a command to select the editor's active panel from an external button.
+
+## Same-preset block reorder, December 1, 2026
+
+In X1 Cleans, the video shows Delay moving from slot 3 to slot 2 and back. The bridge recorded 8,097 complete SysEx messages toward hardware and 8,096 toward Edit, with zero missing log entries. The four effect descriptors in each completed polling cycle followed the visible chain.
+
+| State | Effect descriptor IDs in order (hex) | Visible chain |
+| --- | --- | --- |
+| Before moving Delay | 5E 3A 46 5A | WAH, AMP, DLY, PHR |
+| Delay moved left | 5E 46 3A 5A | WAH, DLY, AMP, PHR |
+| Delay restored | 5E 3A 46 5A | WAH, AMP, DLY, PHR |
+
+Edit wrote to address bytes `4E 01 10 00 01 00` on the first move and `4E 01 11 00 01 00` on the return. Both hardware responses included the display text `70` (Delay ID 0x46 in decimal). The reordered descriptor cycle began at 15:49:44.499 UTC and the restored cycle at 15:49:50.248 UTC. A cycle just after the second write still showed the previous order. For a passive display, collect a complete cycle before updating the four buttons and exclude the trailing Control descriptor (ID 0x02). This test verified the middle-slot swap with Edit open. Stream Deck + hardware testing remains pending.
