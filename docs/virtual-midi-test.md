@@ -54,3 +54,17 @@ In X1 Cleans, the video shows Delay moving from slot 3 to slot 2 and back. The b
 | Delay restored | 5E 3A 46 5A | WAH, AMP, DLY, PHR |
 
 Edit wrote to address bytes `4E 01 10 00 01 00` on the first move and `4E 01 11 00 01 00` on the return. Both hardware responses included the display text `70` (Delay ID 0x46 in decimal). The reordered descriptor cycle began at 15:49:44.499 UTC and the restored cycle at 15:49:50.248 UTC. A cycle just after the second write still showed the previous order. For a passive display, collect a complete cycle before updating the four buttons and exclude the trailing Control descriptor (ID 0x02). This test verified the middle-slot swap with Edit open. Stream Deck + hardware testing remains pending.
+
+## Editor block selection, December 1, 2026
+
+The video starts on Delay in X1 Cleans. With the chain unchanged, the operator selected Amp, Delay, then Amp. Bridge 0.2.0 recorded 5,496 complete SysEx messages each way with zero missing log entries.
+
+| Visible selection | UTC of first matching Edit request | Block ID | Following address and operation bytes |
+| --- | --- | --- | --- |
+| Amp | 15:52:43.457 | `3A 00` | `01 7D 17 00` |
+| Delay | 15:52:47.998 | `46 00` | `01 7D 17 00` |
+| Amp | 15:52:52.939 | `3A 00` | `01 7D 17 00` |
+
+Each event was followed by reads for the selected block. Both Amp events also included the same operation for ID `4E 01` during setup. For a passive display, use the following block-specific parameter reads to confirm the panel. The preceding reorder test also produced this operation during refresh. It is evidence of panel activity, and its effect when sent by an external controller remains untested.
+
+On Delay selection, the hardware returned Digital Mono and formatted values including Time `500 ms` (parameter `0C 00`), Feedback `10.0 %` (`0E 00`), and Mix `30.0 %` (`01 00`). These were initial reads during panel selection. Encoder writes to these Delay parameters were outside this test.
