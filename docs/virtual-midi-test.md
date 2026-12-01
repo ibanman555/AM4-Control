@@ -27,3 +27,18 @@ The reviewed source is AM4_Code2_v2.10_Hardware_Three_Way_Sync_Fix.bmtp. The tra
 - The first controller acceptance test must alternate edits on hardware, editor and dial for each of the eight controls, including both tone layouts. Check dial graphics and confirm the next detent starts from the latest actual value.
 
 The Windows bridge, the existing JavaScript router tests, and the future Stream Deck plugin have different acceptance criteria. The plugin UI and controller-write path follow the transport tests.
+
+## Paired AM4-Edit video and SysEx capture, December 1, 2026
+
+Bridge 0.2.0 logged 14,307 complete SysEx messages in each direction and zero missing log entries. The video showed WAH, AMP, DLY, REV on the first preset and WAH, AMP, DLY, PHR on the second. Hardware replies to descriptor reads (address bytes `5D 0F 0D 00` following the block ID) contained the full names WahWah, Amp, Delay, Reverb and Phaser plus their short labels. In these replies the unpacked payload contains the full name at byte offset 4 and the short label at offset 36. The sequence of those four descriptors matched the visible chain on both presets. A same-preset block reorder is still needed to verify slot tracking independently of block identity.
+
+On the JMPre-1 Clean1 Amp page, AM4-Edit requested these parameters of block `3A 00`. Hardware replies with operation `0D 00` carried the following display text at offset 8 of the unpacked payload. To unpack, concatenate the seven low bits of each payload byte most significant bit first, then read successive eight-bit bytes. The payload starts at SysEx byte offset 16 and excludes the checksum and terminator.
+
+| Edit label (from video) | Parameter address bytes | Hardware display text |
+| --- | --- | --- |
+| Gain | `0B 00` | `3.55` |
+| Bass | `3E 00` | `-1.92` |
+| Mid | `3F 00` | `-1.68` |
+| Treble | `40 00` | `9.60` |
+
+The recorded Gain sweep ended at 3.02. For this model the bridge can obtain the displayed values directly from hardware replies. The capture does not establish a general source for parameter labels, page order, or a command to select the editor's active panel from an external button.
