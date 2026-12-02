@@ -22,24 +22,41 @@ Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
 public static class EditorWheel {
-    [DllImport("user32.dll")]
-    static extern IntPtr SendMessageTimeout(IntPtr hwnd, uint message, IntPtr wparam,
-        IntPtr lparam, uint flags, uint timeout, out UIntPtr result);
-    [DllImport("user32.dll")]
-    static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint process);
-    public static void Turn(int hwnd, int process, int x, int y, int ticks) {
-        uint owner;
-        var window = new IntPtr(hwnd);
-        GetWindowThreadProcessId(window, out owner);
-        if (hwnd == 0 || owner != process) throw new InvalidOperationException("Editor window changed");
-        if (x < -32768 || x > 32767 || y < -32768 || y > 32767)
-            throw new InvalidOperationException("Editor point outside wheel coordinates");
-        var point = new IntPtr((y << 16) | (x & 65535));
-        var delta = new IntPtr((120 * Math.Sign(ticks)) << 16);
-        for (int i=0; i<Math.Abs(ticks); i++) {
-            UIntPtr result;
-            if (SendMessageTimeout(window,0x020A,delta,point,2,150,out result)==IntPtr.Zero)
-                throw new InvalidOperationException("Editor wheel timed out");
+    [StructLayout(LayoutKind.Sequential)]
+    struct Point { public int X, Y; }
+    [DllImport("user32.dll")] static extern bool GetCursorPos(out Point point);
+    [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(Point point);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint process);
+    [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+    [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr hwnd, uint message,
+        IntPtr wparam, IntPtr lparam, uint flags, uint timeout, out UIntPtr result);
+    public static void Turn(int process, int x, int y, int ticks) {
+        var dpi = SetThreadDpiAwarenessContext(new IntPtr(-4));
+        Point start, current;
+        var target = new Point { X = x, Y = y };
+        try {
+            var hwnd = WindowFromPoint(target);
+            uint owner;
+            GetWindowThreadProcessId(hwnd, out owner);
+            if (hwnd == IntPtr.Zero || owner != process)
+                throw new InvalidOperationException("Uncover editor knob");
+            if (!GetCursorPos(out start) || !SetCursorPos(x,y))
+                throw new InvalidOperationException("Cursor unavailable");
+            try {
+                var point = new IntPtr((y << 16) | (x & 65535));
+                var delta = new IntPtr((120 * Math.Sign(ticks)) << 16);
+                for (int i=0; i<Math.Abs(ticks); i++) {
+                    UIntPtr result;
+                    if (SendMessageTimeout(hwnd,0x020A,delta,point,2,150,out result)==IntPtr.Zero)
+                        throw new InvalidOperationException("Editor wheel timed out");
+                }
+            } finally {
+                if (GetCursorPos(out current) && current.X==x && current.Y==y)
+                    SetCursorPos(start.X,start.Y);
+            }
+        } finally {
+            if (dpi!=IntPtr.Zero) SetThreadDpiAwarenessContext(dpi);
         }
     }
 }
@@ -146,13 +163,16 @@ while ($null -ne ($line=[Console]::ReadLine())) {
                     'wheel' {
                         $e=$v.element
                         $rect=$e.Current.BoundingRectangle
-                        $wnd=$e
-                        while ($wnd -and !$wnd.Current.NativeWindowHandle) {
-                            $wnd=[TreeWalker]::RawViewWalker.GetParent($wnd)
-                        }
-                        if ($wnd -and $wnd.Current.ProcessId -eq $script:editorRoot.Current.ProcessId) {
-                            [EditorWheel]::Turn($wnd.Current.NativeWindowHandle,$wnd.Current.ProcessId,
+                        if ($s.slots[$s.selected] -eq 'AMP' -and $v.name -eq 'Gain') {
+                            $s.gainTicks=$ticks
+                        } else {
+                            try {
+                                [EditorWheel]::Turn($script:editorRoot.Current.ProcessId,
                                 [int]($rect.Left+$rect.Width/2),[int]($rect.Top+$rect.Height/2),$ticks)
+                            } catch {
+                                $s.params[$cmd.index].value=$_.Exception.GetBaseException().Message
+                                $s.turnError=$true
+                            }
                         }
                     }
                     'range' {
@@ -186,7 +206,7 @@ while ($null -ne ($line=[Console]::ReadLine())) {
                         if (($ticks -gt 0) -ne $on) {$v.toggle.Toggle()}
                     }
                 }
-                $s=Snapshot
+                if (!$s.ContainsKey('gainTicks') -and !$s.turnError) { $s=Snapshot }
             }
         }
     } catch { $s=@{slots=@('','','','');selected=-1;params=@();hint=$_.Exception.Message} }

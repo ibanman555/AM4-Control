@@ -4,7 +4,19 @@ const args = process.argv.slice(2);
 function argument(name) { return args[args.indexOf(name) + 1]; }
 
 const host = new WebSocket('ws://127.0.0.1:' + Number(argument('-port')));
-const blocks = require('./blocks').blockView(host,argument('-pluginUUID'));
+let blockGainVisible = false;
+const blocks = require('./blocks').blockView(host,argument('-pluginUUID'), {
+  watch(visible) {
+    if (blockGainVisible === visible) return;
+    blockGainVisible = visible;
+    if (visible) poll();
+  },
+  turn(ticks) {
+    if (!ready || !Number.isInteger(ticks) || Math.abs(ticks) > 127) return false;
+    bridge.write('TURN ' + ticks + '\n');
+    return true;
+  }
+});
 const contexts = new Set();
 let bridge, current = 'Offline', ready = false;
 
@@ -23,7 +35,7 @@ function update(value) {
   for (const context of contexts) feedback(context);
 }
 function poll() {
-  if (!contexts.size) return;
+  if (!contexts.size && !blockGainVisible) return;
   if (ready) { bridge.write('GET\n'); return; }
   if (bridge) return;
   const socket = net.createConnection('\\\\.\\pipe\\AM4-Control-Gain-v1');

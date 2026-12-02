@@ -6,7 +6,7 @@ const prefix = 'com.ibanman555.am4-control.';
 const profile = 'am4-blocks';
 const pageCount = 32;
 
-function blockView(host, pluginUUID) {
+function blockView(host, pluginUUID, gainBridge) {
   const visible = new Map();
   const queue = [];
   let worker, busy = false, last, signature;
@@ -45,7 +45,18 @@ function blockView(host, pluginUUID) {
       worker = child;
       const lines = readline.createInterface({input:child.stdout});
       lines.on('line',line=>{
-        try { refresh(JSON.parse(line)); } catch { refresh({slots:[],params:[],selected:-1,hint:'Editor read error'}); }
+        try {
+          const state = JSON.parse(line);
+          gainBridge?.watch(visible.size > 0 && state.slots?.[state.selected] === 'AMP' && state.params?.some(p => p.name === 'Gain'));
+          if (state.gainTicks) {
+            if (!gainBridge?.turn(state.gainTicks)) {
+              const gain = state.params.find(p => p.name === 'Gain');
+              if (gain) gain.value = 'Bridge offline';
+            }
+            delete state.gainTicks;
+          }
+          refresh(state);
+        } catch { refresh({slots:[],params:[],selected:-1,hint:'Editor read error'}); }
         busy=false;
         if (queue.length) pump();
       });
@@ -67,7 +78,7 @@ function blockView(host, pluginUUID) {
     if (event==='keyUp' && role==='open') switchPage(device,0);
     if (event==='keyUp' && role==='back') send('switchToProfile',device,pluginUUID,{});
     if (!['param','slot'].includes(role)) return true;
-    if (event==='willDisappear') visible.delete(context);
+    if (event==='willDisappear') { visible.delete(context); if (!visible.size) gainBridge?.watch(false); }
     if (event==='willAppear') {
       const col=payload.coordinates?.column, page=payload.settings?.page;
       if (!Number.isInteger(col)||col<0||col>3||!Number.isInteger(page)||page<0||page>=pageCount) return true;
