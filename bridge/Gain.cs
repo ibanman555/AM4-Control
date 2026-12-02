@@ -37,7 +37,12 @@ internal sealed class Gain
         }
         return displayKnown ? value : (int?)null;
     }
-    public Gain(Action<byte[]> send, Action<byte[]> ring) { this.send = send; this.ring = ring; }
+    public Gain(Action<byte[]> send, Action<byte[]> ring, byte parameter = 11)
+    {
+        header[8] = parameter;
+        this.send = send;
+        this.ring = ring;
+    }
 
     byte[] Frame(byte action, byte size, byte[] payload)
     {
@@ -146,6 +151,16 @@ internal sealed class Gain
         if (!deck.Observe(true,reply,2002) || deck.Observe(true,reply,2003))
             throw new Exception("Interleaved dial and editor reads");
         var sent=new System.Collections.Generic.List<byte[]>();
+        var bassFrames = new List<byte[]>();
+        var bass = new Gain(bassFrames.Add, _ => {}, 12);
+        bass.DeckInput(1, 500);
+        if (bassFrames.Count != 1 || bassFrames[0][8] != 12 || bassFrames[0][10] != 14)
+            throw new Exception("Bass read address");
+        if (bass.Observe(true, reply, 501) || bassFrames.Count != 1)
+            throw new Exception("Gain reply applied to Bass");
+        if (!bass.Observe(true, bass.Frame(14,4,new byte[]{0,0,0,0,0}), 502)
+            || bassFrames.Count != 2 || bassFrames[1][8] != 12 || bassFrames[1][10] != 2)
+            throw new Exception("Bass readback and write");
         var leds=new System.Collections.Generic.List<byte[]>();
         var gain=new Gain(sent.Add,leds.Add);
         gain.Turn(new byte[]{176,4,127},0);

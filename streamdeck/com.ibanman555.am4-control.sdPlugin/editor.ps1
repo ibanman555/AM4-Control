@@ -163,8 +163,9 @@ while ($null -ne ($line=[Console]::ReadLine())) {
                     'wheel' {
                         $e=$v.element
                         $rect=$e.Current.BoundingRectangle
-                        if ($s.slots[$s.selected] -eq 'AMP' -and $v.name -eq 'Gain') {
+                        if ($s.slots[$s.selected] -eq 'AMP' -and $v.name -in 'Gain','Bass') {
                             $s.gainTicks=$ticks
+                            $s.bridgeParameter=$v.name
                         } else {
                             try {
                                 [EditorWheel]::Turn($script:editorRoot.Current.ProcessId,

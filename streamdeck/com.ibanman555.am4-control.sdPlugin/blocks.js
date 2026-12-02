@@ -47,13 +47,15 @@ function blockView(host, pluginUUID, gainBridge) {
       lines.on('line',line=>{
         try {
           const state = JSON.parse(line);
-          gainBridge?.watch(visible.size > 0 && state.slots?.[state.selected] === 'AMP' && state.params?.some(p => p.name === 'Gain'));
+          gainBridge?.watch(visible.size > 0 && state.slots?.[state.selected] === 'AMP' && state.params?.some(p => ['Gain','Bass'].includes(p.name)));
           if (state.gainTicks) {
-            if (!gainBridge?.turn(state.gainTicks)) {
-              const gain = state.params.find(p => p.name === 'Gain');
+            const parameter = state.bridgeParameter || 'Gain';
+            if (!gainBridge?.turn(state.gainTicks, parameter)) {
+              const gain = state.params.find(p => p.name === parameter);
               if (gain) gain.value = 'Bridge offline';
             }
             delete state.gainTicks;
+            delete state.bridgeParameter;
           }
           refresh(state);
         } catch { refresh({slots:[],params:[],selected:-1,hint:'Editor read error'}); }

@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 internal static class Program
 {
-    const string Version = "0.3.1";
+    const string Version = "0.3.2";
     static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AM4-Control", "Bridge");
     static readonly string Config = Path.Combine(Folder, "ports.txt");
     static readonly CancellationTokenSource Stop = new CancellationTokenSource();
@@ -117,7 +117,7 @@ internal static class Program
     {
         MidiInPort hardwareIn, editorIn, codeIn;
         IMidiOutPort codeOut;
-        Gain gain;
+        Gain gain, bass;
         IMidiOutPort hardwareOut, editorOut;
         readonly object gate = new object();
         readonly Capture capture;
@@ -155,6 +155,7 @@ internal static class Program
                 if (codeIn == null || codeOut == null) throw new IOException("Code 2 port unavailable.");
                 gain = new Gain(b => hardwareOut.SendBuffer(b.AsBuffer()), b => codeOut.SendBuffer(b.AsBuffer()));
             }
+            if (deck) bass = new Gain(b => hardwareOut.SendBuffer(b.AsBuffer()), _ => {}, 12);
             if (deck && gain == null) gain = new Gain(b => hardwareOut.SendBuffer(b.AsBuffer()), _ => {});
             lock (gate)
             {
@@ -164,12 +165,12 @@ internal static class Program
                 active = true;
             }
         }
-        public int? DeckInput(int ticks)
+        public int? DeckInput(bool isBass, int ticks)
         {
             lock (gate)
             {
                 if (!active || Broken) return null;
-                try { return gain.DeckInput(ticks, clock.ElapsedMilliseconds); }
+                try { return (isBass ? bass : gain).DeckInput(ticks, clock.ElapsedMilliseconds); }
                 catch (Exception ex) { Broken = true; Console.Error.WriteLine(ex.Message); return null; }
             }
         }
@@ -194,6 +195,7 @@ internal static class Program
                     var data = e.Message.RawData;
                     var bytes = data.ToArray();
                     if (gain != null && gain.Observe(hardware,bytes,clock.ElapsedMilliseconds)) return;
+                    if (bass != null && bass.Observe(hardware,bytes,clock.ElapsedMilliseconds)) return;
                     (hardware ? editorOut : hardwareOut).SendBuffer(data);
                     discovery.Observe(hardware, bytes, clock.ElapsedMilliseconds);
                     capture.Packet(hardware, bytes);
