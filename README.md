@@ -45,7 +45,7 @@ Run the routing tests with `node --test`. On Windows, build the bridge with `dot
 
 ## One-button AM4 block view (Windows test)
 
-[Download AM4 Control 0.2.6](https://github.com/ibanman555/AM4-Control/raw/refs/heads/main/downloads/AM4-Control-0.2.6.streamDeckPlugin). Install over the Gain plugin. Run [Bridge 0.3.4](https://github.com/ibanman555/AM4-Control/releases/tag/bridge-v0.3.4) with `--streamdeck`, connect AM4-Edit, open **FX Edit**, and keep its window restored. Drag **AM4 Control → Open AM4 Control** onto one key of your normal Stream Deck + profile.
+[Download AM4 Control 0.2.7](https://github.com/ibanman555/AM4-Control/raw/refs/heads/main/downloads/AM4-Control-0.2.7.streamDeckPlugin). Install over the Gain plugin. Run [Bridge 0.3.4](https://github.com/ibanman555/AM4-Control/releases/tag/bridge-v0.3.4) with `--streamdeck`, connect AM4-Edit, open **FX Edit**, and keep its window restored. Drag **AM4 Control → Open AM4 Control** onto one key of your normal Stream Deck + profile.
 
 Press the key to enter AM4 Blocks. The four top keys follow the editor's FX slots from left to right. A lighter background marks the selected slot. Press another slot to select it in AM4-Edit and return to the first bank. Labels and values follow the visible editor controls in reading order, with Level and Bypass at the end. Swipe left for the next four controls and right to return. The lower-left Back key returns to the previous profile.
 
