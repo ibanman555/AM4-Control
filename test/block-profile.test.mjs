@@ -35,3 +35,22 @@ test('Windows PowerShell loads the editor helper and reports an absent editor', 
   assert.equal(state.selected,-1);
   assert.equal(state.hint,'Open AM4-Edit');
 });
+
+test('Shiver Clean editor captions retain values and units', {skip:process.platform!=='win32'}, async()=>{
+  const {execFileSync}=await import('node:child_process');
+  const {fileURLToPath}=await import('node:url');
+  const helper=fileURLToPath(new URL('../streamdeck/com.ibanman555.am4-control.sdPlugin/editor.ps1',import.meta.url));
+  const script=`
+    . $env:AM4_TEST_HELPER
+    $rows = foreach ($caption in 'Gain: 4.96, Modifier Disabled','Presence: 5.00','Bright: On, Modifier Disabled','Level: 0.0 dB') {
+      Read-ControlCaption $caption
+    }
+    ConvertTo-Json -InputObject $rows -Compress
+  `;
+  const output=execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-Command',script],
+    {input:'',encoding:'utf8',timeout:20000,env:{...process.env,AM4_TEST_HELPER:helper}});
+  assert.deepEqual(JSON.parse(output),[
+    {name:'Gain',value:'4.96'},{name:'Presence',value:'5.00'},
+    {name:'Bright',value:'On'},{name:'Level',value:'0.0 dB'}
+  ]);
+});

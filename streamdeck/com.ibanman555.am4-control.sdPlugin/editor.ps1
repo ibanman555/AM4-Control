@@ -16,6 +16,39 @@ function Pattern($e,$id) {
     $p=$null
     if ($e.TryGetCurrentPattern($id,[ref]$p)) { return $p }
 }
+# Coordinates from UI Automation are physical screen pixels. Route wheel input to
+# the editor window owning this element, even when Virtual Plus has focus.
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class EditorWheel {
+    [DllImport("user32.dll")]
+    static extern IntPtr SendMessageTimeout(IntPtr hwnd, uint message, IntPtr wparam,
+        IntPtr lparam, uint flags, uint timeout, out UIntPtr result);
+    [DllImport("user32.dll")]
+    static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint process);
+    public static void Turn(int hwnd, int process, int x, int y, int ticks) {
+        uint owner;
+        var window = new IntPtr(hwnd);
+        GetWindowThreadProcessId(window, out owner);
+        if (hwnd == 0 || owner != process) throw new InvalidOperationException("Editor window changed");
+        if (x < -32768 || x > 32767 || y < -32768 || y > 32767)
+            throw new InvalidOperationException("Editor point outside wheel coordinates");
+        var point = new IntPtr((y << 16) | (x & 65535));
+        var delta = new IntPtr((120 * Math.Sign(ticks)) << 16);
+        for (int i=0; i<Math.Abs(ticks); i++) {
+            UIntPtr result;
+            if (SendMessageTimeout(window,0x020A,delta,point,2,150,out result)==IntPtr.Zero)
+                throw new InvalidOperationException("Editor wheel timed out");
+        }
+    }
+}
+'@
+function Read-ControlCaption([string]$caption) {
+    if ($caption -match '^(.+?):\s*(.+?)(?:,\s*Modifier\s+(?:Enabled|Disabled))?$') {
+        return @{name=$Matches[1].Trim();value=$Matches[2].Trim()}
+    }
+}
 function Snapshot {
     $proc = @(Get-Process -Name 'AM4-Edit','AM4 Edit','AM4-Editor','AM4-Edit-x64' -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0)
     if ($proc.Count -ne 1) { throw 'Open AM4-Edit' }
@@ -62,7 +95,16 @@ function Snapshot {
             $range=Pattern $e ([RangeValuePattern]::Pattern)
             $toggle=Pattern $e ([TogglePattern]::Pattern)
             $vp=Pattern $e ([ValuePattern]::Pattern)
-            if ($range -and !$range.Current.IsReadOnly) {
+            $caption=Read-ControlCaption ([string]$c.Name)
+            if ($caption -and $c.ControlType -eq [ControlType]::Slider -and (!$range -or $range.Current.IsReadOnly)) {
+                $n=$caption.name; $val=$caption.value; $kind='wheel'
+            } elseif ($caption -and $c.ControlType -eq [ControlType]::CheckBox -and !$toggle) {
+                $child=$e.FindFirst([TreeScope]::Descendants,[PropertyCondition]::new([AutomationElement]::IsTogglePatternAvailableProperty,$true))
+                if (!$child) { continue }
+                $toggle=Pattern $child ([TogglePattern]::Pattern)
+                if (!$toggle) { continue }
+                $n=$caption.name; $val=$caption.value; $kind='toggle'
+            } elseif ($range -and !$range.Current.IsReadOnly) {
                 $kind='range'; $val=$range.Current.Value.ToString('0.##',$inv)
                 if ($vp -and $vp.Current.Value) { $val=$vp.Current.Value }
             } elseif ($toggle -and $c.ControlType -ne [ControlType]::TabItem) {
@@ -82,6 +124,7 @@ function Snapshot {
     }
     $ordered=@($controls | Sort-Object shared,row,x)
     $seen=@{}; $ordered=@(foreach($ctl in $ordered){if(!$seen.ContainsKey($ctl.name)){ $seen[$ctl.name]=1; $ctl }})
+    $script:editorRoot=$root
     $script:tiles=$tiles
     $script:items=$ordered
     $hint=if (!($tiles | Where-Object {$_})) {'No FX slots'} elseif (!$anchor) {'Open FX Edit'} elseif ($sel -lt 0) {'Select block'} elseif (!$ordered.Count) {'No controls'} else {''}
@@ -100,6 +143,18 @@ while ($null -ne ($line=[Console]::ReadLine())) {
             if ($v.id -eq $cmd.id -and $v.name -eq $cmd.name) {
                 $ticks=[math]::Max(-127,[math]::Min(127,[int]$cmd.ticks))
                 switch ($v.kind) {
+                    'wheel' {
+                        $e=$v.element
+                        $rect=$e.Current.BoundingRectangle
+                        $wnd=$e
+                        while ($wnd -and !$wnd.Current.NativeWindowHandle) {
+                            $wnd=[TreeWalker]::RawViewWalker.GetParent($wnd)
+                        }
+                        if ($wnd -and $wnd.Current.ProcessId -eq $script:editorRoot.Current.ProcessId) {
+                            [EditorWheel]::Turn($wnd.Current.NativeWindowHandle,$wnd.Current.ProcessId,
+                                [int]($rect.Left+$rect.Width/2),[int]($rect.Top+$rect.Height/2),$ticks)
+                        }
+                    }
                     'range' {
                         $r=$v.range.Current; $step=$r.SmallChange
                         if (!($step -gt 0)) {$step=($r.Maximum-$r.Minimum)/1000}
