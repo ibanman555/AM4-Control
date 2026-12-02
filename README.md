@@ -34,3 +34,7 @@ Bridge 0.2.0 includes `Test-Code2-Gain.cmd` for testing one encoder and its LED 
 On Windows build 26300.9974, v0.1.0 passed editor discovery and two-way Gain tracking. USB reconnection required reopening the bridge. Version 0.1.1 monitors selected port removal and retries unanswered editor discovery. In the v0.1.1 hardware test, the bridge automatically reconnected after USB was unplugged and reinserted, and Gain tracking resumed. The dedicated Stream Deck + plugin, configurable keys, dials and touch actions, graphical feedback and controller writes are subsequent milestones. [Synchronization rules and acceptance criteria](docs/virtual-midi-test.md)
 
 Run the routing tests with `node --test`. On Windows, build the bridge with `dotnet publish bridge/AM4Bridge.csproj -c Release`. The release workflow tests the router and Windows executable before packaging a versioned prerelease.
+
+## Virtual Stream Deck + for Windows
+
+[Download Virtual Plus v3](downloads/AM4-Virtual-Plus-v3-Windows-x64.zip). Extract the ZIP and follow `Start-Here.txt`. It includes the executable and simulator source. Windows testing confirmed Elgato device recognition, key presses, dial rotation, touchscreen page swipes and display feedback.
