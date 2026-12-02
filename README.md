@@ -24,6 +24,10 @@ AM4-Edit uses side A of a native Windows MIDI Services loopback pair. The bridge
 
 Bridge 0.2.0 includes `Test-Code2-Gain.cmd` for testing one encoder and its LED ring through the Code 2 USB MIDI ports. Three-way Gain tracking and automatic USB reconnection passed on the test rig. [Test instructions](bridge/TESTING.md#code-2-gain-test)
 
+## Stream Deck + AMP Gain test
+
+[Install the AMP Gain plugin](https://github.com/ibanman555/AM4-Control/raw/refs/heads/main/downloads/AM4-Control-Gain-0.1.0.streamDeckPlugin) and use [AM4 Bridge 0.3.0](https://github.com/ibanman555/AM4-Control/releases/tag/bridge-v0.3.0) in `--streamdeck` mode. [Windows test instructions](bridge/TESTING.md#stream-deck--amp-gain). Live AM4 acceptance is pending.
+
 ## Parameter maps
 
 - [Amp parameter map](docs/mappings/AM4-Amp-Parameter-Map.xlsx) — Amp-tab layouts and SysEx addresses for 251 models. The workbook identifies 21 assignments verified by individual edits and 2,058 inferred from the model sweep.
@@ -31,7 +35,7 @@ Bridge 0.2.0 includes `Test-Code2-Gain.cmd` for testing one encoder and its LED 
 
 ## Development
 
-On Windows build 26300.9974, v0.1.0 passed editor discovery and two-way Gain tracking. USB reconnection required reopening the bridge. Version 0.1.1 monitors selected port removal and retries unanswered editor discovery. In the v0.1.1 hardware test, the bridge automatically reconnected after USB was unplugged and reinserted, and Gain tracking resumed. The dedicated Stream Deck + plugin, configurable keys, dials and touch actions, graphical feedback and controller writes are subsequent milestones. [Synchronization rules and acceptance criteria](docs/virtual-midi-test.md)
+On Windows build 26300.9974, v0.1.0 passed editor discovery and two-way Gain tracking. USB reconnection required reopening the bridge. Version 0.1.1 monitors selected port removal and retries unanswered editor discovery. In the v0.1.1 hardware test, the bridge automatically reconnected after USB was unplugged and reinserted, and Gain tracking resumed. Model-specific pages and configurable keys are planned. [Synchronization rules and acceptance criteria](docs/virtual-midi-test.md)
 
 Run the routing tests with `node --test`. On Windows, build the bridge with `dotnet publish bridge/AM4Bridge.csproj -c Release`. The release workflow tests the router and Windows executable before packaging a versioned prerelease.
 

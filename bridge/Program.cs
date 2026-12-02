@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 internal static class Program
 {
-    const string Version = "0.2.0";
+    const string Version = "0.3.0";
     static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AM4-Control", "Bridge");
     static readonly string Config = Path.Combine(Folder, "ports.txt");
     static readonly CancellationTokenSource Stop = new CancellationTokenSource();
@@ -138,7 +138,7 @@ internal static class Program
         public volatile bool Broken;
         public Route(Capture capture) { this.capture = capture; }
 
-        public async Task Open(string[] ids)
+        public async Task Open(string[] ids, bool deck)
         {
             inputs = new PortWatch(true, ids[0], ids[2]);
             outputs = new PortWatch(false, ids[1], ids[3]);
@@ -155,12 +155,22 @@ internal static class Program
                 if (codeIn == null || codeOut == null) throw new IOException("Code 2 port unavailable.");
                 gain = new Gain(b => hardwareOut.SendBuffer(b.AsBuffer()), b => codeOut.SendBuffer(b.AsBuffer()));
             }
+            if (deck && gain == null) gain = new Gain(b => hardwareOut.SendBuffer(b.AsBuffer()), _ => {});
             lock (gate)
             {
-                if (gain != null) codeIn.MessageReceived += FromCode;
+                if (codeIn != null) codeIn.MessageReceived += FromCode;
                 hardwareIn.MessageReceived += FromHardware;
                 editorIn.MessageReceived += FromEditor;
                 active = true;
+            }
+        }
+        public int? DeckInput(int ticks)
+        {
+            lock (gate)
+            {
+                if (!active || Broken) return null;
+                try { return gain.DeckInput(ticks, clock.ElapsedMilliseconds); }
+                catch (Exception ex) { Broken = true; Console.Error.WriteLine(ex.Message); return null; }
             }
         }
         void FromCode(MidiInPort source, MidiMessageReceivedEventArgs e)
@@ -248,7 +258,7 @@ internal static class Program
         return ids.Where((id,index) => index%2 == 0).All(id => ins.Any(p => p.Id == id))
             && ids.Where((id,index) => index%2 == 1).All(id => outs.Any(p => p.Id == id));
     }
-    static async Task Run(string[] ids, Capture capture)
+    static async Task Run(string[] ids, Capture capture, bool deck)
     {
         string previousError = "";
         while (!Stop.IsCancellationRequested)
@@ -258,7 +268,11 @@ internal static class Program
                 using (var route = new Route(capture))
                 {
                     if (!await Present(ids)) throw new IOException("Waiting for saved MIDI ports to return.");
-                    await route.Open(ids);
+                    await route.Open(ids, deck);
+                    using var pipeStop = CancellationTokenSource.CreateLinkedTokenSource(Stop.Token);
+                    Task pipe = deck ? DeckPipe.Serve(route.DeckInput, pipeStop.Token) : Task.CompletedTask;
+                    try
+                    {
                     previousError = "";
                     Console.WriteLine("Connected. Open AM4-Edit on side A. Ctrl+C to finish.");
                     capture.Event("CONNECTED");
@@ -267,12 +281,19 @@ internal static class Program
                     do
                     {
                         await Task.Delay(1500, Stop.Token);
+                        if (deck && pipe.IsCompleted) await pipe;
                         if (++ticks % 4 == 0) Console.WriteLine(capture.Summary());
                         reason = route.ReconnectReason();
                         if (reason == null && !await Present(ids)) reason = "selected MIDI port unavailable";
                     } while (reason == null);
                     Console.WriteLine("Reconnecting: " + reason);
                     capture.Event("DISCONNECTED " + reason);
+                    }
+                    finally
+                    {
+                        pipeStop.Cancel();
+                        try { await pipe; } catch (OperationCanceledException) when (pipeStop.IsCancellationRequested) {}
+                    }
                 }
             }
             catch (Exception ex)
@@ -329,7 +350,7 @@ internal static class Program
                 Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion", "UBR", "?"));
             foreach (var id in ids) capture.Event("PORT " + id);
             Console.CancelKeyPress += (s,e) => { e.Cancel = true; Stop.Cancel(); };
-            try { await Run(ids, capture); } catch (OperationCanceledException) { if (!Stop.IsCancellationRequested) throw; }
+            try { await Run(ids, capture, args.Contains("--streamdeck")); } catch (OperationCanceledException) { if (!Stop.IsCancellationRequested) throw; }
             capture.Event(capture.Summary());
             Console.WriteLine(capture.Summary());
         }

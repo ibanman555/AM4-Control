@@ -9,6 +9,20 @@ internal sealed class Gain
     int value, pending, direction, streak, lastRing = -1, acks;
     long lastTurn = -1000, expires;
     bool seeded, reading;
+    long lastProbe = -5000;
+    bool displayKnown, probeOutstanding;
+    public int? DeckInput(int ticks, long now)
+    {
+        byte[] cc = {176, 4, ticks > 0 ? (byte)127 : (byte)1};
+        for (int i = 0; i < Math.Abs(ticks); i++) Turn(cc, now);
+        if (ticks == 0 && now-lastTurn >= 250 && now-lastProbe >= 1500)
+        {
+            lastProbe = now;
+            probeOutstanding = true;
+            send(Frame(14,0,Array.Empty<byte>()));
+        }
+        return displayKnown ? value : (int?)null;
+    }
     public Gain(Action<byte[]> send, Action<byte[]> ring) { this.send = send; this.ring = ring; }
 
     byte[] Frame(byte action, byte size, byte[] payload)
@@ -28,6 +42,7 @@ internal sealed class Gain
     }
     void Display()
     {
+        displayKnown = true;
         int level = (value*127+500)/1000;
         if (level == lastRing) return;
         ring(new byte[]{176,72,(byte)level});
@@ -49,6 +64,7 @@ internal sealed class Gain
     {
         if (cc.Length!=3 || cc[0]!=176 || cc[1]!=4 || (cc[2]!=127 && cc[2]!=1)) return;
         int sign = cc[2]==127 ? 1 : -1;
+        probeOutstanding = false;
         if (now-lastTurn >= 110) { seeded=false; reading=false; pending=0; streak=0; }
         if (direction!=sign) streak=0;
         direction=sign; lastTurn=now; streak=Math.Min(20,streak+1);
@@ -76,10 +92,11 @@ internal sealed class Gain
             if (!(f>=0 && f<=1)) return false;
             value=(int)Math.Floor(f*1000+0.5);
         }
-        else if (hardware && ((action==13 && size==40) || (action==14 && size==4 && reading && now-lastTurn<110)))
+        else if (hardware && ((action==13 && size==40) || (action==14 && size==4 && ((reading && now-lastTurn<110) || (probeOutstanding && now-lastProbe<1500)))))
             value=Math.Min(1000,(int)(((Unpack(frame)&65535)*1000+32767)/65534));
         else return false;
-        int delta=pending;
+        int delta=(reading && now-lastTurn<110) ? pending : 0;
+        probeOutstanding=false;
         seeded=true; reading=false; pending=0;
         if (hardware && action==14 && delta!=0) Write(delta,now);
         else Display();
@@ -87,6 +104,12 @@ internal sealed class Gain
     }
     public static void Test()
     {
+        var probes = new System.Collections.Generic.List<byte[]>();
+        var deck = new Gain(probes.Add, _ => {});
+        if (deck.DeckInput(0,0).HasValue || probes.Count!=1 || probes[0][10]!=14)
+            throw new Exception("Initial deck read");
+        deck.Observe(true,deck.Frame(14,4,new byte[]{127,63,96,0,0}),10);
+        if (deck.DeckInput(0,20)!=1000 || probes.Count!=1) throw new Exception("Deck readback");
         var sent=new System.Collections.Generic.List<byte[]>();
         var leds=new System.Collections.Generic.List<byte[]>();
         var gain=new Gain(sent.Add,leds.Add);

@@ -1,0 +1,24 @@
+{
+  "UUID": "com.ibanman555.am4-control",
+  "Name": "AM4 Control",
+  "Description": "Control AMP Gain through the AM4 Windows MIDI bridge.",
+  "Author": "AM4 Control",
+  "Version": "0.1.0.0",
+  "Category": "AM4 Control",
+  "CategoryIcon": "gain",
+  "Icon": "gain",
+  "CodePath": "plugin.js",
+  "SDKVersion": 2,
+  "Nodejs": {"Version": "24"},
+  "Software": {"MinimumVersion": "7.1"},
+  "OS": [{"Platform": "windows", "MinimumVersion": "10"}],
+  "Actions": [{
+    "UUID": "com.ibanman555.am4-control.gain",
+    "Name": "AMP Gain",
+    "Icon": "gain",
+    "Tooltip": "Turn to adjust the AM4 amplifier gain.",
+    "Controllers": ["Encoder"],
+    "Encoder": {"layout": "$B1", "TriggerDescription": {"Rotate": "Adjust AMP Gain"}},
+    "States": [{"Image": "gain"}]
+  }]
+}
