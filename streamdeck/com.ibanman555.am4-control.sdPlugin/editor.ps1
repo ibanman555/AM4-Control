@@ -153,6 +153,7 @@ function Snapshot {
             $controls+= [pscustomobject]@{name=$name;value=$val;kind=$kind;id=($e.GetRuntimeId() -join '.');range=$range;toggle=$toggle;vp=$vp;element=$e;row=[math]::Round($r.Top/12);x=$r.Left;shared=[int]($name -in 'Level','Bypass')}
         }
     }
+    $script:firstAmp=$sel -ge 0 -and $tiles[$sel] -and $tiles[$sel].Current.Name -match '(?i):\s*(?:Amp|AMP)\s+1[A-D]?(?:,|$)'
     $script:ampPage=$ampPage
     $ordered=@($controls | Sort-Object shared,row,x)
     $seen=@{}; $ordered=@(foreach($ctl in $ordered){if(!$seen.ContainsKey($ctl.name)){ $seen[$ctl.name]=1; $ctl }})
@@ -178,7 +179,7 @@ while ($null -ne ($line=[Console]::ReadLine())) {
                     'knob' {
                         $e=$v.element
                         $rect=$e.Current.BoundingRectangle
-                        $mapping=if (($script:ampPage -or $s.params.name -contains 'Gain' -or $s.params.name -contains 'Treble') -and $s.slots[$s.selected] -eq 'AMP' -and $s.model -and $s.model -eq $cmd.model) {
+                        $mapping=if ($script:firstAmp -and ($script:ampPage -or $s.params.name -contains 'Gain' -or $s.params.name -contains 'Treble') -and $s.slots[$s.selected] -eq 'AMP' -and $s.model -and $s.model -eq $cmd.model) {
                             $ampMap.PSObject.Properties[$s.model].Value.PSObject.Properties[$v.name]
                         }
                         if ($mapping) {

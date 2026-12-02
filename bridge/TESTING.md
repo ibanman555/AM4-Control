@@ -43,3 +43,8 @@ Close the previous bridge and Bome. Connect the Code 2 via USB, extract the ZIP 
 5. Offline means the plugin cannot reach the running bridge in Stream Deck mode. Reading means the bridge is waiting for Gain data. The bridge polls Gain when idle while the action is visible. The action reconnects when the bridge returns.
 
 The action uses the existing AMP Gain SysEx address from the Code 2 test. This first test covers one dial and the 0.00–10.00 Gain scale.
+
+
+## Block-view controls
+
+Install plugin 0.2.4 and start Bridge 0.3.3 with `--streamdeck`. Open FX Edit and select AMP in Virtual Plus. On Shiver Clean check Gain, Bass, Treble and Presence, then swipe for Depth, Master, Bright and Level. Swipe again for Bypass. Check one step from Virtual Plus, one change on the AM4 and one in AM4-Edit. Restore the original settings. Repeat on a different block with the editor knobs visible. For a mismatch, capture the block type, channel, control label, before/after value and bridge log alongside a short recording.
