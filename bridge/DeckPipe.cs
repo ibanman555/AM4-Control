@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 // One plugin process serves every visible instance of the Gain action.
 internal static class DeckPipe
 {
-    internal static async Task Serve(Func<int, int, int?> adjust, CancellationToken stop)
+    internal static async Task Serve(Func<int, int, int?> adjust, Func<string,string> direct, CancellationToken stop)
     {
         while (!stop.IsCancellationRequested)
         {
@@ -24,6 +24,11 @@ internal static class DeckPipe
                 string line;
                 while ((line = await reader.ReadLineAsync(stop)) != null)
                 {
+                    if (line.StartsWith("LEARN ") || line.StartsWith("DIRECT "))
+                    {
+                        await writer.WriteLineAsync(direct(line));
+                        continue;
+                    }
                     bool isBass = line.StartsWith("BASS TURN ", StringComparison.Ordinal);
                     if (isBass) line = line.Substring(5);
                     int address = isBass ? 12 : 11;

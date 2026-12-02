@@ -4,21 +4,25 @@ const args = process.argv.slice(2);
 function argument(name) { return args[args.indexOf(name) + 1]; }
 
 const host = new WebSocket('ws://127.0.0.1:' + Number(argument('-port')));
-let blockGainVisible = false;
+let blockGainVisible = false, learnReply;
 const blocks = require('./blocks').blockView(host,argument('-pluginUUID'), {
   watch(visible) {
     if (blockGainVisible === visible) return;
     blockGainVisible = visible;
     if (visible) poll();
   },
-  turn(ticks, parameter, address) {
-    if (!ready || !Number.isInteger(ticks) || Math.abs(ticks) > 127) return false;
-    if (!Number.isInteger(address) || address < 0 || address > 16383) return false;
-    const command = address === 11 ? 'TURN ' : address === 12 ? 'BASS TURN ' : 'AMP ' + address + ' TURN ';
-    bridge.write(command + ticks + '\n');
+  send(command) {
+    if (!ready) return false;
+    bridge.write(command+'\n');
     return true;
+  },
+  request(command, callback) {
+    if (!ready || learnReply) { callback('OFFLINE'); return; }
+    const timer=setTimeout(()=>{ if (learnReply) bridge?.destroy(); },2500);
+    learnReply=line=>{clearTimeout(timer);learnReply=undefined;callback(line);};
+    bridge.write(command+'\n');
   }
-});
+}, require('./direct').directDials);
 const contexts = new Set();
 let bridge, current = 'Offline', ready = false;
 
@@ -38,7 +42,7 @@ function update(value) {
 }
 function poll() {
   if (!contexts.size && !blockGainVisible) return;
-  if (ready) { bridge.write('GET\n'); return; }
+  if (ready) { if (contexts.size) bridge.write('GET\n'); return; }
   if (bridge) return;
   const socket = net.createConnection('\\\\.\\pipe\\AM4-Control-Gain-v1');
   bridge = socket;
@@ -46,18 +50,20 @@ function poll() {
   socket.on('connect', () => {
     ready = true;
     update('Reading');
-    socket.write('GET\n');
+    if (contexts.size) socket.write('GET\n');
   });
   const lines = readline.createInterface({ input: socket });
   // readline also emits a socket connection error on the interface.
   lines.on('error', () => socket.destroy());
   lines.on('line', line => {
+    if (line.startsWith('LEARN ') && learnReply) { learnReply(line); return; }
     if (line === 'WAIT') update('Reading');
     else if (/^\d{1,4}$/.test(line) && Number(line) <= 1000) update(Number(line));
   });
   socket.on('error', () => socket.destroy());
   socket.on('close', () => {
     ready = false;
+    learnReply?.('OFFLINE');
     bridge = undefined;
     update('Offline');
   });

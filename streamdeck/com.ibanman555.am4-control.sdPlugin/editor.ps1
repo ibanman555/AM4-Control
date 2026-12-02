@@ -16,60 +16,13 @@ function Pattern($e,$id) {
     $p=$null
     if ($e.TryGetCurrentPattern($id,[ref]$p)) { return $p }
 }
-# Use a short vertical drag on the visible editor knob for unmapped parameters.
-Add-Type -TypeDefinition @'
-using System;
-using System.Runtime.InteropServices;
-public static class EditorDrag {
-    [StructLayout(LayoutKind.Sequential)]
-    struct Point { public int X, Y; }
-    [DllImport("user32.dll")] static extern bool GetCursorPos(out Point point);
-    [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
-    [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(Point point);
-    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint process);
-    [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
-    [DllImport("user32.dll")] static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
-    [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
-    public static void Turn(int process, int x, int y, int ticks) {
-        var dpi = SetThreadDpiAwarenessContext(new IntPtr(-4));
-        Point start, current;
-        var target = new Point { X = x, Y = y };
-        try {
-            var hwnd = WindowFromPoint(target);
-            uint owner;
-            GetWindowThreadProcessId(hwnd, out owner);
-            if (hwnd == IntPtr.Zero || owner != process)
-                throw new InvalidOperationException("Uncover editor knob");
-            if (GetAsyncKeyState(1) < 0) throw new InvalidOperationException("Release mouse button");
-            if (!GetCursorPos(out start) || !SetCursorPos(x,y))
-                throw new InvalidOperationException("Cursor unavailable");
-            int endY = y - Math.Sign(ticks) * Math.Min(80, Math.Abs(ticks)*5);
-            try {
-                System.Threading.Thread.Sleep(15);
-                if (WindowFromPoint(target)!=hwnd || !GetCursorPos(out current) || current.X!=x || current.Y!=y)
-                    throw new InvalidOperationException("Knob moved");
-                mouse_event(2,0,0,0,UIntPtr.Zero);
-                try {
-                    System.Threading.Thread.Sleep(20);
-                    SetCursorPos(x,endY);
-                    System.Threading.Thread.Sleep(25);
-                } finally { mouse_event(4,0,0,0,UIntPtr.Zero); }
-            } finally {
-                if (GetCursorPos(out current) && current.X==x && (current.Y==y || current.Y==endY))
-                    SetCursorPos(start.X,start.Y);
-            }
-        } finally {
-            if (dpi!=IntPtr.Zero) SetThreadDpiAwarenessContext(dpi);
-        }
-    }
-}
-'@
 function Read-ControlCaption([string]$caption) {
     if ($caption -match '^(.+?):\s*(.+?)(?:,\s*Modifier\s+(?:Enabled|Disabled))?$') {
         return @{name=$Matches[1].Trim();value=$Matches[2].Trim()}
     }
 }
 $ampMap=Get-Content (Join-Path $PSScriptRoot 'amp-controls.json') -Raw | ConvertFrom-Json
+$effects=Get-Content (Join-Path $PSScriptRoot 'effect-controls.json') -Raw | ConvertFrom-Json
 function Snapshot {
     $proc = @(Get-Process -Name 'AM4-Edit','AM4 Edit','AM4-Editor','AM4-Edit-x64' -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0)
     if ($proc.Count -ne 1) { throw 'Open AM4-Edit' }
@@ -93,9 +46,10 @@ function Snapshot {
     foreach ($e in $nodes) {
         $n=$e.Current.Name
         if ($e.Current.IsOffscreen) { continue }
-        if ($e.Current.ControlType -eq [ControlType]::Button -and $n -and $ampMap.PSObject.Properties[$n]) {
+        if ($n -ceq 'TYPE' -and $e.Current.ControlType -eq [ControlType]::Text) {
             $parent=[TreeWalker]::RawViewWalker.GetParent($e)
-            if ($parent -and $parent.FindFirst([TreeScope]::Children,[PropertyCondition]::new([AutomationElement]::NameProperty,'TYPE'))) { $model=$n }
+            $typeButton=$parent.FindFirst([TreeScope]::Children,[PropertyCondition]::new([AutomationElement]::ControlTypeProperty,[ControlType]::Button))
+            if ($typeButton) { $model=$typeButton.Current.Name }
         }
         if ($n -eq 'Amp' -and $e.Current.ControlType -eq [ControlType]::Button) {
             $tab=Pattern $e ([TogglePattern]::Pattern)
@@ -129,12 +83,9 @@ function Snapshot {
             $caption=Read-ControlCaption ([string]$c.Name)
             if ($caption -and $c.ControlType -eq [ControlType]::Slider -and (!$range -or $range.Current.IsReadOnly)) {
                 $n=$caption.name; $val=$caption.value; $kind='knob'
-            } elseif ($caption -and $c.ControlType -eq [ControlType]::CheckBox -and !$toggle) {
-                $child=$e.FindFirst([TreeScope]::Descendants,[PropertyCondition]::new([AutomationElement]::IsTogglePatternAvailableProperty,$true))
-                if (!$child) { continue }
-                $toggle=Pattern $child ([TogglePattern]::Pattern)
-                if (!$toggle) { continue }
-                $n=$caption.name; $val=$caption.value; $kind='toggle'
+            } elseif ($caption -and $c.ControlType -in [ControlType]::CheckBox,[ControlType]::ComboBox,[ControlType]::Button) {
+                $n=$caption.name; $val=$caption.value
+                $kind=if ($c.ControlType -eq [ControlType]::CheckBox) {'toggle'} else {'choice'}
             } elseif ($range -and !$range.Current.IsReadOnly) {
                 $kind='range'; $val=$range.Current.Value.ToString('0.##',$inv)
                 if ($vp -and $vp.Current.Value) { $val=$vp.Current.Value }
@@ -153,15 +104,29 @@ function Snapshot {
             $controls+= [pscustomobject]@{name=$name;value=$val;kind=$kind;id=($e.GetRuntimeId() -join '.');range=$range;toggle=$toggle;vp=$vp;element=$e;row=[math]::Round($r.Top/12);x=$r.Left;shared=[int]($name -in 'Level','Bypass')}
         }
     }
-    $script:firstAmp=$sel -ge 0 -and $tiles[$sel] -and $tiles[$sel].Current.Name -match '(?i):\s*(?:Amp|AMP)\s+1[A-D]?(?:,|$)'
-    $script:ampPage=$ampPage
     $ordered=@($controls | Sort-Object shared,row,x)
     $seen=@{}; $ordered=@(foreach($ctl in $ordered){if(!$seen.ContainsKey($ctl.name)){ $seen[$ctl.name]=1; $ctl }})
+    $identity=if ($sel -ge 0) { ($tiles[$sel].Current.Name -split ': ',2)[1].Split(',')[0] }
+    $first=$identity -match '\s1[A-D]?$'
+    $catalog=$null
+    $block=$null
+    if ($first -and $names[$sel] -eq 'AMP' -and $model -and $ampMap.PSObject.Properties[$model] -and
+        ($ampPage -or $ordered.name -contains 'Gain' -or $ordered.name -contains 'Treble')) {
+        $catalog=$ampMap.PSObject.Properties[$model].Value; $block=58
+    } elseif ($first -and $effects.PSObject.Properties[$names[$sel]]) {
+        $entry=$effects.PSObject.Properties[$names[$sel]].Value
+        $catalog=$entry.params; $block=$entry.block
+    }
+    foreach ($ctl in $ordered) {
+        $reg=if ($catalog) { $catalog.PSObject.Properties[$ctl.name] }
+        $ctl | Add-Member -NotePropertyName block -NotePropertyValue $block
+        $ctl | Add-Member -NotePropertyName address -NotePropertyValue $(if ($reg) { [int]$reg.Value })
+    }
     $script:editorRoot=$root
     $script:tiles=$tiles
     $script:items=$ordered
     $hint=if (!($tiles | Where-Object {$_})) {'No FX slots'} elseif (!$anchor) {'Open FX Edit'} elseif ($sel -lt 0) {'Select block'} elseif (!$ordered.Count) {'No controls'} else {''}
-    return @{model=$model;slots=$names;selected=$sel;hint=$hint;params=@($ordered | Select-Object name,value,id)}
+    return @{identity=$identity;model=$model;slots=$names;selected=$sel;hint=$hint;params=@($ordered | Select-Object name,value,id,kind,block,address)}
 }
 if ($Inspect) { Snapshot; exit }
 while ($null -ne ($line=[Console]::ReadLine())) {
@@ -175,59 +140,10 @@ while ($null -ne ($line=[Console]::ReadLine())) {
             $v=$script:items[$cmd.index]
             if ($v.id -eq $cmd.id -and $v.name -eq $cmd.name -and $s.model -eq $cmd.model) {
                 $ticks=[math]::Max(-127,[math]::Min(127,[int]$cmd.ticks))
-                switch ($v.kind) {
-                    'knob' {
-                        $e=$v.element
-                        $rect=$e.Current.BoundingRectangle
-                        $mapping=if ($script:firstAmp -and ($script:ampPage -or $s.params.name -contains 'Gain' -or $s.params.name -contains 'Treble') -and $s.slots[$s.selected] -eq 'AMP' -and $s.model -and $s.model -eq $cmd.model) {
-                            $ampMap.PSObject.Properties[$s.model].Value.PSObject.Properties[$v.name]
-                        }
-                        if ($mapping) {
-                            $s.address=[int]$mapping.Value
-                            $s.gainTicks=$ticks
-                            $s.bridgeParameter=$v.name
-                        } else {
-                            try {
-                                [EditorDrag]::Turn($script:editorRoot.Current.ProcessId,
-                                [int]($rect.Left+$rect.Width/2),[int]($rect.Top+$rect.Height/2),$ticks)
-                            } catch {
-                                $s.params[$cmd.index].value=$_.Exception.GetBaseException().Message
-                                $s.turnError=$true
-                            }
-                        }
-                    }
-                    'range' {
-                        $r=$v.range.Current; $step=$r.SmallChange
-                        if (!($step -gt 0)) {$step=($r.Maximum-$r.Minimum)/1000}
-                        $v.range.SetValue([math]::Max($r.Minimum,[math]::Min($r.Maximum,$r.Value+$step*$ticks)))
-                    }
-                    'number' {
-                        $str=$v.vp.Current.Value.Trim()
-                        $digits=if ($str.Contains('.')) {$str.Split('.')[1].Length} else {0}
-                        $v.vp.SetValue(([double]::Parse($str,$inv)+$ticks*[math]::Pow(10,-$digits)).ToString("F$digits",$inv))
-                    }
-                    'choice' {
-                        $expand=Pattern $v.element ([ExpandCollapsePattern]::Pattern)
-                        if ($expand) { $expand.Expand() }
-                        try {
-                            $condition=[PropertyCondition]::new([AutomationElement]::ControlTypeProperty,[ControlType]::ListItem)
-                            $choices=$v.element.FindAll([TreeScope]::Descendants,$condition)
-                            for ($i=0;$i -lt $choices.Count;$i++) {
-                                $item=Pattern $choices[$i] ([SelectionItemPattern]::Pattern)
-                                if ($item -and $item.Current.IsSelected) {
-                                    $j=[math]::Max(0,[math]::Min($choices.Count-1,$i+$ticks))
-                                    (Pattern $choices[$j] ([SelectionItemPattern]::Pattern)).Select()
-                                    break
-                                }
-                            }
-                        } finally { if ($expand -and $expand.Current.ExpandCollapseState -eq [ExpandCollapseState]::Expanded) { $expand.Collapse() } }
-                    }
-                    'toggle' {
-                        $on=$v.toggle.Current.ToggleState -eq [ToggleState]::On
-                        if (($ticks -gt 0) -ne $on) {$v.toggle.Toggle()}
-                    }
+                if ($s.identity -eq $cmd.identity) {
+                    $s.turnIndex=$cmd.index
+                    $s.turnTicks=$ticks
                 }
-                if (!$s.ContainsKey('gainTicks') -and !$s.turnError) { $s=Snapshot }
             }
         }
     } catch { $s=@{slots=@('','','','');selected=-1;params=@();hint=$_.Exception.Message} }

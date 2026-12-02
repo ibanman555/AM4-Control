@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 internal static class Program
 {
-    const string Version = "0.3.3";
+    const string Version = "0.3.4";
     static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AM4-Control", "Bridge");
     static readonly string Config = Path.Combine(Folder, "ports.txt");
     static readonly CancellationTokenSource Stop = new CancellationTokenSource();
@@ -118,6 +118,7 @@ internal static class Program
         MidiInPort hardwareIn, editorIn, codeIn;
         IMidiOutPort codeOut;
         Gain gain;
+        DirectDial direct;
         readonly Dictionary<int,Gain> ampControls = new();
         IMidiOutPort hardwareOut, editorOut;
         readonly object gate = new object();
@@ -160,6 +161,7 @@ internal static class Program
             if (deck && gain == null) gain = new Gain(b => hardwareOut.SendBuffer(b.AsBuffer()), _ => {});
             if (deck)
             {
+                direct = new DirectDial(f => { hardwareOut.SendBuffer(f.AsBuffer()); capture.Event("VP>HW "+BitConverter.ToString(f).Replace('-',' ')); });
                 foreach (int address in new int[]{0,11,12,13,14,15,26,29,30,31,62,63,64,65,81,138,140,145})
                     ampControls[address] = address == 11 ? gain : new Gain(b => hardwareOut.SendBuffer(b.AsBuffer()), _ => {}, address);
             }
@@ -169,6 +171,15 @@ internal static class Program
                 hardwareIn.MessageReceived += FromHardware;
                 editorIn.MessageReceived += FromEditor;
                 active = true;
+            }
+        }
+        public string DialCommand(string line)
+        {
+            lock(gate)
+            {
+                if (!active || Broken) return "DIRECT OFFLINE";
+                try { return direct.Command(line,clock.ElapsedMilliseconds); }
+                catch(Exception ex) { Broken=true; capture.Event(ex.Message); return "DIRECT OFFLINE"; }
             }
         }
         public int? DeckInput(int address, int ticks)
@@ -200,6 +211,7 @@ internal static class Program
                 {
                     var data = e.Message.RawData;
                     var bytes = data.ToArray();
+                    if (direct != null && direct.Observe(hardware,bytes,clock.ElapsedMilliseconds)) return;
                     if (gain != null && gain.Observe(hardware,bytes,clock.ElapsedMilliseconds)) return;
                     if (bytes.Length >= 18 && ampControls.TryGetValue(bytes[8] + (bytes[9] << 7), out var control)
                         && control != gain && control.Observe(hardware, bytes, clock.ElapsedMilliseconds)) return;
@@ -279,7 +291,7 @@ internal static class Program
                     if (!await Present(ids)) throw new IOException("Waiting for saved MIDI ports to return.");
                     await route.Open(ids, deck);
                     using var pipeStop = CancellationTokenSource.CreateLinkedTokenSource(Stop.Token);
-                    Task pipe = deck ? DeckPipe.Serve(route.DeckInput, pipeStop.Token) : Task.CompletedTask;
+                    Task pipe = deck ? DeckPipe.Serve(route.DeckInput,route.DialCommand, pipeStop.Token) : Task.CompletedTask;
                     try
                     {
                     previousError = "";
@@ -320,6 +332,7 @@ internal static class Program
         if (args.Contains("--self-test"))
         {
             Gain.Test();
+            DirectDial.Test();
             var probe = new byte[]{0xf0,0,1,0x74,0x7f,0,0x7a,0xf7};
             var discovery = new Discovery();
             if (discovery.TimedOut(20000)) throw new Exception("Idle route timed out");

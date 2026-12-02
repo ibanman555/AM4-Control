@@ -14,7 +14,7 @@ test('launch, live slots and second-bank dial bind to AM4-Edit state',()=>{
     require:id=>({'node:child_process':{spawn:()=>child},'node:path':path,'node:readline':readline}[id])};
   vm.runInNewContext(readFileSync(new URL('../streamdeck/com.ibanman555.am4-control.sdPlugin/blocks.js',import.meta.url),'utf8'),sandbox);
   const turns=[];
-  const view=sandbox.module.exports.blockView({send:s=>out.push(JSON.parse(s))},'plugin',{watch(){},turn(ticks){turns.push(ticks);return true;}});
+  const view=sandbox.module.exports.blockView({send:s=>out.push(JSON.parse(s))},'plugin',{watch(){},},()=>({observe(){},label(s,p){return p.value;},turn(s,p,ticks){turns.push(ticks);}}));
   function event(role,event,col=0,page=0,ticks=0){view.handle({action:'com.ibanman555.am4-control.'+role,
     event,context:role+col,device:'deck',payload:{coordinates:{column:col},settings:{page},ticks}});}
   event('open','keyUp');assert.equal(out.at(-1).payload.profile,'am4-blocks');
@@ -24,7 +24,7 @@ test('launch, live slots and second-bank dial bind to AM4-Edit state',()=>{
   event('param','willAppear',0,1);assert.equal(out.at(-1).payload.title,'Depth');
   child.stdout.write(JSON.stringify(state)+'\n');event('param','dialRotate',0,1,-1);
   assert.deepEqual(requests.at(-1),{op:'turn',slot:0,index:4,id:'4',name:'Depth',ticks:-1});
-  child.stdout.write(JSON.stringify({...state,gainTicks:-2})+'\n');assert.deepEqual(turns,[-2]);
+  child.stdout.write(JSON.stringify({...state,turnIndex:0,turnTicks:-2})+'\n');assert.deepEqual(turns,[-2]);
   event('slot','keyUp',2);assert.deepEqual(requests.at(-1),{op:'select',slot:2});
 });
 

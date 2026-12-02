@@ -6,10 +6,11 @@ const prefix = 'com.ibanman555.am4-control.';
 const profile = 'am4-blocks';
 const pageCount = 32;
 
-function blockView(host, pluginUUID, gainBridge) {
+function blockView(host, pluginUUID, gainBridge, makeDials) {
   const visible = new Map();
   const queue = [];
   let worker, busy = false, last, signature;
+  const dials=makeDials?.(gainBridge,()=>{for(const [c,v] of visible) paint(c,v);});
   function send(event, device, context, payload) {
     host.send(JSON.stringify({event, device, context, payload}));
   }
@@ -26,7 +27,7 @@ function blockView(host, pluginUUID, gainBridge) {
     } else if (role === 'param') {
       const p = s?.params[4*page + col];
       send('setFeedback', device, c, {title:p?.name || (col === 0 ? s?.hint || '' : ''),
-        value:p?.value || '', indicator:0});
+        value:p ? (dials?.label(s,p) || p.value) : '', indicator:0});
     }
   }
   function refresh(s) {
@@ -47,16 +48,12 @@ function blockView(host, pluginUUID, gainBridge) {
       lines.on('line',line=>{
         try {
           const state = JSON.parse(line);
-          gainBridge?.watch(visible.size > 0 && state.slots?.[state.selected] === 'AMP' && state.params?.length > 0);
-          if (state.gainTicks) {
-            const parameter = state.bridgeParameter || 'Gain';
-            if (!gainBridge?.turn(state.gainTicks, parameter, state.address)) {
-              const gain = state.params.find(p => p.name === parameter);
-              if (gain) gain.value = 'Bridge offline';
-            }
-            delete state.gainTicks;
-            delete state.bridgeParameter;
-            delete state.address;
+          gainBridge?.watch(visible.size>0 && state.selected>=0);
+          dials?.observe(state);
+          if (state.turnTicks && state.params[state.turnIndex]) {
+            dials?.turn(state,state.params[state.turnIndex],state.turnTicks);
+            delete state.turnIndex;
+            delete state.turnTicks;
           }
           refresh(state);
         } catch { refresh({slots:[],params:[],selected:-1,hint:'Editor read error'}); }
@@ -81,7 +78,7 @@ function blockView(host, pluginUUID, gainBridge) {
     if (event==='keyUp' && role==='open') switchPage(device,0);
     if (event==='keyUp' && role==='back') send('switchToProfile',device,pluginUUID,{});
     if (!['param','slot'].includes(role)) return true;
-    if (event==='willDisappear') { visible.delete(context); if (!visible.size) gainBridge?.watch(false); }
+    if (event==='willDisappear') { dials?.cancel(); visible.delete(context); if (!visible.size) gainBridge?.watch(false); }
     if (event==='willAppear') {
       const col=payload.coordinates?.column, page=payload.settings?.page;
       if (!Number.isInteger(col)||col<0||col>3||!Number.isInteger(page)||page<0||page>=pageCount) return true;
@@ -93,10 +90,14 @@ function blockView(host, pluginUUID, gainBridge) {
       queue.push({op:'select',slot:v.col});pump();
       if (v.page) switchPage(device,0);
     }
+    if (event==='dialUp' && role==='param') {
+      const p=last.params[4*v.page+v.col];
+      if (p) dials?.learn(last,p);
+    }
     if (event==='dialRotate' && role==='param' && Number.isInteger(payload.ticks) && payload.ticks) {
       const index=4*v.page+v.col,p=last.params[index];
       if (p && queue.length<128) {
-        queue.push({op:'turn',slot:last.selected,model:last.model,index,id:p.id,name:p.name,ticks:payload.ticks});
+        queue.push({op:'turn',slot:last.selected,model:last.model,identity:last.identity,index,id:p.id,name:p.name,ticks:payload.ticks});
         pump();
       }
     }

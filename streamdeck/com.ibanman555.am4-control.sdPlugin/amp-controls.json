@@ -1,6 +1,7 @@
 {
  "1959SLP Jumped": {
   "Bass": 12,
+  "Bypass": 3,
   "Level": 0,
   "Mid": 13,
   "Normal Gain": 81,
@@ -10,6 +11,7 @@
  },
  "1959SLP Normal": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Mid": 13,
@@ -18,6 +20,7 @@
  },
  "1959SLP Treble": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Mid": 13,
@@ -26,6 +29,7 @@
  },
  "1987X Jumped": {
   "Bass": 12,
+  "Bypass": 3,
   "Level": 0,
   "Mid": 13,
   "Normal Gain": 81,
@@ -35,6 +39,7 @@
  },
  "1987X Normal": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Mid": 13,
@@ -43,6 +48,7 @@
  },
  "1987X Treble": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Mid": 13,
@@ -51,6 +57,7 @@
  },
  "5153 100W Blue": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -60,6 +67,7 @@
  },
  "5153 100W Green": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -69,6 +77,7 @@
  },
  "5153 100W Red": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -78,6 +87,7 @@
  },
  "5153 100W Stealth Blue": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -88,6 +98,7 @@
  },
  "5153 100W Stealth Green": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -98,6 +109,7 @@
  },
  "5153 100W Stealth Red": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -108,6 +120,7 @@
  },
  "5153 50W Blue": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -119,6 +132,7 @@
  "59 Bassguy Bright": {
   "Bass": 12,
   "Bright Gain": 11,
+  "Bypass": 3,
   "Level": 0,
   "Mid": 13,
   "Normal Gain": 81,
@@ -128,6 +142,7 @@
  "59 Bassguy Jumped": {
   "Bass": 12,
   "Bright Gain": 11,
+  "Bypass": 3,
   "Level": 0,
   "Mid": 13,
   "Normal Gain": 81,
@@ -137,6 +152,7 @@
  "59 Bassguy Normal": {
   "Bass": 12,
   "Bright Gain": 11,
+  "Bypass": 3,
   "Level": 0,
   "Mid": 13,
   "Normal Gain": 81,
@@ -146,6 +162,7 @@
  "59 Bassguy RI": {
   "Bass": 12,
   "Bright Gain": 11,
+  "Bypass": 3,
   "Level": 0,
   "Mid": 13,
   "Normal Gain": 81,
@@ -153,16 +170,19 @@
   "Treble": 14
  },
  "5F1 Tweed Champlifier": {
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0
  },
  "5F1 Tweed EC Champlifier": {
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0
  },
  "5F8 Tweed Bright": {
   "Bass": 12,
   "Bright Gain": 11,
+  "Bypass": 3,
   "Level": 0,
   "Mid": 13,
   "Normal Gain": 81,
@@ -172,6 +192,7 @@
  "5F8 Tweed Jumped": {
   "Bass": 12,
   "Bright Gain": 11,
+  "Bypass": 3,
   "Level": 0,
   "Mid": 13,
   "Normal Gain": 81,
@@ -181,6 +202,7 @@
  "5F8 Tweed Normal": {
   "Bass": 12,
   "Bright Gain": 11,
+  "Bypass": 3,
   "Level": 0,
   "Mid": 13,
   "Normal Gain": 81,
@@ -189,18 +211,22 @@
  },
  "65 Bassguy Bass": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Treble": 14
  },
  "65 Bassguy Normal": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Treble": 14
  },
  "6G12 Concert": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Presence": 30,
@@ -208,18 +234,25 @@
  },
  "6G4 Super": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Presence": 30,
   "Treble": 14
  },
  "AC-20": {
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "High Cut": 140,
-  "Level": 0
+  "Level": 0,
+  "Switch": 148,
+  "Tubes": 149
  },
  "Angle Severe": {
   "Bass": 12,
+  "Bypass": 3,
+  "Contour": 148,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -231,6 +264,8 @@
  },
  "Archean": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -241,6 +276,8 @@
  },
  "Archean Clean": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -251,6 +288,8 @@
  },
  "Atomica High": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -261,6 +300,8 @@
  },
  "Atomica Low": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -271,12 +312,16 @@
  },
  "Band-Commander": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Treble": 14
  },
  "Big Hair": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -286,12 +331,15 @@
   "Treble": 14
  },
  "Blankenship Leeds": {
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Tone": 14
  },
  "Bludojai Clean": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -301,17 +349,21 @@
  },
  "Bludojai Lead": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
   "Mid": 13,
   "Overdrive": 81,
   "Overdrive Volume": 145,
+  "PAB": 148,
   "Presence": 30,
   "Treble": 14
  },
  "Bogfish Brown": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -322,6 +374,7 @@
  },
  "Bogfish Strato": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -332,6 +385,7 @@
  },
  "Brit 800 #34": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -341,6 +395,7 @@
  },
  "Brit 800 2203 High": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -350,6 +405,7 @@
  },
  "Brit 800 2203 Low": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -359,6 +415,7 @@
  },
  "Brit 800 2204 High": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -368,6 +425,7 @@
  },
  "Brit 800 2204 Low": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -377,6 +435,7 @@
  },
  "Brit 800 Mod": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -387,6 +446,7 @@
  },
  "Brit 800 Studio 20": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -396,6 +456,7 @@
  },
  "Brit AFS100 1": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -405,6 +466,7 @@
  },
  "Brit AFS100 2": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -414,6 +476,8 @@
  },
  "Brit Brown": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -424,6 +488,7 @@
  },
  "Brit JM45": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Mid": 13,
@@ -432,6 +497,7 @@
  },
  "Brit JM45 Jumped": {
   "Bass": 12,
+  "Bypass": 3,
   "Level": 0,
   "Mid": 13,
   "Normal Gain": 81,
@@ -441,36 +507,43 @@
  },
  "Brit JVM Crunch": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
   "Mid": 13,
+  "Mode": 148,
   "Presence": 30,
   "Treble": 14
  },
  "Brit JVM OD1": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
   "Mid": 13,
+  "Mode": 148,
   "Presence": 30,
   "Treble": 14
  },
  "Brit JVM OD2": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
   "Mid": 13,
+  "Mode": 148,
   "Presence": 30,
   "Treble": 14
  },
  "Brit Silver": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -480,6 +553,7 @@
  },
  "Brit Super": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -490,12 +564,15 @@
  },
  "Buddah DuoMaster": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Treble": 14
  },
  "CA3+ Clean": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -506,6 +583,8 @@
  },
  "CA3+ Lead": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -516,6 +595,8 @@
  },
  "CA3+ Rhythm": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -526,27 +607,36 @@
  },
  "Cameron CCV 1": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
   "Mid": 13,
+  "Mode": 148,
   "Presence": 30,
   "Treble": 14
  },
  "Cameron CCV 2": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
   "Mid": 13,
+  "Mode": 148,
   "Presence": 30,
   "Treble": 14
  },
  "Captain Hook 1": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
+  "EQ Boost": 148,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -556,7 +646,9 @@
  },
  "Captain Hook 2": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
+  "Edge": 148,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -566,7 +658,9 @@
  },
  "Captain Hook 3": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
+  "Edge": 148,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -576,6 +670,7 @@
  },
  "Car Ambler": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Mid": 13,
@@ -583,6 +678,7 @@
  },
  "Carol-Ann OD-2": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -593,6 +689,7 @@
  },
  "Carol-Ann Triptik Classic": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -603,6 +700,7 @@
  },
  "Carol-Ann Triptik Clean": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -612,6 +710,7 @@
  },
  "Carol-Ann Triptik Modern": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -622,6 +721,7 @@
  },
  "Carol-Ann Tucana Clean": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -631,6 +731,7 @@
  },
  "Carol-Ann Tucana Lead": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -641,6 +742,7 @@
  },
  "Citrus A30 Clean": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -649,6 +751,7 @@
  },
  "Citrus A30 Dirty": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -657,6 +760,7 @@
  },
  "Citrus Bass 200": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -665,6 +769,7 @@
  },
  "Citrus RV50": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -672,6 +777,7 @@
   "Treble": 14
  },
  "Citrus Terrier": {
+  "Bypass": 3,
   "Gain": 11,
   "High Cut": 140,
   "Level": 0,
@@ -679,35 +785,42 @@
  },
  "Class-A 15W TB": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "High Cut": 140,
   "Level": 0,
   "Treble": 14
  },
  "Class-A 30W": {
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "High Cut": 140,
   "Level": 0
  },
  "Class-A 30W Bright": {
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Tone": 140
  },
  "Class-A 30W Brilliant": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "High Cut": 140,
   "Level": 0,
   "Treble": 14
  },
  "Class-A 30W Hot": {
+  "Bypass": 3,
   "Gain": 11,
   "High Cut": 140,
   "Level": 0
  },
  "Class-A 30W TB": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "High Cut": 140,
   "Level": 0,
@@ -715,6 +828,7 @@
  },
  "Comet 60": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "High Cut": 140,
   "Level": 0,
@@ -724,6 +838,7 @@
  },
  "Comet Concourse": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "High Cut": 140,
   "Level": 0,
@@ -733,6 +848,7 @@
  },
  "Cornfed M50": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -744,6 +860,8 @@
  },
  "Das Metall": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -753,47 +871,55 @@
   "Treble": 14
  },
  "Deluxe 6G3": {
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Tone": 14
  },
  "Deluxe Tweed Bright": {
   "Bright Gain": 11,
+  "Bypass": 3,
   "Level": 0,
   "Normal Gain": 81,
   "Tone": 14
  },
  "Deluxe Tweed Jumped": {
   "Bright Gain": 11,
+  "Bypass": 3,
   "Level": 0,
   "Normal Gain": 81,
   "Tone": 14
  },
  "Deluxe Tweed Normal": {
   "Bright Gain": 11,
+  "Bypass": 3,
   "Level": 0,
   "Normal Gain": 81,
   "Tone": 14
  },
  "Deluxe Verb Normal": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Treble": 14
  },
  "Deluxe Verb Vibrato": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Treble": 14
  },
  "Diamante Fire": {
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Tone": 14
  },
  "Dirty Shirley 1": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -803,6 +929,7 @@
  },
  "Dirty Shirley 2": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -812,19 +939,24 @@
  },
  "Div/13 CJ": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
+  "Pull Boost": 148,
   "Treble": 14
  },
  "Div/13 FT37": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
+  "Pull Boost": 148,
   "Treble": 14
  },
  "Dizzy V4 Silver 2": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -835,6 +967,7 @@
  },
  "Dizzy V4 Silver 3": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -845,6 +978,7 @@
  },
  "Dizzy V4 Silver 4": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -855,6 +989,8 @@
  },
  "Double Verb Normal": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Mid": 13,
@@ -862,6 +998,8 @@
  },
  "Double Verb Silverface": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Mid": 13,
@@ -869,18 +1007,22 @@
  },
  "Double Verb Vibrato": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Mid": 13,
   "Treble": 14
  },
  "Dweezil's Bassguy": {
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Negative FB": 31
  },
  "Energyball": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -891,26 +1033,33 @@
  },
  "Euro Blue": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
   "Mid": 13,
   "Presence": 30,
+  "Structure": 148,
   "Treble": 14
  },
  "Euro Red": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
   "Mid": 13,
   "Presence": 30,
+  "Structure": 148,
   "Treble": 14
  },
  "Euro Uber": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -920,6 +1069,8 @@
  },
  "FAS 6160": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -930,6 +1081,7 @@
  },
  "FAS Bass": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -938,6 +1090,8 @@
  },
  "FAS Brootalz": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -948,6 +1102,8 @@
  },
  "FAS Brown": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -958,6 +1114,8 @@
  },
  "FAS Buttery": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "High Cut": 140,
   "Level": 0,
@@ -967,6 +1125,8 @@
  },
  "FAS Class-A": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "High Cut": 140,
   "Level": 0,
@@ -976,6 +1136,8 @@
  },
  "FAS Crunch": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -986,6 +1148,8 @@
  },
  "FAS Express": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -995,6 +1159,8 @@
  },
  "FAS Hot Rod": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1005,6 +1171,8 @@
  },
  "FAS Lead 1": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1015,6 +1183,8 @@
  },
  "FAS Lead 2": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1025,6 +1195,8 @@
  },
  "FAS Modern": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1035,6 +1207,8 @@
  },
  "FAS Modern II": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1045,6 +1219,8 @@
  },
  "FAS Modern III": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1055,6 +1231,8 @@
  },
  "FAS Rhythm": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1065,6 +1243,7 @@
  },
  "FAS Skull Crusher": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1075,6 +1254,7 @@
  },
  "FAS Stealth Blue": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1085,6 +1265,8 @@
  },
  "FAS Wreck": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Mid": 13,
@@ -1092,37 +1274,47 @@
   "Treble": 14
  },
  "Fox ODS": {
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
+  "Mid Boost": 148,
   "Overdrive": 81,
   "Overdrive Volume": 145,
   "Presence": 30
  },
  "Friedman BE": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
+  "Fat": 149,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
   "Mid": 13,
   "Negative Feedback": 31,
   "Presence": 30,
-  "Treble": 14
+  "Treble": 14,
+  "Voicing": 148
  },
  "Friedman HBE": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
+  "Fat": 149,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
   "Mid": 13,
   "Negative Feedback": 31,
   "Presence": 30,
-  "Treble": 14
+  "Treble": 14,
+  "Voicing": 148
  },
  "Friedman Small Box": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -1132,21 +1324,25 @@
  },
  "Fryette D60": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
   "Mid": 13,
+  "Mode": 148,
   "Overdrive": 81,
   "Presence": 30,
   "Treble": 14
  },
  "Gibtone Scout": {
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0
  },
  "Herbie CH2+": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1157,6 +1353,7 @@
  },
  "Herbie CH2-": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1167,6 +1364,7 @@
  },
  "Herbie CH3": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1177,6 +1375,7 @@
  },
  "Herbie MK3": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1187,6 +1386,7 @@
  },
  "Hipower Brilliant": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -1196,6 +1396,7 @@
  },
  "Hipower Jumped": {
   "Bass": 12,
+  "Bypass": 3,
   "Level": 0,
   "Master": 15,
   "Mid": 13,
@@ -1206,6 +1407,7 @@
  },
  "Hipower Normal": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -1215,6 +1417,7 @@
  },
  "Hot Kitty": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "High Cut": 140,
   "Level": 0,
@@ -1224,6 +1427,8 @@
  },
  "JMPre-1 Clean1": {
   "Bass": 62,
+  "Bass Shift": 148,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1235,6 +1440,8 @@
  },
  "JMPre-1 Clean2": {
   "Bass": 62,
+  "Bass Shift": 148,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1246,6 +1453,8 @@
  },
  "JMPre-1 OD1": {
   "Bass": 62,
+  "Bass Shift": 148,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1257,6 +1466,8 @@
  },
  "JMPre-1 OD2": {
   "Bass": 62,
+  "Bass Shift": 148,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1268,6 +1479,8 @@
  },
  "JR Blues": {
   "Bass": 12,
+  "Bypass": 3,
+  "Fat": 148,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -1276,28 +1489,34 @@
  },
  "JS410 Crunch": {
   "Bass": 12,
+  "Bypass": 3,
   "Ch Master": 15,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
   "Master": 145,
   "Mid": 13,
+  "Mode": 148,
   "Presence": 30,
   "Treble": 14
  },
  "JS410 Lead": {
   "Bass": 12,
+  "Bypass": 3,
   "Ch Master": 15,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
   "Master": 145,
   "Mid": 13,
+  "Mode": 148,
   "Presence": 30,
   "Treble": 14
  },
  "Jazz 120": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Mid": 13,
@@ -1305,6 +1524,7 @@
  },
  "Legend 100": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -1314,6 +1534,7 @@
  },
  "Matchbox Chiefman": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "High Cut": 140,
   "Level": 0,
@@ -1323,6 +1544,7 @@
  },
  "Matchbox D-30": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "High Cut": 140,
   "Level": 0,
@@ -1330,6 +1552,7 @@
   "Treble": 14
  },
  "Matchbox D-30 EF86": {
+  "Bypass": 3,
   "Gain": 11,
   "High Cut": 140,
   "Level": 0,
@@ -1338,12 +1561,14 @@
  },
  "Mr Z Highway 66": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Treble": 14
  },
  "Mr Z MZ-38": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "High Cut": 140,
   "Level": 0,
@@ -1353,6 +1578,7 @@
  },
  "Mr Z MZ-8": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "High Cut": 140,
   "Level": 0,
@@ -1361,12 +1587,15 @@
   "Treble": 14
  },
  "Nuclear-Tone": {
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Tone": 14
  },
  "ODS-100 Clean": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -1376,6 +1605,8 @@
  },
  "ODS-100 Ford": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -1383,14 +1614,18 @@
   "Overdrive": 81,
   "Overdrive Volume": 145,
   "Presence": 30,
+  "Switches": 148,
   "Treble": 14
  },
  "ODS-100 HRM": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
   "Mid": 13,
+  "Mid Boost": 148,
   "Overdrive": 81,
   "Overdrive Volume": 145,
   "Presence": 30,
@@ -1398,6 +1633,8 @@
  },
  "PVH 6160 Block Clean": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1408,6 +1645,8 @@
  },
  "PVH 6160 Block Crunch": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1418,6 +1657,7 @@
  },
  "PVH 6160 Block Lead": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1428,6 +1668,8 @@
  },
  "PVH 6160+ Clean": {
   "Bass": 12,
+  "Bright": 148,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1438,6 +1680,8 @@
  },
  "PVH 6160+ Crunch": {
   "Bass": 12,
+  "Bright": 148,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1448,6 +1692,7 @@
  },
  "PVH 6160+ Lead": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1458,6 +1703,7 @@
  },
  "Plexi 100W 1970": {
   "Bass": 12,
+  "Bypass": 3,
   "Level": 0,
   "Mid": 13,
   "Normal Gain": 81,
@@ -1467,6 +1713,7 @@
  },
  "Plexi 100W High": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Mid": 13,
@@ -1475,6 +1722,7 @@
  },
  "Plexi 100W Jumped": {
   "Bass": 12,
+  "Bypass": 3,
   "Level": 0,
   "Mid": 13,
   "Normal Gain": 81,
@@ -1484,6 +1732,7 @@
  },
  "Plexi 100W Normal": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Mid": 13,
@@ -1492,6 +1741,7 @@
  },
  "Plexi 2204": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -1501,6 +1751,7 @@
  },
  "Plexi 50W 6550": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Mid": 13,
@@ -1509,6 +1760,7 @@
  },
  "Plexi 50W 6CA7": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Mid": 13,
@@ -1517,6 +1769,7 @@
  },
  "Plexi 50W 6CA7 Jumped": {
   "Bass": 12,
+  "Bypass": 3,
   "Level": 0,
   "Mid": 13,
   "Normal Gain": 81,
@@ -1526,6 +1779,7 @@
  },
  "Plexi 50W High 1": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Mid": 13,
@@ -1534,6 +1788,7 @@
  },
  "Plexi 50W High 2": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Mid": 13,
@@ -1542,6 +1797,7 @@
  },
  "Plexi 50W Jumped": {
   "Bass": 12,
+  "Bypass": 3,
   "Level": 0,
   "Mid": 13,
   "Normal Gain": 81,
@@ -1551,6 +1807,7 @@
  },
  "Plexi 50W Normal": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Mid": 13,
@@ -1559,6 +1816,7 @@
  },
  "Plexi Studio 20": {
   "Bass": 12,
+  "Bypass": 3,
   "Level": 0,
   "Mid": 13,
   "Normal Gain": 81,
@@ -1568,30 +1826,36 @@
  },
  "Porta-Bass": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Mid": 13,
   "Treble": 14
  },
  "Princetone 5F2": {
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Tone": 14
  },
  "Princetone AA964": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Treble": 14
  },
  "Princetone Reverb": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Treble": 14
  },
  "Recto1 Orange Modern": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -1602,6 +1866,7 @@
  },
  "Recto1 Orange Normal": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -1612,6 +1877,7 @@
  },
  "Recto1 Red": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -1622,6 +1888,7 @@
  },
  "Recto2 Orange Modern": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -1632,6 +1899,7 @@
  },
  "Recto2 Orange Vintage": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -1642,6 +1910,7 @@
  },
  "Recto2 Red Modern": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -1652,6 +1921,7 @@
  },
  "Recto2 Red Vintage": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -1662,7 +1932,10 @@
  },
  "Revv Gen Green": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
+  "Drive Switch": 148,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -1671,7 +1944,10 @@
   "Treble": 14
  },
  "Revv Gen Purple": {
+  "Aggression": 148,
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1681,7 +1957,10 @@
   "Treble": 14
  },
  "Revv Gen Red": {
+  "Aggression": 148,
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1692,6 +1971,8 @@
  },
  "Ruby Rocket": {
   "Bass": 12,
+  "Bright": 148,
+  "Bypass": 3,
   "Gain": 11,
   "High Cut": 140,
   "Level": 0,
@@ -1699,6 +1980,8 @@
  },
  "SV Bass 1": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -1707,6 +1990,8 @@
  },
  "SV Bass 2": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -1715,6 +2000,8 @@
  },
  "Shiver Clean": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1724,6 +2011,8 @@
  },
  "Shiver Lead": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1734,6 +2023,8 @@
  },
  "Solo 100 Clean": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1744,6 +2035,7 @@
  },
  "Solo 100 Lead": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1754,6 +2046,8 @@
  },
  "Solo 100 Rhythm": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1764,6 +2058,8 @@
  },
  "Solo 88 Clean": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1774,6 +2070,7 @@
  },
  "Solo 88 Lead": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1784,6 +2081,8 @@
  },
  "Solo 88 Rhythm": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1794,6 +2093,8 @@
  },
  "Solo 99 Clean": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1804,6 +2105,8 @@
  },
  "Solo 99 Lead": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1814,6 +2117,7 @@
  },
  "Spawn Nitrous 1": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1824,6 +2128,7 @@
  },
  "Spawn Nitrous 2": {
   "Bass": 12,
+  "Bypass": 3,
   "Depth": 26,
   "Gain": 11,
   "Level": 0,
@@ -1834,7 +2139,9 @@
  },
  "Spawn Q-Rod OD1": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
+  "Gear": 148,
   "Level": 0,
   "Master": 15,
   "Mid": 13,
@@ -1843,7 +2150,9 @@
  },
  "Spawn Q-Rod OD2": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
+  "Gear": 148,
   "Level": 0,
   "Master": 15,
   "Mid": 13,
@@ -1852,6 +2161,7 @@
  },
  "Suhr Badger 18": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -1860,6 +2170,7 @@
  },
  "Suhr Badger 30": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -1868,12 +2179,16 @@
  },
  "Super Verb Normal": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Treble": 14
  },
  "Super Verb Vibrato": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Mid": 13,
@@ -1881,23 +2196,28 @@
  },
  "Supertweed": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Mid": 13,
   "Treble": 14
  },
  "Supremo Trem": {
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Tone": 140
  },
  "Supro Black Magick": {
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Tone": 14
  },
  "Texas Star Clean": {
   "Bass": 12,
+  "Bypass": 3,
   "Ch Master": 15,
   "Gain": 11,
   "Level": 0,
@@ -1908,6 +2228,7 @@
  },
  "Texas Star Lead": {
   "Bass": 12,
+  "Bypass": 3,
   "Ch Master": 15,
   "Gain": 11,
   "Level": 0,
@@ -1919,12 +2240,15 @@
  },
  "Tremolo Lux": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Treble": 14
  },
  "Triple Crest 2": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -1934,6 +2258,7 @@
  },
  "Triple Crest 3": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -1943,6 +2268,8 @@
  },
  "Tube Pre": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -1951,15 +2278,21 @@
  },
  "Two Stone J35": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
   "Mid": 13,
   "Overdrive": 81,
+  "PAB": 148,
   "Treble": 14
  },
  "USA Bass 400": {
   "Bass": 12,
+  "Bass Shift": 148,
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -1968,6 +2301,7 @@
  },
  "USA JP IIC+ Green": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -1977,54 +2311,75 @@
  },
  "USA JP IIC+ Red": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 81,
   "Level": 0,
   "Master": 15,
   "Mid": 13,
+  "Pres. Shift": 111,
   "Presence": 30,
+  "Shred Mode": 148,
   "Treble": 14
  },
  "USA JP IIC+ Yellow": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 81,
   "Level": 0,
   "Master": 15,
   "Mid": 13,
+  "Pres. Shift": 111,
   "Presence": 30,
+  "Shred Mode": 148,
   "Treble": 14
  },
  "USA MK IIC+": {
   "Bass": 12,
+  "Bypass": 3,
+  "Deep": 149,
   "Gain": 11,
+  "Ld Mstr. Bright": 148,
   "Level": 0,
   "Master": 15,
   "Mid": 13,
   "Overdrive": 81,
   "Presence": 30,
-  "Treble": 14
+  "Treble": 14,
+  "Treble Shift": 85,
+  "Vol Bright": 46
  },
  "USA MK IIC++": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
   "Mid": 13,
   "Overdrive": 81,
   "Presence": 30,
-  "Treble": 14
+  "Treble": 14,
+  "Treble Shift": 85
  },
  "USA MK IV Lead": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
+  "Fat": 85,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
   "Mid": 13,
+  "Mid Shift": 148,
   "Overdrive": 81,
+  "Pres. Shift": 111,
   "Presence": 30,
   "Treble": 14
  },
  "USA MK IV Rhythm 1": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -2034,15 +2389,19 @@
  },
  "USA MK IV Rhythm 2": {
   "Bass": 12,
+  "Bypass": 3,
+  "Fat": 148,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
   "Mid": 13,
+  "Pres. Shift": 111,
   "Presence": 30,
   "Treble": 14
  },
  "USA MK V Green": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -2052,6 +2411,8 @@
  },
  "USA MK V RED IIC+": {
   "Bass": 12,
+  "Bright": 148,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -2061,6 +2422,8 @@
  },
  "USA MK V RED MKIV": {
   "Bass": 12,
+  "Bright": 148,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -2070,6 +2433,8 @@
  },
  "USA MK V RED XT": {
   "Bass": 12,
+  "Bright": 148,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -2079,6 +2444,7 @@
  },
  "USA Metro Blues": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Mid": 13,
@@ -2086,6 +2452,7 @@
  },
  "USA Pre Clean": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -2096,6 +2463,7 @@
  },
  "USA Pre LD1 Red": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
@@ -2106,39 +2474,47 @@
  },
  "USA Pre LD2 Green": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
   "Mid": 13,
   "Overdrive": 81,
   "P.A. Presence": 30,
+  "Pres. Shift": 111,
   "Presence": 138,
   "Treble": 14
  },
  "USA Pre LD2 Red": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
   "Mid": 13,
   "Overdrive": 81,
   "P.A. Presence": 30,
+  "Pres. Shift": 111,
   "Presence": 138,
   "Treble": 14
  },
  "USA Pre LD2 Yellow": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Master": 15,
   "Mid": 13,
   "Overdrive": 81,
   "P.A. Presence": 30,
+  "Pres. Shift": 111,
   "Presence": 138,
   "Treble": 14
  },
  "Vibra-King": {
   "Bass": 12,
+  "Bypass": 3,
+  "Fat": 148,
   "Gain": 11,
   "Level": 0,
   "Mid": 13,
@@ -2146,30 +2522,40 @@
  },
  "Vibrato Lux": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Treble": 14
  },
  "Vibrato Verb AA": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Treble": 14
  },
  "Vibrato Verb AB": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Treble": 14
  },
  "Vibrato Verb SRV": {
   "Bass": 12,
+  "Bright": 46,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Treble": 14
  },
  "Wrecker Express": {
   "Bass": 12,
+  "Bright": 148,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Mid": 13,
@@ -2178,6 +2564,8 @@
  },
  "Wrecker Liverpool": {
   "Bass": 12,
+  "Bright": 148,
+  "Bypass": 3,
   "Gain": 11,
   "Level": 0,
   "Mid": 13,
@@ -2186,6 +2574,7 @@
  },
  "Wrecker Rocket": {
   "Bass": 12,
+  "Bypass": 3,
   "Gain": 11,
   "High Cut": 140,
   "Level": 0,
