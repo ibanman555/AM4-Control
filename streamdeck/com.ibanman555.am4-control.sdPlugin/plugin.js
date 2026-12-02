@@ -34,6 +34,8 @@ function poll() {
     socket.write('GET\n');
   });
   const lines = readline.createInterface({ input: socket });
+  // readline also emits a socket connection error on the interface.
+  lines.on('error', () => socket.destroy());
   lines.on('line', line => {
     if (line === 'WAIT') update('Reading');
     else if (/^\d{1,4}$/.test(line) && Number(line) <= 1000) update(Number(line));
