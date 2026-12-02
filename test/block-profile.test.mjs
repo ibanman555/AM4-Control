@@ -56,3 +56,15 @@ test('Shiver Clean editor captions retain values and units', {skip:process.platf
     {name:'Bright',value:'On'},{name:'Level',value:'0.0 dB'}
   ]);
 });
+
+test('amp knob addresses follow the selected model',()=>{
+  const map=JSON.parse(readFileSync(new URL('../streamdeck/com.ibanman555.am4-control.sdPlugin/amp-controls.json',import.meta.url)));
+  assert.equal(Object.keys(map).length,251);
+  assert.equal(map['Shiver Clean'].Gain,11);
+  assert.equal(map['Shiver Clean'].Bass,12);
+  assert.equal(map['Shiver Clean'].Level,0);
+  assert.equal(map['JMPre-1 Clean1'].Presence,65);
+  assert.equal(map['JMPre-1 Clean1']['P.A. Presence'],30);
+  assert.equal(map['JS410 Crunch'].Master,145);
+  assert.equal(map['JS410 Crunch']['Ch Master'],15);
+});

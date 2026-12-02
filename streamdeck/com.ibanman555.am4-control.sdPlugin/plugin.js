@@ -11,9 +11,10 @@ const blocks = require('./blocks').blockView(host,argument('-pluginUUID'), {
     blockGainVisible = visible;
     if (visible) poll();
   },
-  turn(ticks, parameter) {
+  turn(ticks, parameter, address) {
     if (!ready || !Number.isInteger(ticks) || Math.abs(ticks) > 127) return false;
-    const command = parameter === 'Bass' ? 'BASS TURN ' : 'TURN ';
+    if (!Number.isInteger(address) || address < 0 || address > 16383) return false;
+    const command = address === 11 ? 'TURN ' : address === 12 ? 'BASS TURN ' : 'AMP ' + address + ' TURN ';
     bridge.write(command + ticks + '\n');
     return true;
   }

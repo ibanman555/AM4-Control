@@ -37,9 +37,10 @@ internal sealed class Gain
         }
         return displayKnown ? value : (int?)null;
     }
-    public Gain(Action<byte[]> send, Action<byte[]> ring, byte parameter = 11)
+    public Gain(Action<byte[]> send, Action<byte[]> ring, int parameter = 11)
     {
-        header[8] = parameter;
+        header[8] = (byte)(parameter & 127);
+        header[9] = (byte)(parameter >> 7);
         this.send = send;
         this.ring = ring;
     }
@@ -161,6 +162,13 @@ internal sealed class Gain
         if (!bass.Observe(true, bass.Frame(14,4,new byte[]{0,0,0,0,0}), 502)
             || bassFrames.Count != 2 || bassFrames[1][8] != 12 || bassFrames[1][10] != 2)
             throw new Exception("Bass readback and write");
+        var masterFrames = new List<byte[]>();
+        var master = new Gain(masterFrames.Add, _ => {}, 145);
+        master.DeckInput(-1, 510);
+        if (masterFrames.Single()[8] != 17 || masterFrames.Single()[9] != 1)
+            throw new Exception("Dual-master 14-bit parameter address");
+        if (master.Observe(true, bass.Frame(14,4,new byte[5]),511))
+            throw new Exception("Unrelated parameter consumed");
         var leds=new System.Collections.Generic.List<byte[]>();
         var gain=new Gain(sent.Add,leds.Add);
         gain.Turn(new byte[]{176,4,127},0);

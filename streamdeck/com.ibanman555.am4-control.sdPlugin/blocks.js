@@ -47,15 +47,16 @@ function blockView(host, pluginUUID, gainBridge) {
       lines.on('line',line=>{
         try {
           const state = JSON.parse(line);
-          gainBridge?.watch(visible.size > 0 && state.slots?.[state.selected] === 'AMP' && state.params?.some(p => ['Gain','Bass'].includes(p.name)));
+          gainBridge?.watch(visible.size > 0 && state.slots?.[state.selected] === 'AMP' && state.params?.length > 0);
           if (state.gainTicks) {
             const parameter = state.bridgeParameter || 'Gain';
-            if (!gainBridge?.turn(state.gainTicks, parameter)) {
+            if (!gainBridge?.turn(state.gainTicks, parameter, state.address)) {
               const gain = state.params.find(p => p.name === parameter);
               if (gain) gain.value = 'Bridge offline';
             }
             delete state.gainTicks;
             delete state.bridgeParameter;
+            delete state.address;
           }
           refresh(state);
         } catch { refresh({slots:[],params:[],selected:-1,hint:'Editor read error'}); }
@@ -95,7 +96,7 @@ function blockView(host, pluginUUID, gainBridge) {
     if (event==='dialRotate' && role==='param' && Number.isInteger(payload.ticks) && payload.ticks) {
       const index=4*v.page+v.col,p=last.params[index];
       if (p && queue.length<128) {
-        queue.push({op:'turn',slot:last.selected,index,id:p.id,name:p.name,ticks:payload.ticks});
+        queue.push({op:'turn',slot:last.selected,model:last.model,index,id:p.id,name:p.name,ticks:payload.ticks});
         pump();
       }
     }

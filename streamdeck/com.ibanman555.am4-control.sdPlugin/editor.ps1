@@ -16,12 +16,11 @@ function Pattern($e,$id) {
     $p=$null
     if ($e.TryGetCurrentPattern($id,[ref]$p)) { return $p }
 }
-# Coordinates from UI Automation are physical screen pixels. Route wheel input to
-# the editor window owning this element, even when Virtual Plus has focus.
+# Use a short vertical drag on the visible editor knob for unmapped parameters.
 Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
-public static class EditorWheel {
+public static class EditorDrag {
     [StructLayout(LayoutKind.Sequential)]
     struct Point { public int X, Y; }
     [DllImport("user32.dll")] static extern bool GetCursorPos(out Point point);
@@ -29,8 +28,8 @@ public static class EditorWheel {
     [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(Point point);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint process);
     [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
-    [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr hwnd, uint message,
-        IntPtr wparam, IntPtr lparam, uint flags, uint timeout, out UIntPtr result);
+    [DllImport("user32.dll")] static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
+    [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
     public static void Turn(int process, int x, int y, int ticks) {
         var dpi = SetThreadDpiAwarenessContext(new IntPtr(-4));
         Point start, current;
@@ -41,18 +40,22 @@ public static class EditorWheel {
             GetWindowThreadProcessId(hwnd, out owner);
             if (hwnd == IntPtr.Zero || owner != process)
                 throw new InvalidOperationException("Uncover editor knob");
+            if (GetAsyncKeyState(1) < 0) throw new InvalidOperationException("Release mouse button");
             if (!GetCursorPos(out start) || !SetCursorPos(x,y))
                 throw new InvalidOperationException("Cursor unavailable");
+            int endY = y - Math.Sign(ticks) * Math.Min(80, Math.Abs(ticks)*5);
             try {
-                var point = new IntPtr((y << 16) | (x & 65535));
-                var delta = new IntPtr((120 * Math.Sign(ticks)) << 16);
-                for (int i=0; i<Math.Abs(ticks); i++) {
-                    UIntPtr result;
-                    if (SendMessageTimeout(hwnd,0x020A,delta,point,2,150,out result)==IntPtr.Zero)
-                        throw new InvalidOperationException("Editor wheel timed out");
-                }
+                System.Threading.Thread.Sleep(15);
+                if (WindowFromPoint(target)!=hwnd || !GetCursorPos(out current) || current.X!=x || current.Y!=y)
+                    throw new InvalidOperationException("Knob moved");
+                mouse_event(2,0,0,0,UIntPtr.Zero);
+                try {
+                    System.Threading.Thread.Sleep(20);
+                    SetCursorPos(x,endY);
+                    System.Threading.Thread.Sleep(25);
+                } finally { mouse_event(4,0,0,0,UIntPtr.Zero); }
             } finally {
-                if (GetCursorPos(out current) && current.X==x && current.Y==y)
+                if (GetCursorPos(out current) && current.X==x && (current.Y==y || current.Y==endY))
                     SetCursorPos(start.X,start.Y);
             }
         } finally {
@@ -66,6 +69,7 @@ function Read-ControlCaption([string]$caption) {
         return @{name=$Matches[1].Trim();value=$Matches[2].Trim()}
     }
 }
+$ampMap=Get-Content (Join-Path $PSScriptRoot 'amp-controls.json') -Raw | ConvertFrom-Json
 function Snapshot {
     $proc = @(Get-Process -Name 'AM4-Edit','AM4 Edit','AM4-Editor','AM4-Edit-x64' -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0)
     if ($proc.Count -ne 1) { throw 'Open AM4-Edit' }
@@ -83,10 +87,20 @@ function Snapshot {
     $tiles=@($null,$null,$null,$null)
     $names=@('','','','')
     $sel=-1
+    $ampPage=$false
+    $model=$null
     $anchor=$null
     foreach ($e in $nodes) {
         $n=$e.Current.Name
         if ($e.Current.IsOffscreen) { continue }
+        if ($e.Current.ControlType -eq [ControlType]::Button -and $n -and $ampMap.PSObject.Properties[$n]) {
+            $parent=[TreeWalker]::RawViewWalker.GetParent($e)
+            if ($parent -and $parent.FindFirst([TreeScope]::Children,[PropertyCondition]::new([AutomationElement]::NameProperty,'TYPE'))) { $model=$n }
+        }
+        if ($n -eq 'Amp' -and $e.Current.ControlType -eq [ControlType]::Button) {
+            $tab=Pattern $e ([TogglePattern]::Pattern)
+            if ($tab -and $tab.Current.ToggleState -eq [ToggleState]::On) { $ampPage=$true }
+        }
         if ($n -eq 'FX Edit') { $anchor=$e.Current.BoundingRectangle }
         if ($n -notmatch '^Grid row 0 column ([0-3]):\s*(.*)$') { continue }
         $i=[int]$Matches[1];$label=$Matches[2].Trim()
@@ -114,7 +128,7 @@ function Snapshot {
             $vp=Pattern $e ([ValuePattern]::Pattern)
             $caption=Read-ControlCaption ([string]$c.Name)
             if ($caption -and $c.ControlType -eq [ControlType]::Slider -and (!$range -or $range.Current.IsReadOnly)) {
-                $n=$caption.name; $val=$caption.value; $kind='wheel'
+                $n=$caption.name; $val=$caption.value; $kind='knob'
             } elseif ($caption -and $c.ControlType -eq [ControlType]::CheckBox -and !$toggle) {
                 $child=$e.FindFirst([TreeScope]::Descendants,[PropertyCondition]::new([AutomationElement]::IsTogglePatternAvailableProperty,$true))
                 if (!$child) { continue }
@@ -139,13 +153,14 @@ function Snapshot {
             $controls+= [pscustomobject]@{name=$name;value=$val;kind=$kind;id=($e.GetRuntimeId() -join '.');range=$range;toggle=$toggle;vp=$vp;element=$e;row=[math]::Round($r.Top/12);x=$r.Left;shared=[int]($name -in 'Level','Bypass')}
         }
     }
+    $script:ampPage=$ampPage
     $ordered=@($controls | Sort-Object shared,row,x)
     $seen=@{}; $ordered=@(foreach($ctl in $ordered){if(!$seen.ContainsKey($ctl.name)){ $seen[$ctl.name]=1; $ctl }})
     $script:editorRoot=$root
     $script:tiles=$tiles
     $script:items=$ordered
     $hint=if (!($tiles | Where-Object {$_})) {'No FX slots'} elseif (!$anchor) {'Open FX Edit'} elseif ($sel -lt 0) {'Select block'} elseif (!$ordered.Count) {'No controls'} else {''}
-    return @{slots=$names;selected=$sel;hint=$hint;params=@($ordered | Select-Object name,value,id)}
+    return @{model=$model;slots=$names;selected=$sel;hint=$hint;params=@($ordered | Select-Object name,value,id)}
 }
 if ($Inspect) { Snapshot; exit }
 while ($null -ne ($line=[Console]::ReadLine())) {
@@ -157,18 +172,22 @@ while ($null -ne ($line=[Console]::ReadLine())) {
             $s=Snapshot
         } elseif ($cmd.op -eq 'turn' -and $s.selected -eq $cmd.slot -and $cmd.index -ge 0 -and $cmd.index -lt $script:items.Count) {
             $v=$script:items[$cmd.index]
-            if ($v.id -eq $cmd.id -and $v.name -eq $cmd.name) {
+            if ($v.id -eq $cmd.id -and $v.name -eq $cmd.name -and $s.model -eq $cmd.model) {
                 $ticks=[math]::Max(-127,[math]::Min(127,[int]$cmd.ticks))
                 switch ($v.kind) {
-                    'wheel' {
+                    'knob' {
                         $e=$v.element
                         $rect=$e.Current.BoundingRectangle
-                        if ($s.slots[$s.selected] -eq 'AMP' -and $v.name -in 'Gain','Bass') {
+                        $mapping=if (($script:ampPage -or $s.params.name -contains 'Gain' -or $s.params.name -contains 'Treble') -and $s.slots[$s.selected] -eq 'AMP' -and $s.model -and $s.model -eq $cmd.model) {
+                            $ampMap.PSObject.Properties[$s.model].Value.PSObject.Properties[$v.name]
+                        }
+                        if ($mapping) {
+                            $s.address=[int]$mapping.Value
                             $s.gainTicks=$ticks
                             $s.bridgeParameter=$v.name
                         } else {
                             try {
-                                [EditorWheel]::Turn($script:editorRoot.Current.ProcessId,
+                                [EditorDrag]::Turn($script:editorRoot.Current.ProcessId,
                                 [int]($rect.Left+$rect.Width/2),[int]($rect.Top+$rect.Height/2),$ticks)
                             } catch {
                                 $s.params[$cmd.index].value=$_.Exception.GetBaseException().Message

@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 internal static class Program
 {
-    const string Version = "0.3.2";
+    const string Version = "0.3.3";
     static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AM4-Control", "Bridge");
     static readonly string Config = Path.Combine(Folder, "ports.txt");
     static readonly CancellationTokenSource Stop = new CancellationTokenSource();
@@ -117,7 +117,8 @@ internal static class Program
     {
         MidiInPort hardwareIn, editorIn, codeIn;
         IMidiOutPort codeOut;
-        Gain gain, bass;
+        Gain gain;
+        readonly Dictionary<int,Gain> ampControls = new();
         IMidiOutPort hardwareOut, editorOut;
         readonly object gate = new object();
         readonly Capture capture;
@@ -155,8 +156,13 @@ internal static class Program
                 if (codeIn == null || codeOut == null) throw new IOException("Code 2 port unavailable.");
                 gain = new Gain(b => hardwareOut.SendBuffer(b.AsBuffer()), b => codeOut.SendBuffer(b.AsBuffer()));
             }
-            if (deck) bass = new Gain(b => hardwareOut.SendBuffer(b.AsBuffer()), _ => {}, 12);
+
             if (deck && gain == null) gain = new Gain(b => hardwareOut.SendBuffer(b.AsBuffer()), _ => {});
+            if (deck)
+            {
+                foreach (int address in new int[]{0,11,12,13,14,15,26,29,30,31,62,63,64,65,81,138,140,145})
+                    ampControls[address] = address == 11 ? gain : new Gain(b => hardwareOut.SendBuffer(b.AsBuffer()), _ => {}, address);
+            }
             lock (gate)
             {
                 if (codeIn != null) codeIn.MessageReceived += FromCode;
@@ -165,12 +171,12 @@ internal static class Program
                 active = true;
             }
         }
-        public int? DeckInput(bool isBass, int ticks)
+        public int? DeckInput(int address, int ticks)
         {
             lock (gate)
             {
                 if (!active || Broken) return null;
-                try { return (isBass ? bass : gain).DeckInput(ticks, clock.ElapsedMilliseconds); }
+                try { return ampControls.TryGetValue(address, out var control) ? control.DeckInput(ticks, clock.ElapsedMilliseconds) : null; }
                 catch (Exception ex) { Broken = true; Console.Error.WriteLine(ex.Message); return null; }
             }
         }
@@ -195,7 +201,8 @@ internal static class Program
                     var data = e.Message.RawData;
                     var bytes = data.ToArray();
                     if (gain != null && gain.Observe(hardware,bytes,clock.ElapsedMilliseconds)) return;
-                    if (bass != null && bass.Observe(hardware,bytes,clock.ElapsedMilliseconds)) return;
+                    if (bytes.Length >= 18 && ampControls.TryGetValue(bytes[8] + (bytes[9] << 7), out var control)
+                        && control != gain && control.Observe(hardware, bytes, clock.ElapsedMilliseconds)) return;
                     (hardware ? editorOut : hardwareOut).SendBuffer(data);
                     discovery.Observe(hardware, bytes, clock.ElapsedMilliseconds);
                     capture.Packet(hardware, bytes);

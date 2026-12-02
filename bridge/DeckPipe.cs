@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 // One plugin process serves every visible instance of the Gain action.
 internal static class DeckPipe
 {
-    internal static async Task Serve(Func<bool, int, int?> adjust, CancellationToken stop)
+    internal static async Task Serve(Func<int, int, int?> adjust, CancellationToken stop)
     {
         while (!stop.IsCancellationRequested)
         {
@@ -26,6 +26,19 @@ internal static class DeckPipe
                 {
                     bool isBass = line.StartsWith("BASS TURN ", StringComparison.Ordinal);
                     if (isBass) line = line.Substring(5);
+                    int address = isBass ? 12 : 11;
+                    string prefix = isBass ? "BASS " : "";
+                    if (line.StartsWith("AMP ", StringComparison.Ordinal))
+                    {
+                        string[] parts = line.Split(' ');
+                        if (parts.Length != 4 || parts[2] != "TURN" || !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out address))
+                        {
+                            await writer.WriteLineAsync("ERROR");
+                            continue;
+                        }
+                        line = "TURN " + parts[3];
+                        prefix = "AMP ";
+                    }
                     int ticks = 0;
                     if (line != "GET" && (!line.StartsWith("TURN ", StringComparison.Ordinal)
                         || !int.TryParse(line.Substring(5), NumberStyles.AllowLeadingSign,
@@ -34,8 +47,8 @@ internal static class DeckPipe
                         await writer.WriteLineAsync("ERROR");
                         continue;
                     }
-                    int? value = adjust(isBass, ticks);
-                    await writer.WriteLineAsync((isBass ? "BASS " : "") + (value?.ToString(CultureInfo.InvariantCulture) ?? "WAIT"));
+                    int? value = adjust(address, ticks);
+                    await writer.WriteLineAsync(prefix + (value?.ToString(CultureInfo.InvariantCulture) ?? "WAIT"));
                 }
             }
             catch (IOException) { /* Plugin closed or restarted. Accept its next connection. */ }
