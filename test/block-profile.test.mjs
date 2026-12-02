@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import {EventEmitter} from 'node:events';
+import {PassThrough} from 'node:stream';
+import readline from 'node:readline';
+import path from 'node:path';
+test('launch, live slots and second-bank dial bind to AM4-Edit state',()=>{
+  const child=new EventEmitter(), out=[], requests=[];
+  child.stdout=new PassThrough();child.stdin=new EventEmitter();
+  child.stdin.write=line=>requests.push(JSON.parse(line));
+  const sandbox={module:{exports:{}},__dirname:'.', process:{env:{SystemRoot:'Windows'}},setInterval(){},clearInterval(){},
+    require:id=>({'node:child_process':{spawn:()=>child},'node:path':path,'node:readline':readline}[id])};
+  vm.runInNewContext(readFileSync(new URL('../streamdeck/com.ibanman555.am4-control.sdPlugin/blocks.js',import.meta.url),'utf8'),sandbox);
+  const view=sandbox.module.exports.blockView({send:s=>out.push(JSON.parse(s))},'plugin');
+  function event(role,event,col=0,page=0,ticks=0){view.handle({action:'com.ibanman555.am4-control.'+role,
+    event,context:role+col,device:'deck',payload:{coordinates:{column:col},settings:{page},ticks}});}
+  event('open','keyUp');assert.equal(out.at(-1).payload.profile,'am4-blocks');
+  event('slot','willAppear',2);
+  const state={slots:['AMP','CHO','DLY','REV'],selected:0,hint:'',params:['Gain','Bass','Treble','Presence','Depth','Master','Bright','Level'].map((name,i)=>({name,id:String(i),value:'5.00'}))};
+  child.stdout.write(JSON.stringify(state)+'\n');assert.equal(out.at(-1).payload.title,'DLY');
+  event('param','willAppear',0,1);assert.equal(out.at(-1).payload.title,'Depth');
+  child.stdout.write(JSON.stringify(state)+'\n');event('param','dialRotate',0,1,-1);
+  assert.deepEqual(requests.at(-1),{op:'turn',slot:0,index:4,id:'4',name:'Depth',ticks:-1});
+  child.stdout.write(JSON.stringify(state)+'\n');event('slot','keyUp',2);assert.deepEqual(requests.at(-1),{op:'select',slot:2});
+});
+
+test('Windows PowerShell loads the editor helper and reports an absent editor', {skip:process.platform!=='win32'}, async()=>{
+  const {execFileSync}=await import('node:child_process');
+  const {fileURLToPath}=await import('node:url');
+  const helper=fileURLToPath(new URL('../streamdeck/com.ibanman555.am4-control.sdPlugin/editor.ps1',import.meta.url));
+  const output=execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',helper],{input:'{"op":"read"}\n',encoding:'utf8',timeout:20000});
+  const state=JSON.parse(output.trim());
+  assert.equal(state.selected,-1);
+  assert.equal(state.hint,'Open AM4-Edit');
+});

@@ -42,3 +42,15 @@ Run the routing tests with `node --test`. On Windows, build the bridge with `dot
 ## Virtual Stream Deck + for Windows
 
 [Download Virtual Plus v3](downloads/AM4-Virtual-Plus-v3-Windows-x64.zip). Extract the ZIP and follow `Start-Here.txt`. It includes the executable and simulator source. Windows testing confirmed Elgato device recognition, key presses, dial rotation, touchscreen page swipes and display feedback.
+
+## One-button AM4 block view (Windows test)
+
+[Download AM4 Control 0.2.0](https://github.com/ibanman555/AM4-Control/raw/refs/heads/main/downloads/AM4-Control-0.2.0.streamDeckPlugin). Install over the Gain plugin. Run the working Bridge 0.3.1 setup, connect AM4-Edit, open **FX Edit**, and keep its window restored. Drag **AM4 Control → Open AM4 Control** onto one key of your normal Stream Deck + profile.
+
+Press the key to enter AM4 Blocks. The four top keys follow the editor's FX slots from left to right. The dot marks the selected slot. Press another slot to select it in AM4-Edit and return to the first bank. Labels and values follow the visible editor controls in reading order, with Level and Bypass at the end. Swipe left for the next four controls and right to return. The lower-left Back key returns to the previous profile.
+
+This test uses Windows UI Automation for slot selection, parameter discovery and adjustment. The existing AMP Gain action continues to use the MIDI bridge directly. Block view requires controls with names and supported accessibility patterns from AM4-Edit. Windows hardware acceptance is pending. If names or values are missing, run this in Windows PowerShell with the affected editor panel visible and attach the resulting text file:
+```powershell
+$helper = "$env:APPDATA\Elgato\StreamDeck\Plugins\com.ibanman555.am4-control.sdPlugin\editor.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File $helper -Inspect | Out-File "$env:USERPROFILE\Desktop\AM4-editor-controls.txt"
+```

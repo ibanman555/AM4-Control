@@ -16,7 +16,7 @@ test('visible Gain dial retries after a missing pipe and reads the bridge value'
   const plugin = new URL('../streamdeck/com.ibanman555.am4-control.sdPlugin/plugin.js', import.meta.url);
   vm.runInNewContext(readFileSync(plugin, 'utf8'), {
     WebSocket: Host, process: { argv: [] },
-    require: name => name === 'node:net' ? net : readline,
+    require: name => name === './blocks' ? {blockView: () => ({handle: () => false, close() {}})} : name === 'node:net' ? net : readline,
     setInterval: fn => { poll = fn; }, clearInterval() {}
   });
   host.onmessage({data: JSON.stringify({

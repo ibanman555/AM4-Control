@@ -4,6 +4,7 @@ const args = process.argv.slice(2);
 function argument(name) { return args[args.indexOf(name) + 1]; }
 
 const host = new WebSocket('ws://127.0.0.1:' + Number(argument('-port')));
+const blocks = require('./blocks').blockView(host,argument('-pluginUUID'));
 const contexts = new Set();
 let bridge, current = 'Offline', ready = false;
 
@@ -51,7 +52,9 @@ host.onopen = () => host.send(JSON.stringify({
   event: argument('-registerEvent'), uuid: argument('-pluginUUID')
 }));
 host.onmessage = ({data}) => {
-  const {event, action, context, payload} = JSON.parse(data);
+  const msg = JSON.parse(data);
+  if (blocks.handle(msg)) return;
+  const {event, action, context, payload} = msg;
   if (action !== 'com.ibanman555.am4-control.gain') return;
   if (event === 'willAppear') {
     contexts.add(context);
@@ -66,4 +69,4 @@ host.onmessage = ({data}) => {
   }
 };
 const timer = setInterval(poll, 300);
-host.onclose = () => { clearInterval(timer); contexts.clear(); bridge?.destroy(); };
+host.onclose = () => { clearInterval(timer); blocks.close(); contexts.clear(); bridge?.destroy(); };
