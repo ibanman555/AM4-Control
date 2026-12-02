@@ -26,7 +26,7 @@ Bridge 0.2.0 includes `Test-Code2-Gain.cmd` for testing one encoder and its LED 
 
 ## Stream Deck + AMP Gain test
 
-[Install the AMP Gain plugin](https://github.com/ibanman555/AM4-Control/raw/refs/heads/main/downloads/AM4-Control-Gain-0.1.1.streamDeckPlugin) and use [AM4 Bridge 0.3.0](https://github.com/ibanman555/AM4-Control/releases/tag/bridge-v0.3.0) in `--streamdeck` mode. [Windows test instructions](bridge/TESTING.md#stream-deck--amp-gain). Live AM4 acceptance is pending.
+[Install the AMP Gain plugin](https://github.com/ibanman555/AM4-Control/raw/refs/heads/main/downloads/AM4-Control-Gain-0.1.1.streamDeckPlugin) and use [AM4 Bridge 0.3.1](https://github.com/ibanman555/AM4-Control/releases/tag/bridge-v0.3.1) in `--streamdeck` mode. [Windows test instructions](bridge/TESTING.md#stream-deck--amp-gain). Live AM4 acceptance is pending.
 
 ## Parameter maps
 

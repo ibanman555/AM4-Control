@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
 
 // State belongs to one connected route. Time is in monotonic milliseconds.
 internal sealed class Gain
@@ -11,6 +12,19 @@ internal sealed class Gain
     bool seeded, reading;
     long lastProbe = -5000;
     bool displayKnown, probeOutstanding;
+    // Gain read responses carry no transaction ID. Track both request sources
+    // in wire order under the route lock so Edit receives its own responses.
+    readonly Queue<(bool local, long time)> reads = new();
+    void ExpireReads(long now)
+    {
+        while (reads.Count > 0 && now - reads.Peek().time >= 1500) reads.Dequeue();
+    }
+    void ReadGain(long now)
+    {
+        ExpireReads(now);
+        reads.Enqueue((true, now));
+        send(Frame(14,0,Array.Empty<byte>()));
+    }
     public int? DeckInput(int ticks, long now)
     {
         byte[] cc = {176, 4, ticks > 0 ? (byte)127 : (byte)1};
@@ -19,7 +33,7 @@ internal sealed class Gain
         {
             lastProbe = now;
             probeOutstanding = true;
-            send(Frame(14,0,Array.Empty<byte>()));
+            ReadGain(now);
         }
         return displayKnown ? value : (int?)null;
     }
@@ -71,19 +85,30 @@ internal sealed class Gain
         int delta = sign*(streak>=12?20:streak>=8?10:streak>=5?5:streak>=3?2:1);
         if (seeded) { Write(delta,now); return; }
         pending = Math.Max(-1000,Math.Min(1000,pending+delta));
-        if (!reading) { reading=true; send(Frame(14,0,new byte[0])); }
+        if (!reading) { reading=true; ReadGain(now); }
     }
-    // True consumes only a matching local write acknowledgement.
+    // Returning true keeps replies to bridge requests off the editor port.
     public bool Observe(bool hardware,byte[] frame,long now)
     {
         if (frame.Length<18 || frame[frame.Length-1]!=247) return false;
         for (int i=0; i<header.Length; i++) if (frame[i]!=header[i]) return false;
         int size=frame[14], action=frame[10];
         if (frame[11]!=0 || frame[12]!=0 || frame[13]!=0 || frame[15]!=0 || frame.Length!=18+(size*8+6)/7) return false;
-        if (size!=4 && size!=40) return false;
+
         int checksum=0;
         for (int i=0;i<frame.Length-1;i++) checksum^=frame[i];
         if ((checksum & 127)!=0) return false;
+        bool localRead = false;
+        if (action == 14)
+        {
+            ExpireReads(now);
+            if (!hardware && size == 0)
+            {
+                reads.Enqueue((false, now));
+                return false;
+            }
+            if (hardware && size == 4 && reads.Count > 0) localRead = reads.Dequeue().local;
+        }
         if (hardware && action==2 && size==40 && acks>0 && now<expires) { acks--; return true; }
         if (!hardware && action==2 && size==4)
         {
@@ -92,15 +117,15 @@ internal sealed class Gain
             if (!(f>=0 && f<=1)) return false;
             value=(int)Math.Floor(f*1000+0.5);
         }
-        else if (hardware && ((action==13 && size==40) || (action==14 && size==4 && ((reading && now-lastTurn<110) || (probeOutstanding && now-lastProbe<1500)))))
+        else if (hardware && ((action==13 && size==40) || (localRead && ((reading && now-lastTurn<110) || (probeOutstanding && now-lastProbe<1500)))))
             value=Math.Min(1000,(int)(((Unpack(frame)&65535)*1000+32767)/65534));
-        else return false;
+        else return localRead;
         int delta=(reading && now-lastTurn<110) ? pending : 0;
         probeOutstanding=false;
         seeded=true; reading=false; pending=0;
         if (hardware && action==14 && delta!=0) Write(delta,now);
         else Display();
-        return false;
+        return localRead;
     }
     public static void Test()
     {
@@ -108,8 +133,18 @@ internal sealed class Gain
         var deck = new Gain(probes.Add, _ => {});
         if (deck.DeckInput(0,0).HasValue || probes.Count!=1 || probes[0][10]!=14)
             throw new Exception("Initial deck read");
-        deck.Observe(true,deck.Frame(14,4,new byte[]{127,63,96,0,0}),10);
+        var reply=deck.Frame(14,4,new byte[]{127,63,96,0,0});
+        if (!deck.Observe(true,reply,10)) throw new Exception("Bridge read leaked to editor");
         if (deck.DeckInput(0,20)!=1000 || probes.Count!=1) throw new Exception("Deck readback");
+        var request=deck.Frame(14,0,Array.Empty<byte>());
+        deck.Observe(false,request,1499);
+        deck.DeckInput(0,1500);
+        if (deck.Observe(true,reply,1501) || !deck.Observe(true,reply,1502))
+            throw new Exception("Interleaved editor and idle bridge reads");
+        deck.DeckInput(1,2000);
+        deck.Observe(false,request,2001);
+        if (!deck.Observe(true,reply,2002) || deck.Observe(true,reply,2003))
+            throw new Exception("Interleaved dial and editor reads");
         var sent=new System.Collections.Generic.List<byte[]>();
         var leds=new System.Collections.Generic.List<byte[]>();
         var gain=new Gain(sent.Add,leds.Add);

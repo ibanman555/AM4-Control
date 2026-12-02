@@ -37,7 +37,7 @@ Close the previous bridge and Bome. Connect the Code 2 via USB, extract the ZIP 
 ## Stream Deck + AMP Gain
 
 1. Install the AM4 Control Gain plugin from the repository's downloads folder by double-clicking the .streamDeckPlugin file. Use Elgato Stream Deck 7.1 or later.
-2. Close the old bridge. Extract AM4 Bridge 0.3.0 for Windows x64 and open PowerShell in its extracted folder. Run `.\AM4-Bridge.exe --streamdeck`. The bridge uses the saved physical AM4 and side B selections. Keep AM4-Edit on side A.
+2. Close the old bridge. Extract AM4 Bridge 0.3.1 for Windows x64 and open PowerShell in its extracted folder. Run `.\AM4-Bridge.exe --streamdeck`. The bridge uses the saved physical AM4 and side B selections. Keep AM4-Edit on side A.
 3. Choose a preset with an active AMP and a Gain knob. In Elgato select Stream Deck +, click Dials, and drag **AM4 Control → AMP Gain** onto an available dial.
 4. Compare the strip value with AMP Gain in AM4-Edit. Turn one detent slowly in each direction and verify hardware, editor and strip track each other. Then change Gain from the AM4 and from AM4-Edit separately and verify the strip follows. Restore your original Gain.
 5. Offline means the plugin cannot reach the running bridge in Stream Deck mode. Reading means the bridge is waiting for Gain data. The bridge polls Gain when idle while the action is visible. The action reconnects when the bridge returns.
