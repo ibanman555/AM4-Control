@@ -1,0 +1,30 @@
+name: Extract AM4 launcher artwork
+on: [push]
+permissions:
+  contents: read
+jobs:
+  icon:
+    if: github.ref == 'refs/heads/build/am4-launcher-icon'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract application icon from official AM4-Edit distribution
+        run: |
+          set -eu
+          git rev-parse HEAD~1^{tree}
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq innoextract icoutils imagemagick
+          curl --retry 3 -fsSL 'https://www.fractalaudio.com/downloads/AM4-Edit/AM4-Edit-Win-v1p00p09.exe' -o "$RUNNER_TEMP/editor-setup.exe"
+          cd "$RUNNER_TEMP"
+          innoextract -s editor-setup.exe
+          exe=$(find . -iname '*AM4*Edit*.exe' ! -name 'editor-setup.exe' | head -1)
+          test -n "$exe"
+          wrestool -l --type=14 "$exe"
+          wrestool -x --type=14 --output=. "$exe"
+          ico=$(find . -maxdepth 1 -iname '*.ico' | sort | head -1)
+          identify "$ico"
+          entry=$(identify -format '%w %s\n' "$ico" | sort -nr | head -1 | awk '{print $2}')
+          convert "${ico}[${entry}]" -background none -resize 144x144 -gravity center -extent 144x144 PNG32:launcher.png
+          echo ICON_BEGIN
+          base64 launcher.png
+          echo ICON_END
