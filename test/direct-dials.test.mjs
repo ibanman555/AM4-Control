@@ -34,3 +34,14 @@ test('block and Back key backgrounds contain only color',()=>{
  }
  assert.notEqual(direct.tile('AMP',true),direct.tile('AMP',false));
 });
+
+test('every discovered model/control pair retains its catalog address including model names with +',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const all=JSON.parse(readFileSync(new URL('../streamdeck/com.ibanman555.am4-control.sdPlugin/amp-controls.json',import.meta.url)));
+  for(const [model,map] of Object.entries(all)) {
+    const s=state('AMP',model,Object.keys(map));
+    for(const p of s.params) assert.equal(direct.resolve(s,p).address,map[p.name],model+' '+p.name);
+  }
+  const s=state('CHO','Unknown',['Firmware control']);
+  assert.equal(direct.resolve(s,s.params[0]).address,undefined);
+});

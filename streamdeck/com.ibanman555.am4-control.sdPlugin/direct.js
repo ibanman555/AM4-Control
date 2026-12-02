@@ -6,7 +6,7 @@ const colors = require('./colors.json');
 
 const normalize = text => String(text ?? '').toLowerCase().replace(/[^a-z0-9]/g,'');
 const index = obj => new Map(Object.entries(obj).map(([key,value])=>[normalize(key),value]));
-const models = new Map(Object.entries(amps).map(([m,params])=>[normalize(m),index(params)]));
+const models = new Map(Object.entries(amps).map(([m,params])=>[m.toLowerCase().trim(),index(params)]));
 const blocks = Object.fromEntries(Object.entries(effects).map(([k,v])=>[k,{block:v.block,params:index(v.params)}]));
 const labels = Object.fromEntries(Object.entries(catalog.labels).map(([b,ls])=>{
   const table=new Map();
@@ -25,7 +25,7 @@ function resolve(s,p) {
   if (block==null) return {};
   const alias=labels[block]?.get(key);
   let address, modelName=s.model;
-  const model=models.get(normalize(modelName));
+  const model=models.get(String(modelName??'').toLowerCase().trim());
   const panelNames=s.params.map(x=>normalize(x.name));
   const modelPanel=model && panelNames.every(n=>model.has(n));
   if (slot==='AMP' && (s.ampPage!==false || modelPanel)) {
@@ -39,7 +39,7 @@ function resolve(s,p) {
   } else if (slot!=='AMP') address=blocks[slot]?.params.get(key);
   if (address==null && (slot!=='AMP' || s.ampPage===false)) address=alias?.[0];
   if (key==='bypass') address=3;
-  const range=alias?.[0]===address ? catalog.ranges[alias[1]] : undefined;
+  const range=alias && alias[0]===address ? catalog.ranges[alias[1]] : undefined;
   return {block,address,range,options:choices[modelName]?.[p.name]};
 }
 
