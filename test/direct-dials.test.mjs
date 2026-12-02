@@ -1,29 +1,36 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,rmSync} from 'node:fs';
-import {tmpdir} from 'node:os';
-import {join} from 'node:path';
 import direct from '../streamdeck/com.ibanman555.am4-control.sdPlugin/direct.js';
-
-test('unmapped dial learns one isolated edit and reopens with a direct binding',()=>{
-  const previous=process.env.LOCALAPPDATA;
-  const dir=mkdtempSync(join(tmpdir(),'am4-dials-'));
-  process.env.LOCALAPPDATA=dir;
-  try {
-    const commands=[];
-    const bridge={send(c){commands.push(c);return true;},request(c,cb){cb(c==='LEARN START'?'LEARN READY':'LEARN FOUND 150 14 2');}};
-    const p={name:'Mix',value:'50%',kind:'knob',block:null,address:null};
-    const s={identity:'Example 1A',model:'Test',params:[p]};
-    const d=direct.directDials(bridge,()=>{});
-    assert.equal(d.label(s,p),'Press to map');
-    d.turn(s,p,1);
-    assert.deepEqual(commands,[]);
-    d.learn(s,p);p.value='52%';d.observe(s);d.learn(s,p);
-    direct.directDials(bridge,()=>{}).turn(s,p,-2);
-    assert.deepEqual(commands,['DIRECT 150 14 5 2']);
-  } finally {
-    if(previous===undefined) delete process.env.LOCALAPPDATA;
-    else process.env.LOCALAPPDATA=previous;
-    rmSync(dir,{recursive:true,force:true});
+const commands=[];
+const dials=direct.directDials({send:msg=>commands.push(msg)});
+function state(block,model,names) {
+  return {slots:[block],selected:0,model,identity:block+' 1A',params:names.map(name=>({name,kind:'knob',value:'5.00'}))};
+}
+test('preset switches retain Gain/Bass and resolve both Presence and Master variants',()=>{
+  for(const [model,name,address] of [['Shiver Clean','Treble',14],['JMPre-1 Clean1','Presence',65],['JMPre-1 Clean1','P.A. Presence',30],['JS410 Crunch','Master',145],['JS410 Crunch','Ch Master',15]]) {
+    const s=state('AMP',model,[name]);dials.turn(s,s.params[0],1);assert.equal(commands.at(-1),'AMP '+address+' TURN 1');
   }
+  for (const [name,cmd] of [['Gain','TURN 1'],['Bass','BASS TURN 1']]) {
+    const s=state('AMP','Shiver Clean',[name]);dials.turn(s,s.params[0],1);assert.equal(commands.at(-1),cmd);
+  }
+});
+test('chorus display values produce independently scaled feedback and direct commands',()=>{
+ const s=state('CHO','Digital Mono',['Mix','Rate','Depth','Level']);
+ for(const [i,v,mark,address] of [[0,'22.5 %',23,1],[1,'1.000 Hz',50,12],[2,'50.0 %',50,14],[3,'0.0 dB',80,0]]){
+   const p=s.params[i];p.value=v;assert.equal(dials.meter(s,p),mark);dials.turn(s,p,-1);
+   assert.equal(commands.at(-1),'DIRECT 78 '+address+' 5 1');
+ }
+ s.params[1].value='10 Hz';assert.equal(dials.meter(s,s.params[1]),100);
+});
+test('unresolved controls keep the editor value without emitting a write',()=>{
+ const s=state('PIT','Unknown',['Mix']);s.params[0].value='38 %';const n=commands.length;
+ dials.turn(s,s.params[0],1);assert.equal(commands.length,n);assert.equal(dials.meter(s,s.params[0]),38);
+});
+
+test('block and Back key backgrounds contain only color',()=>{
+ for(const [name,color] of [['','000000'],['CHO','0090bf'],['DLY','0001c0']]){
+  const svg=Buffer.from(direct.tile(name,false).split(',')[1],'base64').toString();
+  assert.ok(svg.includes('#'+color));assert.doesNotMatch(svg,/<(text|image|path|circle)\b/);
+ }
+ assert.notEqual(direct.tile('AMP',true),direct.tile('AMP',false));
 });

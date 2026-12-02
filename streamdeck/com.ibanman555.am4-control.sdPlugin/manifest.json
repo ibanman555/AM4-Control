@@ -3,7 +3,7 @@
   "Name": "AM4 Control",
   "Description": "Open the current AM4-Edit block layout and control its visible parameters.",
   "Author": "AM4 Control",
-  "Version": "0.2.5.0",
+  "Version": "0.2.6.0",
   "Category": "AM4 Control",
   "CategoryIcon": "gain",
   "Icon": "gain",
@@ -31,7 +31,7 @@
         "Encoder"
       ],
       "Encoder": {
-        "layout": "$B1",
+        "layout": "dial-layout.json",
         "TriggerDescription": {
           "Rotate": "Adjust AMP Gain"
         }
@@ -65,7 +65,7 @@
       ],
       "States": [
         {
-          "Image": "blocks",
+          "Image": "black",
           "Title": ""
         }
       ],
@@ -80,13 +80,13 @@
       ],
       "States": [
         {
-          "Image": "blocks",
+          "Image": "black",
           "Title": ""
         }
       ],
       "VisibleInActionsList": false,
       "Encoder": {
-        "layout": "$B1",
+        "layout": "dial-layout.json",
         "TriggerDescription": {
           "Rotate": "Adjust parameter"
         }
@@ -101,7 +101,7 @@
       ],
       "States": [
         {
-          "Image": "blocks",
+          "Image": "black",
           "Title": "Back"
         }
       ],

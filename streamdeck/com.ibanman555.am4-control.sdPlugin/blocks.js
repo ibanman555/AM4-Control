@@ -2,6 +2,7 @@ const {spawn} = require('node:child_process');
 const path = require('node:path');
 const readline = require('node:readline');
 
+const {tile}=require('./direct');
 const prefix = 'com.ibanman555.am4-control.';
 const profile = 'am4-blocks';
 const pageCount = 32;
@@ -23,11 +24,14 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
     if (role === 'slot') {
       const name = s?.slots[col] || '—';
       const active = s?.selected === col;
-      send('setTitle', device, c, {title:(active ? '●\n' : '') + name});
+      const image=tile(name,active);
+      if (view.image!==image) { send('setImage',device,c,{image});view.image=image; }
+      send('setTitle',device,c,{title:name==='—'?'':name});
     } else if (role === 'param') {
       const p = s?.params[4*page + col];
-      send('setFeedback', device, c, {title:p?.name || (col === 0 ? s?.hint || '' : ''),
-        value:p ? (dials?.label(s,p) || p.value) : '', indicator:0});
+      const level=p ? dials?.meter?.(s,p) : null;
+      send('setFeedback',device,c,{caption:p?.name || (col===0 ? s?.hint || '' : ''),
+        value:p?.value ?? '', indicator:{value:level ?? 0,enabled:level!=null}});
     }
   }
   function refresh(s) {
@@ -49,7 +53,7 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
         try {
           const state = JSON.parse(line);
           gainBridge?.watch(visible.size>0 && state.selected>=0);
-          dials?.observe(state);
+
           if (state.turnTicks && state.params[state.turnIndex]) {
             dials?.turn(state,state.params[state.turnIndex],state.turnTicks);
             delete state.turnIndex;
@@ -77,11 +81,16 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
     if (!action?.startsWith(prefix) || !['open','slot','param','back'].includes(role)) return false;
     if (event==='keyUp' && role==='open') switchPage(device,0);
     if (event==='keyUp' && role==='back') send('switchToProfile',device,pluginUUID,{});
+    if (role==='back' && event==='willAppear') {
+      send('setImage',device,context,{image:tile('',false)});
+      send('setTitle',device,context,{title:'Back'});
+    }
     if (!['param','slot'].includes(role)) return true;
-    if (event==='willDisappear') { dials?.cancel(); visible.delete(context); if (!visible.size) gainBridge?.watch(false); }
+    if (event==='willDisappear') { visible.delete(context); if (!visible.size) gainBridge?.watch(false); }
     if (event==='willAppear') {
       const col=payload.coordinates?.column, page=payload.settings?.page;
       if (!Number.isInteger(col)||col<0||col>3||!Number.isInteger(page)||page<0||page>=pageCount) return true;
+      if (role==='param') send('setFeedbackLayout',device,context,{layout:'dial-layout.json'});
       visible.set(context,{role,col,page,device});paint(context,visible.get(context));pump();
     }
     const v=visible.get(context);
@@ -89,10 +98,6 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
     if (event==='keyUp' && role==='slot' && last.slots[v.col]) {
       queue.push({op:'select',slot:v.col});pump();
       if (v.page) switchPage(device,0);
-    }
-    if (event==='dialUp' && role==='param') {
-      const p=last.params[4*v.page+v.col];
-      if (p) dials?.learn(last,p);
     }
     if (event==='dialRotate' && role==='param' && Number.isInteger(payload.ticks) && payload.ticks) {
       const index=4*v.page+v.col,p=last.params[index];

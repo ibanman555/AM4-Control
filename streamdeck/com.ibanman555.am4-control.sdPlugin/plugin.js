@@ -4,7 +4,7 @@ const args = process.argv.slice(2);
 function argument(name) { return args[args.indexOf(name) + 1]; }
 
 const host = new WebSocket('ws://127.0.0.1:' + Number(argument('-port')));
-let blockGainVisible = false, learnReply;
+let blockGainVisible = false;
 const blocks = require('./blocks').blockView(host,argument('-pluginUUID'), {
   watch(visible) {
     if (blockGainVisible === visible) return;
@@ -16,12 +16,6 @@ const blocks = require('./blocks').blockView(host,argument('-pluginUUID'), {
     bridge.write(command+'\n');
     return true;
   },
-  request(command, callback) {
-    if (!ready || learnReply) { callback('OFFLINE'); return; }
-    const timer=setTimeout(()=>{ if (learnReply) bridge?.destroy(); },2500);
-    learnReply=line=>{clearTimeout(timer);learnReply=undefined;callback(line);};
-    bridge.write(command+'\n');
-  }
 }, require('./direct').directDials);
 const contexts = new Set();
 let bridge, current = 'Offline', ready = false;
@@ -29,7 +23,7 @@ let bridge, current = 'Offline', ready = false;
 function feedback(context) {
   const numeric = typeof current === 'number';
   const payload = {
-    title: 'AMP Gain',
+    caption: 'AMP Gain',
     value: numeric ? (current / 100).toFixed(2) : current,
     indicator: numeric ? current / 10 : 0
   };
@@ -56,14 +50,12 @@ function poll() {
   // readline also emits a socket connection error on the interface.
   lines.on('error', () => socket.destroy());
   lines.on('line', line => {
-    if (line.startsWith('LEARN ') && learnReply) { learnReply(line); return; }
     if (line === 'WAIT') update('Reading');
     else if (/^\d{1,4}$/.test(line) && Number(line) <= 1000) update(Number(line));
   });
   socket.on('error', () => socket.destroy());
   socket.on('close', () => {
     ready = false;
-    learnReply?.('OFFLINE');
     bridge = undefined;
     update('Offline');
   });

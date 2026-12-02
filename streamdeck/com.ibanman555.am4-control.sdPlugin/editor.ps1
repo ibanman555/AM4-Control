@@ -22,7 +22,6 @@ function Read-ControlCaption([string]$caption) {
     }
 }
 $ampMap=Get-Content (Join-Path $PSScriptRoot 'amp-controls.json') -Raw | ConvertFrom-Json
-$effects=Get-Content (Join-Path $PSScriptRoot 'effect-controls.json') -Raw | ConvertFrom-Json
 function Snapshot {
     $proc = @(Get-Process -Name 'AM4-Edit','AM4 Edit','AM4-Editor','AM4-Edit-x64' -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0)
     if ($proc.Count -ne 1) { throw 'Open AM4-Edit' }
@@ -43,13 +42,16 @@ function Snapshot {
     $ampPage=$false
     $model=$null
     $anchor=$null
+    $typeLabel=$null
+    $namedButtons=@()
+    $knownModel=$null
     foreach ($e in $nodes) {
         $n=$e.Current.Name
         if ($e.Current.IsOffscreen) { continue }
-        if ($n -ceq 'TYPE' -and $e.Current.ControlType -eq [ControlType]::Text) {
-            $parent=[TreeWalker]::RawViewWalker.GetParent($e)
-            $typeButton=$parent.FindFirst([TreeScope]::Children,[PropertyCondition]::new([AutomationElement]::ControlTypeProperty,[ControlType]::Button))
-            if ($typeButton) { $model=$typeButton.Current.Name }
+        if ($n -ceq 'TYPE' -and $e.Current.ControlType -eq [ControlType]::Text) { $typeLabel=$e.Current.BoundingRectangle }
+        if ($n -and $e.Current.ControlType -eq [ControlType]::Button) {
+            $namedButtons+=$e
+            if ($ampMap.PSObject.Properties[$n]) { $knownModel=$n }
         }
         if ($n -eq 'Amp' -and $e.Current.ControlType -eq [ControlType]::Button) {
             $tab=Pattern $e ([TogglePattern]::Pattern)
@@ -67,6 +69,14 @@ function Snapshot {
         }
         if ($p.Current.IsSelected) { $sel=$i }
     }
+    if ($typeLabel) {
+        $candidate=$namedButtons | Where-Object {
+            $r=$_.Current.BoundingRectangle
+            [math]::Abs($r.Left-$typeLabel.Left) -le 8 -and [math]::Abs($r.Top-$typeLabel.Bottom) -le 8
+        } | Select-Object -First 1
+        if ($candidate) { $model=$candidate.Current.Name }
+    }
+    if ($sel -ge 0 -and $names[$sel] -eq 'AMP' -and $knownModel -and (!$model -or !$ampMap.PSObject.Properties[$model])) { $model=$knownModel }
     $controls=@()
     if ($anchor -and $sel -ge 0) {
         foreach ($e in $nodes) {
@@ -101,32 +111,18 @@ function Snapshot {
                 $kind='number';$val=$vp.Current.Value
             } else { continue }
             $name=($n -replace '[:,]\s*-?\d+(?:\.\d+)?(?:\s*\w+)?$','').Trim()
-            $controls+= [pscustomobject]@{name=$name;value=$val;kind=$kind;id=($e.GetRuntimeId() -join '.');range=$range;toggle=$toggle;vp=$vp;element=$e;row=[math]::Round($r.Top/12);x=$r.Left;shared=[int]($name -in 'Level','Bypass')}
+            $controls+= [pscustomobject]@{name=$name;value=$val;kind=$kind;min=$(if ($range) {$range.Current.Minimum});max=$(if ($range) {$range.Current.Maximum});id=($e.GetRuntimeId() -join '.');range=$range;toggle=$toggle;vp=$vp;element=$e;row=[math]::Round($r.Top/12);x=$r.Left;shared=[int]($name -in 'Level','Bypass')}
         }
     }
     $ordered=@($controls | Sort-Object shared,row,x)
     $seen=@{}; $ordered=@(foreach($ctl in $ordered){if(!$seen.ContainsKey($ctl.name)){ $seen[$ctl.name]=1; $ctl }})
     $identity=if ($sel -ge 0) { ($tiles[$sel].Current.Name -split ': ',2)[1].Split(',')[0] }
-    $first=$identity -match '\s1[A-D]?$'
-    $catalog=$null
-    $block=$null
-    if ($first -and $names[$sel] -eq 'AMP' -and $model -and $ampMap.PSObject.Properties[$model] -and
-        ($ampPage -or $ordered.name -contains 'Gain' -or $ordered.name -contains 'Treble')) {
-        $catalog=$ampMap.PSObject.Properties[$model].Value; $block=58
-    } elseif ($first -and $effects.PSObject.Properties[$names[$sel]]) {
-        $entry=$effects.PSObject.Properties[$names[$sel]].Value
-        $catalog=$entry.params; $block=$entry.block
-    }
-    foreach ($ctl in $ordered) {
-        $reg=if ($catalog) { $catalog.PSObject.Properties[$ctl.name] }
-        $ctl | Add-Member -NotePropertyName block -NotePropertyValue $block
-        $ctl | Add-Member -NotePropertyName address -NotePropertyValue $(if ($reg) { [int]$reg.Value })
-    }
+    $ampPage=$ampPage -or $ordered.name -contains 'Gain' -or $ordered.name -contains 'Treble'
     $script:editorRoot=$root
     $script:tiles=$tiles
     $script:items=$ordered
     $hint=if (!($tiles | Where-Object {$_})) {'No FX slots'} elseif (!$anchor) {'Open FX Edit'} elseif ($sel -lt 0) {'Select block'} elseif (!$ordered.Count) {'No controls'} else {''}
-    return @{identity=$identity;model=$model;slots=$names;selected=$sel;hint=$hint;params=@($ordered | Select-Object name,value,id,kind,block,address)}
+    return @{ampPage=$ampPage;identity=$identity;model=$model;slots=$names;selected=$sel;hint=$hint;params=@($ordered | Select-Object name,value,id,kind,min,max)}
 }
 if ($Inspect) { Snapshot; exit }
 while ($null -ne ($line=[Console]::ReadLine())) {

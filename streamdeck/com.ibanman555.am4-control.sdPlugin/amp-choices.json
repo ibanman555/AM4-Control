@@ -1,0 +1,322 @@
+{
+ "AC-20": {
+  "Switch": [
+   "Treble",
+   "Bass"
+  ],
+  "Tubes": [
+   "12AX7",
+   "EF86"
+  ]
+ },
+ "Angle Severe": {
+  "Contour": [
+   "Off",
+   "On"
+  ]
+ },
+ "Brit JVM Crunch": {
+  "Mode": [
+   "Green",
+   "Orange",
+   "Red"
+  ]
+ },
+ "Brit JVM OD1": {
+  "Mode": [
+   "Green",
+   "Orange",
+   "Red"
+  ]
+ },
+ "Brit JVM OD2": {
+  "Mode": [
+   "Green",
+   "Orange",
+   "Red"
+  ]
+ },
+ "Cameron CCV 1": {
+  "Mode": [
+   "A",
+   "B"
+  ]
+ },
+ "Cameron CCV 2": {
+  "Mode": [
+   "A",
+   "B",
+   "C",
+   "D"
+  ]
+ },
+ "Captain Hook 1": {
+  "EQ Boost": [
+   "EQ On, Boost Off",
+   "EQ Off, Boost On"
+  ]
+ },
+ "Captain Hook 2": {
+  "Edge": [
+   "Off",
+   "On"
+  ]
+ },
+ "Captain Hook 3": {
+  "Edge": [
+   "Off",
+   "On"
+  ]
+ },
+ "Div/13 CJ": {
+  "Pull Boost": [
+   "Off",
+   "On"
+  ]
+ },
+ "Div/13 FT37": {
+  "Pull Boost": [
+   "Off",
+   "On"
+  ]
+ },
+ "Euro Blue": {
+  "Structure": [
+   "Vintage",
+   "Modern"
+  ]
+ },
+ "Euro Red": {
+  "Structure": [
+   "Vintage",
+   "Modern"
+  ]
+ },
+ "Fox ODS": {
+  "Mid Boost": [
+   "Off",
+   "On"
+  ]
+ },
+ "Friedman BE": {
+  "Voicing": [
+   "V1 (Right)",
+   "V2 (Center)",
+   "V3 (Left)"
+  ],
+  "Fat": [
+   "OFF",
+   "ON"
+  ]
+ },
+ "Friedman HBE": {
+  "Voicing": [
+   "V1 (Right)",
+   "V2 (Center)",
+   "V3 (Left)"
+  ],
+  "Fat": [
+   "OFF",
+   "ON"
+  ]
+ },
+ "Fryette D60": {
+  "Mode": [
+   "Less",
+   "More"
+  ]
+ },
+ "JMPre-1 Clean1": {
+  "Bass Shift": [
+   "Off",
+   "On"
+  ]
+ },
+ "JMPre-1 Clean2": {
+  "Bass Shift": [
+   "Off",
+   "On"
+  ]
+ },
+ "JMPre-1 OD1": {
+  "Bass Shift": [
+   "Off",
+   "On"
+  ]
+ },
+ "JMPre-1 OD2": {
+  "Bass Shift": [
+   "Off",
+   "On"
+  ]
+ },
+ "JR Blues": {
+  "Fat": [
+   "Off",
+   "On"
+  ]
+ },
+ "JS410 Crunch": {
+  "Mode": [
+   "Orange",
+   "Red"
+  ]
+ },
+ "JS410 Lead": {
+  "Mode": [
+   "Green",
+   "Orange",
+   "Red"
+  ]
+ },
+ "ODS-100 Ford": {
+  "Switches": [
+   "OFF",
+   "PAB ON",
+   "PAB + MID ON"
+  ]
+ },
+ "ODS-100 HRM": {
+  "Mid Boost": [
+   "Off",
+   "On"
+  ]
+ },
+ "PVH 6160 Block Clean": {
+  "Bright": [
+   "OFF",
+   "ON"
+  ]
+ },
+ "PVH 6160 Block Crunch": {
+  "Bright": [
+   "OFF",
+   "ON"
+  ]
+ },
+ "PVH 6160+ Clean": {
+  "Bright": [
+   "Off",
+   "On"
+  ]
+ },
+ "PVH 6160+ Crunch": {
+  "Bright": [
+   "Off",
+   "On"
+  ]
+ },
+ "Revv Gen Green": {
+  "Drive Switch": [
+   "1",
+   "2",
+   "3"
+  ]
+ },
+ "Revv Gen Purple": {
+  "Aggression": [
+   "1",
+   "2",
+   "3"
+  ]
+ },
+ "Revv Gen Red": {
+  "Aggression": [
+   "1",
+   "2",
+   "3"
+  ]
+ },
+ "Ruby Rocket": {
+  "Bright": [
+   "Off",
+   "On"
+  ]
+ },
+ "Spawn Q-Rod OD1": {
+  "Gear": [
+   "1st",
+   "2nd",
+   "3rd"
+  ]
+ },
+ "Spawn Q-Rod OD2": {
+  "Gear": [
+   "1st",
+   "2nd",
+   "3rd"
+  ]
+ },
+ "Two Stone J35": {
+  "PAB": [
+   "Off",
+   "On"
+  ]
+ },
+ "USA Bass 400": {
+  "Bass Shift": [
+   "Off",
+   "On"
+  ]
+ },
+ "USA JP IIC+ Red": {
+  "Shred Mode": [
+   "OFF",
+   "ON"
+  ]
+ },
+ "USA JP IIC+ Yellow": {
+  "Shred Mode": [
+   "OFF",
+   "ON"
+  ]
+ },
+ "USA MK IIC+": {
+  "Deep": [
+   "Off",
+   "On"
+  ],
+  "Ld Mstr. Bright": [
+   "Off",
+   "On"
+  ]
+ },
+ "USA MK V RED IIC+": {
+  "Bright": [
+   "Off",
+   "On"
+  ]
+ },
+ "USA MK V RED MKIV": {
+  "Bright": [
+   "Off",
+   "On"
+  ]
+ },
+ "USA MK V RED XT": {
+  "Bright": [
+   "Off",
+   "On"
+  ]
+ },
+ "Vibra-King": {
+  "Fat": [
+   "Off",
+   "On"
+  ]
+ },
+ "Wrecker Express": {
+  "Bright": [
+   "ON (100 pF)",
+   "OFF",
+   "ON (500 pF)"
+  ]
+ },
+ "Wrecker Liverpool": {
+  "Bright": [
+   "ON (100 pF)",
+   "OFF",
+   "ON (500 pF)"
+  ]
+ }
+}
