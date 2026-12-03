@@ -5,7 +5,7 @@ using System.Linq;
 // to trigger a write. Seed each burst from a confirmed single step.
 internal sealed class SharedGain
 {
-    static readonly byte[] Header = {240,0,1,116,21,1,58,0,11,0};
+    readonly byte[] Header = {240,0,1,116,21,1,58,0,11,0};
     readonly Action<byte[]> send;
     readonly Action<string> log;
     int? value;
@@ -15,8 +15,10 @@ internal sealed class SharedGain
     bool canSet;
     long lastDisplay = -1000, lastRefresh = -1000;
 
-    internal SharedGain(Action<byte[]> send, Action<string> log)
+    internal SharedGain(Action<byte[]> send, Action<string> log, int parameter=11)
     {
+        Header[8]=(byte)(parameter & 127);
+        Header[9]=(byte)(parameter >> 7);
         this.send = send;
         this.log = log;
     }
@@ -28,7 +30,7 @@ internal sealed class SharedGain
         return (byte)(xor & 127);
     }
 
-    static byte[] Request(int action)
+    byte[] Request(int action)
     {
         var f = new byte[18];
         Header.CopyTo(f, 0);
@@ -38,7 +40,7 @@ internal sealed class SharedGain
         return f;
     }
 
-    static byte[] AbsoluteGain(int thousandths)
+    byte[] AbsoluteGain(int thousandths)
     {
         var frame = Request(2);
         Array.Resize(ref frame,23);
@@ -60,7 +62,7 @@ internal sealed class SharedGain
 
     internal int? Input(int address, int ticks, long now = 0)
     {
-        if (address != 11) return null;
+        if (address != Header[8]+128*Header[9]) return null;
         if (ticks != 0)
         {
             refreshPending = true;
@@ -117,7 +119,7 @@ internal sealed class SharedGain
             lastDisplay = now;
             refreshPending = false;
         }
-        log($"GAIN {value} source={f[10]}");
+        log($"AMP {Header[8]+128*Header[9]} value={value} source={f[10]}");
     }
 
     internal static void Test()

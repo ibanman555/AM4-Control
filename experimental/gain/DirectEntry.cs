@@ -21,14 +21,21 @@ internal static partial class Program
 {
     internal static async Task<int> DirectMain(string[] args)
     {
-        if (args.SequenceEqual(new[]{"--self-test"})) { SharedGain.Test(); return 0; }
+        if (args.SequenceEqual(new[]{"--self-test"})) { SharedGain.Test(); DirectDial.Test(); FullControls.Test(); return 0; }
+        int channelIndex=Array.IndexOf(args,"--midi-channel");
+        if (channelIndex>=0)
+        {
+            if (channelIndex+1>=args.Length || !int.TryParse(args[channelIndex+1],out presetChannel) || presetChannel<1 || presetChannel>16)
+                throw new ArgumentException("--midi-channel requires 1 through 16.");
+            args=args.Take(channelIndex).Concat(args.Skip(channelIndex+2)).ToArray();
+        }
         if (!args.Contains("--direct") || !args.Contains("--streamdeck") ||
             args.Except(new[]{"--direct","--streamdeck","--setup"}).Any())
-            throw new ArgumentException("Run AM4-Bridge-Direct-Gain.exe --streamdeck --direct (optional --setup).");
-        if (Process.GetProcessesByName("AM4-Bridge").Length != 0)
-            throw new IOException("Close the working Bridge with Ctrl+C before sharing its plugin pipe.");
+            throw new ArgumentException("Run AM4-Bridge-Direct-Full.exe --streamdeck --direct (optional --setup).");
+        if (Process.GetProcessesByName("AM4-Bridge").Length != 0 || Process.GetProcessesByName("AM4-Bridge-Direct-Gain").Length != 0)
+            throw new IOException("Close the running Bridge with Ctrl+C before sharing its plugin pipe.");
         string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "AM4-Control","Experimental","Direct-Gain");
+            "AM4-Control","Experimental","Direct-Full");
         Directory.CreateDirectory(folder);
         using var instance = new FileStream(Path.Combine(folder,"instance.lock"),FileMode.OpenOrCreate,FileAccess.Write,FileShare.None);
         string config = Path.Combine(folder,"ports.txt");
@@ -42,8 +49,8 @@ internal static partial class Program
         }
         else ids = File.ReadAllLines(config);
         if (ids.Length!=2 || ids.Any(string.IsNullOrWhiteSpace)) throw new IOException("Invalid direct ports. Add --setup.");
-        string path = Path.Combine(folder,"gain-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff") + ".log");
-        Console.WriteLine("Gain-only direct test. Session log: " + path);
+        string path = Path.Combine(folder,"full-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff") + ".log");
+        Console.WriteLine("Full-plugin direct test. Session log: " + path);
         using var capture = new Capture(path);
         foreach (string id in ids) capture.Event("PORT " + id);
         Console.CancelKeyPress += (s,e) => { e.Cancel=true; Stop.Cancel(); };
@@ -74,26 +81,30 @@ internal static partial class Program
         using var output=await MidiOutPort.FromIdAsync(ids[1]) ?? throw new IOException("Physical AM4 output unavailable");
         var gate=new object();
         bool active=true;
-        var gain=new SharedGain(bytes => {
+        var controls=new FullControls(bytes => {
             capture.Event("TX " + Convert.ToHexString(bytes));
             output.SendBuffer(bytes.AsBuffer());
-        },capture.Event);
+        },capture.Event,presetChannel);
         void Receive(MidiInPort sender,MidiMessageReceivedEventArgs e)
         {
-            lock (gate) { if (active) gain.Observe(e.Message.RawData.ToArray(),Environment.TickCount64); }
+            lock (gate) { if (active) controls.Observe(e.Message.RawData.ToArray(),Environment.TickCount64); }
         }
         int? Adjust(int address,int ticks)
         {
-            lock (gate) { return active ? gain.Input(address,ticks,Environment.TickCount64) : null; }
+            lock (gate) { return active ? controls.Input(address,ticks,Environment.TickCount64) : null; }
+        }
+        string Command(string line)
+        {
+            lock (gate) { return active ? controls.Command(line,Environment.TickCount64) : "DIRECT OFFLINE"; }
         }
         using var cancel=CancellationTokenSource.CreateLinkedTokenSource(Stop.Token);
         input.MessageReceived+=Receive;
-        Task pipe=DeckPipe.Serve(Adjust,_=>"DIRECT UNAVAILABLE",cancel.Token);
+        Task pipe=DeckPipe.Serve(Adjust,Command,cancel.Token);
         Task display=DeckPipe.Serve(Adjust,_=>"DIRECT UNAVAILABLE",cancel.Token,"AM4-Control-Experimental-Display-v1");
         try
         {
             capture.Event("CONNECTED");
-            Console.WriteLine("Physical AM4 ports open. Test AMP Gain. Ctrl+C to finish.");
+            Console.WriteLine("Physical AM4 ports open. Open AM4 Control on the Deck. Ctrl+C to finish.");
             while (!inputs.Removed && !outputs.Removed && await Present(ids))
             {
                 var delay=Task.Delay(1500,Stop.Token);

@@ -1,21 +1,20 @@
-# Direct MIDI Gain test 5 · Windows x64
+# Direct MIDI full-plugin test
 
-Keep the AM4-Direct-Gain.streamDeckPlugin from test 3 and assign AM4 Direct Gain → AMP Gain to your test encoder. The original plugin can stay installed. Keep the loopback endpoints and the original Bridge folder for rollback. Start with a preset that has an Amp with Gain. Use the standalone **AMP Gain** dial on a spare encoder/page for this test. Its numeric feedback comes directly from the Bridge. The AM4 Blocks view can also display values obtained from Edit.
+Requires the installed AM4 Control 0.2.14.0 plugin. Start AM4-Edit, set its input/output to AM4 MIDI In / AM4 MIDI Out, select a test preset and open FX Edit. Stop any other AM4 Bridge with Ctrl+C. Leave your saved loopback endpoints available for rollback.
 
-1. Press Ctrl+C in the working Bridge window. In AM4-Edit, select **AM4 MIDI In** for input and **AM4 MIDI Out** for output. Verify an Edit Gain change reaches the hardware before starting the experiment.
-2. Extract the experimental ZIP into a new folder. In File Explorer open that folder, type powershell in the address bar, and press Enter. Run:
-   
-       .\AM4-Bridge-Direct-Gain.exe --streamdeck --direct
+Extract the full-test ZIP into its own folder. Open the folder, type powershell in the Explorer address bar and press Enter. Run:
 
-3. At first launch select the same two physical ports by name. Wait for “Physical AM4 ports open.” If the ports cannot open with Edit connected, record the message and revert. To reselect ports later append --setup.
-4. At startup the experimental dial shows a dash until a Gain change arrives. During turns it holds the last confirmed number. Move hardware Gain one tick to seed it. Rotate Gain in Edit, then on the hardware, then on Virtual Plus or the SD+. Make one move at a time. After each move check the other two values, including whether Edit goes blank a few seconds later. On the Deck try a single tick in each direction, then several quick turns. Note any lag, jumps or missed turns.
-5. Alternate Edit and Deck turns quickly. Leave all three idle for 30 seconds and watch for drift or blank values. Switch to another preset with Amp Gain and compare the three displays before turning again. Unplug/replug AM4 USB, wait for Edit and Bridge to reconnect, and repeat one adjustment from each.
-6. Stop the experimental Bridge with Ctrl+C. Send the gain-*.log printed at startup with the order of your moves and which display disagreed. The UTC log distinguishes Bridge transmissions from AM4 Gain traffic. A shared reply carries no client ID. Deck GET requests now use the last confirmed hardware value. After a Deck adjustment, if display feedback is pending, the Bridge can send Edit’s captured Gain display request (0x0D), capped at one per 300 ms. It does not retry in the absence of another turn. If a preset change produces no Gain feedback the old value may remain visible until the next Gain move. Replies to Bridge requests may also reach Edit. Hardware compatibility, timing, and editor stability require this rig test.
+    .\AM4-Bridge-Direct-Full.exe --streamdeck --direct
 
-## Compare VP turns with test 4
+Select the physical AM4 input and output by name on first launch. Add --setup to change them later. Preset Program Changes default to channel 1. If needed, append --midi-channel 2 (or your AM4 channel, 1–16).
 
-Keep the test 3 plugin and existing direct port selections. Turn VP repeatedly in one direction at roughly five clicks per second, then stop. After a pause the first click uses a relative step. Once a single step is confirmed, subsequent turns within 500 ms use the absolute Gain command captured from Edit. Compare Edit’s final display and check that the hardware and VP agree. The log identifies absolute writes as action 02. To compare directly, stop this process and launch test 4 from its own folder.
+Open the original AM4 Control launcher on the Deck or Virtual Plus. The test 3 standalone dial also works, but the launcher provides the full profile. No plugin installation is required.
 
-## Return to the working setup
+1. Verify the top row matches Edit, including block order and empty slots. Select each occupied block. Compare encoder labels, values and meters with Edit.
+2. Turn a continuous parameter in each direction from VP, Edit and the AM4. Repeat on another page, then test a model-specific control, an on/off control and bypass. Swipe to another parameter page and tap left/right to change sections.
+3. Press encoders 1/2 to change channels and 3/4 to change scenes. Try preset up/down, the tuner twice and Back. Reopen the launcher and check another preset with different or empty slots.
+4. Unplug/reconnect AM4 USB. After Edit and the Bridge reconnect, repeat a parameter change. When reporting a mismatch include preset, block/model, parameter, control you moved and which displays followed it. Ctrl+C flushes the full-*.log under %LOCALAPPDATA%\AM4-Control\Experimental\Direct-Full.
 
-Stop the experimental process. Restore both AM4-Edit ports to AM4 Control (A). Open PowerShell in the original extracted Bridge 0.3.5 folder and run .\AM4-Bridge.exe --streamdeck. Check one Gain change in each direction. The experimental config/logs are under %LOCALAPPDATA%\AM4-Control\Experimental\Direct-Gain. The original Bridge uses its own saved configuration. The same installed plugin serves both.
+Test 5 Gain behavior is retained. Direct mode may still show delayed values in Edit. This build accepts the existing plugin's mapped commands; model discovery, labels, profile navigation and Edit UI actions remain the installed plugin's responsibility. The full live rig test is pending.
+
+Rollback: stop this executable, restore both Edit ports to AM4 Control (A), and run .\AM4-Bridge.exe --streamdeck from your original Bridge 0.3.5 folder with the original AM4 Control plugin.
