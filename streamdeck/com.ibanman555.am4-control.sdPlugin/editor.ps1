@@ -59,6 +59,7 @@ function Step-EditorSelection($buttons, $anchor, $group, [int]$direction) {
     return $true
 }
 function Switch-EditorTuner {
+    if (!('AM4TunerMouse' -as [type])) { Add-Type -Path (Join-Path $PSScriptRoot 'TunerMouse.cs') }
     $edit=@(Get-Process -Name 'AM4-Edit','AM4 Edit','AM4-Editor','AM4-Edit-x64' -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0)
     if ($edit.Count -ne 1) { return }
     $main=[AutomationElement]::FromHandle($edit[0].MainWindowHandle)
@@ -71,12 +72,20 @@ function Switch-EditorTuner {
         $window=Pattern $w ([WindowPattern]::Pattern)
         if ($window) { $window.Close(); return }
     }
-    # When the tuner lives inside the main editor, its toolbar button toggles it.
-    $byButton=New-Object PropertyCondition ([AutomationElement]::ControlTypeProperty,[ControlType]::Button)
-    foreach ($button in $main.FindAll([TreeScope]::Descendants,$byButton)) {
-        if ($button.Current.Name -ne 'TUNER' -or $button.Current.IsOffscreen -or !$button.Current.IsEnabled) { continue }
-        $invoke=Pattern $button ([InvokePattern]::Pattern)
-        if ($invoke) { $invoke.Invoke(); return }
+    # InvokePattern bypasses Edit's mouse handler. A client click at the
+    # toolbar button goes through the overlay when it is open.
+    $buttonType=New-Object PropertyCondition ([AutomationElement]::ControlTypeProperty,[ControlType]::Button)
+    $buttonName=New-Object PropertyCondition ([AutomationElement]::NameProperty,'TUNER')
+    $condition=New-Object AndCondition ($buttonType,$buttonName)
+    $button=$main.FindFirst([TreeScope]::Descendants,$condition)
+    $handle=$edit[0].MainWindowHandle
+    if ($button -and !$button.Current.IsOffscreen -and !$button.Current.BoundingRectangle.IsEmpty) {
+        $rect=$button.Current.BoundingRectangle
+        $script:tunerAnchor=[AM4TunerMouse]::ClientPoint($handle,[int]($rect.Left+$rect.Width/2),[int]($rect.Top+$rect.Height/2))
+        $script:tunerHandle=$handle
+    }
+    if ($script:tunerHandle -eq $handle -and $script:tunerAnchor) {
+        [AM4TunerMouse]::Click($handle,$script:tunerAnchor,$edit[0].Id)
     }
 }
 function Snapshot {

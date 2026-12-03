@@ -113,3 +113,36 @@ test('Wah editor labels resolve to the styled WAH key', {skip:process.platform!=
     {input:'',encoding:'utf8',timeout:20000,env:{...process.env,AM4_TEST_HELPER:helper}});
   assert.deepEqual(output.trim().split(/\r?\n/),['WAH','WAH','WAH']);
 });
+
+test('editor click reaches an inline tuner overlay on the second press', {skip:process.platform!=='win32'}, async()=>{
+  const {execFileSync}=await import('node:child_process');
+  const {fileURLToPath}=await import('node:url');
+  const helper=fileURLToPath(new URL('../streamdeck/com.ibanman555.am4-control.sdPlugin/TunerMouse.cs',import.meta.url));
+  const script=`
+    $ErrorActionPreference='Stop'
+    Add-Type -AssemblyName System.Windows.Forms
+    Add-Type -Path $env:AM4_MOUSE
+    $form=New-Object Windows.Forms.Form
+    $button=New-Object Windows.Forms.Button
+    $overlay=New-Object Windows.Forms.Panel
+    $form.Controls.Add($button)
+    $form.Controls.Add($overlay)
+    $overlay.Dock='Fill'
+    $overlay.Hide()
+    $button.Add_Click({$overlay.Show();$overlay.BringToFront()})
+    $overlay.Add_MouseDown({$overlay.Hide()})
+    $form.Show()
+    [Windows.Forms.Application]::DoEvents()
+    $p=New-Object AM4TunerMouse+Point
+    $p.X=15
+    $p.Y=12
+    foreach($expected in $true,$false) {
+      [AM4TunerMouse]::Click($form.Handle,$p,$PID)
+      [Windows.Forms.Application]::DoEvents()
+      if ($overlay.Visible -ne $expected) {throw "Unexpected tuner overlay state"}
+    }
+    $form.Dispose()
+  `;
+  execFileSync('powershell.exe',['-STA','-NoProfile','-NonInteractive','-Command',script],
+    {env:{...process.env,AM4_MOUSE:helper},timeout:20000});
+});
