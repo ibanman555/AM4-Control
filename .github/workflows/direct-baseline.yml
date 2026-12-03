@@ -1,0 +1,38 @@
+name: Preserve direct MIDI experiment baseline
+on:
+  push:
+    branches: [experimental/direct-midi]
+    paths: ['.github/workflows/direct-baseline.yml']
+permissions:
+  contents: write
+jobs:
+  preserve:
+    runs-on: ubuntu-latest
+    env:
+      BASE: 8ec5619419a91fc8a52de4a69dbdf89a82834335
+      TAG: baseline-loopback-bridge-0.3.7-plugin-0.2.14
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BASE }}
+          fetch-depth: 0
+      - name: Archive the published source, installer and original release binary
+        run: |
+          set -eu
+          git diff --exit-code bridge-v0.3.7 "$BASE" -- bridge
+          git archive --format=zip -o AM4-Baseline-Source.zip "$BASE"
+          cp downloads/AM4-Control-0.2.14.streamDeckPlugin .
+          gh release download bridge-v0.3.7 -p AM4-Bridge-0.3.7-win-x64.zip
+          unzip -tq AM4-Bridge-0.3.7-win-x64.zip
+          unzip -p AM4-Bridge-0.3.7-win-x64.zip AM4-Bridge.exe | sha256sum | sed 's/  -$/  AM4-Bridge.exe/' > SHA256SUMS.txt
+          sha256sum AM4-Baseline-Source.zip AM4-Control-0.2.14.streamDeckPlugin AM4-Bridge-0.3.7-win-x64.zip >> SHA256SUMS.txt
+          if git show-ref --verify --quiet "refs/tags/$TAG"; then
+            test "$(git rev-list -n 1 "$TAG")" = "$BASE"
+          else
+            git tag "$TAG" "$BASE"
+            git push origin "refs/tags/$TAG"
+          fi
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --verify-tag --prerelease --latest=false --title 'Loopback baseline backup (Bridge 0.3.7 / plugin 0.2.14)' --notes 'Rollback snapshot of the published Windows loopback build. Machine-specific port and profile settings are backed up locally.' AM4-Baseline-Source.zip AM4-Control-0.2.14.streamDeckPlugin AM4-Bridge-0.3.7-win-x64.zip SHA256SUMS.txt
+          fi
