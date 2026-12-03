@@ -1,0 +1,38 @@
+name: Verify Windows baseline backup
+on:
+  push:
+    branches: [experimental/direct-midi]
+    paths: ['experimental/Backup-Working-AM4.ps1', '.github/workflows/check-direct-backup.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run backup with Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'appdata-fixture'
+          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP 'local-fixture'
+          $env:ProgramData = Join-Path $env:RUNNER_TEMP 'program-fixture'
+          $plugin = "$env:APPDATA\Elgato\StreamDeck\Plugins\com.ibanman555.am4-control.sdPlugin"
+          $profiles = "$env:APPDATA\Elgato\StreamDeck\ProfilesV2"
+          $ports = "$env:LOCALAPPDATA\AM4-Control\Bridge"
+          $midi = "$env:ProgramData\Microsoft\MIDI"
+          New-Item -Type Directory -Force $plugin,$profiles,$ports,$midi | Out-Null
+          '{"Version":"0.2.14.0"}' | Set-Content "$plugin\manifest.json"
+          'profile' | Set-Content -LiteralPath "$profiles\[test].txt"
+          'test ports' | Set-Content "$ports\ports.txt"
+          '{}' | Set-Content "$midi\test.midiconfig.json"
+          $exe = Join-Path $env:RUNNER_TEMP 'AM4-Bridge.exe'
+          Copy-Item "$PSHOME\powershell.exe" $exe
+          $documents = [Environment]::GetFolderPath('MyDocuments')
+          $summary = & ./experimental/Backup-Working-AM4.ps1 -BridgeExe $exe
+          $folder = ($summary | Where-Object { $_ -like 'Backup: *' }).Substring(8)
+          $rows = @(Import-Csv (Join-Path $folder 'SHA256.csv'))
+          if ($rows.Count -ne 7) { throw "Expected seven checksums, got $($rows.Count)" }
+          foreach ($row in $rows) {
+            if ((Get-FileHash -LiteralPath $row.Path).Hash -ne $row.Hash) { throw "Mismatch for $($row.Path)" }
+          }
