@@ -18,7 +18,12 @@ test('launch, live slots and second-bank dial bind to AM4-Edit state',()=>{
   const view=sandbox.module.exports.blockView({send:s=>out.push(JSON.parse(s))},'plugin',{watch(){},send(cmd){requests.push(cmd);return true;}},()=>({observe(){},label(s,p){return p.value;},turn(s,p,ticks){turns.push(ticks);}}));
   function event(role,event,col=0,page=0,ticks=0){view.handle({action:'com.ibanman555.am4-control.'+role,
     event,context:role+col,device:'deck',payload:{coordinates:{column:col},settings:{page},ticks}});}
-  event('open','keyUp');assert.equal(out.at(-1).payload.profile,'am4-blocks-presets');
+  event('open','keyUp');assert.equal(out.at(-1).payload.profile,'am4-navigation');
+  out.length=0;
+  event('back','willAppear');event('back','willAppear');
+  assert.equal(out.filter(e=>e.event==='switchToProfile' && e.payload.profile==='am4-navigation').length,1);
+  view.handle({action:'com.ibanman555.am4-control.back',event:'willAppear',device:'other',context:'b',payload:{settings:{navigationLayout:1}}});
+  assert.equal(out.filter(e=>e.device==='other' && e.event==='switchToProfile').length,0);
   event('slot','willAppear',2);
   const state={slots:['AMP','CHO','DLY','REV'],selected:0,hint:'',params:['Gain','Bass','Treble','Presence','Depth','Master','Bright','Level'].map((name,i)=>({name,id:String(i),value:'5.00'}))};
   child.stdout.write(JSON.stringify(state)+'\n');assert.equal(out.at(-1).payload.title,'');

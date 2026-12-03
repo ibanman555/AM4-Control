@@ -3,7 +3,7 @@
   "Name": "AM4 Control",
   "Description": "Open the current AM4-Edit block layout and control its visible parameters.",
   "Author": "AM4 Control",
-  "Version": "0.2.9.0",
+  "Version": "0.2.10.0",
   "Category": "AM4 Control",
   "CategoryIcon": "gain",
   "Icon": "gain",
@@ -140,10 +140,11 @@
   ],
   "Profiles": [
     {
-      "Name": "am4-blocks-presets",
+      "Name": "am4-navigation",
       "DeviceType": 7,
       "Readonly": true,
-      "DontAutoSwitchWhenInstalled": true
+      "DontAutoSwitchWhenInstalled": false,
+      "AutoInstall": true
     }
   ]
 }

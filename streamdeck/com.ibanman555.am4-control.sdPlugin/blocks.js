@@ -4,11 +4,12 @@ const readline = require('node:readline');
 
 const {tile,symbols}=require('./tiles');
 const prefix = 'com.ibanman555.am4-control.';
-const profile = 'am4-blocks-presets';
+const profile = 'am4-navigation';
 const pageCount = 32;
 
 function blockView(host, pluginUUID, gainBridge, makeDials) {
   const visible = new Map();
+  const migratedDevices = new Set();
   const queue = [];
   const steps = [];
   let pendingPreset;
@@ -104,6 +105,12 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
     if (event==='keyUp' && role==='open') switchPage(device,0);
     if (event==='keyUp' && role==='back') send('switchToProfile',device,pluginUUID,{});
     if (role==='back' && event==='willAppear') {
+      // Older bundled layouts also have Back on every page. Upgrade once per
+      // device so navigating Back through profile history cannot trap the user.
+      if (!payload.settings?.navigationLayout && !migratedDevices.has(device)) {
+        migratedDevices.add(device);
+        switchPage(device,0);
+      }
       send('setImage',device,context,{image:tile('',false)});
       send('setTitle',device,context,{title:'Back'});
     }
