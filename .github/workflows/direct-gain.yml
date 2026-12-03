@@ -1,0 +1,23 @@
+name: Build isolated direct Gain experiment
+on:
+  push:
+    branches: [experimental/direct-midi]
+    paths: ['experimental/gain/**', '.github/workflows/direct-gain.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet publish experimental/gain/Direct.csproj -c Release -o out
+      - run: ./out/AM4-Bridge-Direct-Gain.exe --self-test
+      - shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Compress-Archive out/AM4-Bridge-Direct-Gain.exe,experimental/gain/TESTING.md AM4-Bridge-Direct-Gain-win-x64.zip
+          gh release create "direct-gain-test-$env:GITHUB_RUN_NUMBER" AM4-Bridge-Direct-Gain-win-x64.zip --target $env:GITHUB_SHA --prerelease --latest=false --title "Experimental direct MIDI Gain test $env:GITHUB_RUN_NUMBER" --notes-file experimental/gain/TESTING.md

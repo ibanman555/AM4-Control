@@ -1,0 +1,17 @@
+# Direct MIDI Gain test 1 · Windows x64
+
+Use the installed AM4 Control 0.2.14.0 plugin. Keep the loopback endpoints and the original Bridge folder for rollback. Start with a preset that has an Amp with Gain. Use the standalone **AMP Gain** dial on a spare encoder/page for this test. Its numeric feedback comes directly from the Bridge. The AM4 Blocks view can also display values obtained from Edit.
+
+1. Press Ctrl+C in the working Bridge window. In AM4-Edit, select **AM4 MIDI In** for input and **AM4 MIDI Out** for output. Verify an Edit Gain change reaches the hardware before starting the experiment.
+2. Extract the experimental ZIP into a new folder. In File Explorer open that folder, type powershell in the address bar, and press Enter. Run:
+   
+       .\AM4-Bridge-Direct-Gain.exe --streamdeck --direct
+
+3. At first launch select the same two physical ports by name. Wait for “Physical AM4 ports open.” If the ports cannot open with Edit connected, record the message and revert. To reselect ports later append --setup.
+4. Rotate Gain in Edit, then on the hardware, then on Virtual Plus or the SD+. Make one move at a time. After each move check the other two values, including whether Edit goes blank a few seconds later. On the Deck try a single tick in each direction, then several quick turns. Note any lag, jumps or missed turns.
+5. Alternate Edit and Deck turns quickly. Leave all three idle for 30 seconds and watch for drift or blank values. Switch to another preset with Amp Gain and compare the three displays before turning again. Unplug/replug AM4 USB, wait for Edit and Bridge to reconnect, and repeat one adjustment from each.
+6. Stop the experimental Bridge with Ctrl+C. Send the gain-*.log printed at startup with the order of your moves and which display disagreed. The UTC log distinguishes Bridge transmissions from AM4 Gain traffic. A shared reply carries no client ID. The test limits read requests, sends relative Gain changes and never forwards received MIDI. Replies to Bridge requests may also reach Edit. Hardware compatibility, timing, and editor stability require this rig test.
+
+## Return to the working setup
+
+Stop the experimental process. Restore both AM4-Edit ports to AM4 Control (A). Open PowerShell in the original extracted Bridge 0.3.5 folder and run .\AM4-Bridge.exe --streamdeck. Check one Gain change in each direction. The experimental config/logs are under %LOCALAPPDATA%\AM4-Control\Experimental\Direct-Gain. The original Bridge uses its own saved configuration. The same installed plugin serves both.

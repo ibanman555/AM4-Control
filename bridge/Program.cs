@@ -10,7 +10,7 @@ using Windows.Devices.Enumeration;
 using Windows.Devices.Midi;
 using Microsoft.Win32;
 
-internal static class Program
+internal static partial class Program
 {
     const string Version = "0.3.7";
     static int presetChannel = 1;
