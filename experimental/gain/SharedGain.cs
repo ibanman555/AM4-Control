@@ -40,7 +40,6 @@ internal sealed class SharedGain
         {
             var frame = Request(ticks > 0 ? 3 : 5);
             for (int i = 0; i < Math.Abs(ticks); i++) send(frame);
-            value = null;
         }
         // GET serves the last hardware-confirmed value without injecting a read
         // into Edit's shared MIDI input. A new connection starts unseeded.
@@ -86,11 +85,13 @@ internal sealed class SharedGain
         }
         for (int i=0;i<1000;i++)
             if (g.Input(11,0)!=265 || sent.Count!=0) throw new Exception("Idle polling regression");
-        g.Input(11,-1);
-        if (sent.Count!=1 || sent[0][10]!=5 || g.Input(11,0)!=null) throw new Exception("Relative turn feedback");
+        if (g.Input(11,-1)!=265) throw new Exception("Turn cleared the displayed value");
+        if (sent.Count!=1 || sent[0][10]!=5 || g.Input(11,0)!=265) throw new Exception("Relative turn feedback");
         var bad=Convert.FromHexString(frames[3]);
         bad[^2]^=1;
         g.Observe(bad);
-        if (g.Input(11,0)!=null) throw new Exception("Invalid reply accepted");
+        if (g.Input(11,0)!=265) throw new Exception("Invalid reply changed confirmed value");
+        g.Observe(Convert.FromHexString(frames[0]));
+        if (g.Input(11,0)!=420) throw new Exception("Next confirmation did not refresh display");
     }
 }

@@ -89,6 +89,7 @@ internal static partial class Program
         using var cancel=CancellationTokenSource.CreateLinkedTokenSource(Stop.Token);
         input.MessageReceived+=Receive;
         Task pipe=DeckPipe.Serve(Adjust,_=>"DIRECT UNAVAILABLE",cancel.Token);
+        Task display=DeckPipe.Serve(Adjust,_=>"DIRECT UNAVAILABLE",cancel.Token,"AM4-Control-Experimental-Display-v1");
         try
         {
             capture.Event("CONNECTED");
@@ -96,7 +97,8 @@ internal static partial class Program
             while (!inputs.Removed && !outputs.Removed && await Present(ids))
             {
                 var delay=Task.Delay(1500,Stop.Token);
-                if (await Task.WhenAny(pipe,delay)==pipe) { await pipe; break; }
+                Task finished=await Task.WhenAny(pipe,display,delay);
+                if (finished!=delay) { await finished; break; }
                 await delay;
             }
         }
@@ -105,7 +107,7 @@ internal static partial class Program
             lock (gate) active=false;
             input.MessageReceived-=Receive;
             cancel.Cancel();
-            try { await pipe; } catch (OperationCanceledException) when (cancel.IsCancellationRequested) {}
+            try { await Task.WhenAll(pipe,display); } catch (OperationCanceledException) when (cancel.IsCancellationRequested) {}
             capture.Event("DISCONNECTED");
         }
     }

@@ -9,11 +9,11 @@ using System.Threading.Tasks;
 // One plugin process serves every visible instance of the Gain action.
 internal static class DeckPipe
 {
-    internal static async Task Serve(Func<int, int, int?> adjust, Func<string,string> direct, CancellationToken stop)
+    internal static async Task Serve(Func<int, int, int?> adjust, Func<string,string> direct, CancellationToken stop, string pipeName = "AM4-Control-Gain-v1")
     {
         while (!stop.IsCancellationRequested)
         {
-            using var pipe = new NamedPipeServerStream("AM4-Control-Gain-v1",
+            using var pipe = new NamedPipeServerStream(pipeName,
                 PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
                 PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
             await pipe.WaitForConnectionAsync(stop);

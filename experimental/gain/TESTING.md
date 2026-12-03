@@ -1,6 +1,6 @@
-# Direct MIDI Gain test 2 · Windows x64
+# Direct MIDI Gain test 3 · Windows x64
 
-Use the installed AM4 Control 0.2.14.0 plugin. Keep the loopback endpoints and the original Bridge folder for rollback. Start with a preset that has an Amp with Gain. Use the standalone **AMP Gain** dial on a spare encoder/page for this test. Its numeric feedback comes directly from the Bridge. The AM4 Blocks view can also display values obtained from Edit.
+Install the separate AM4-Direct-Gain.streamDeckPlugin from the experimental release and assign AM4 Direct Gain → AMP Gain to your test encoder. The original plugin can stay installed. Keep the loopback endpoints and the original Bridge folder for rollback. Start with a preset that has an Amp with Gain. Use the standalone **AMP Gain** dial on a spare encoder/page for this test. Its numeric feedback comes directly from the Bridge. The AM4 Blocks view can also display values obtained from Edit.
 
 1. Press Ctrl+C in the working Bridge window. In AM4-Edit, select **AM4 MIDI In** for input and **AM4 MIDI Out** for output. Verify an Edit Gain change reaches the hardware before starting the experiment.
 2. Extract the experimental ZIP into a new folder. In File Explorer open that folder, type powershell in the address bar, and press Enter. Run:
@@ -8,7 +8,7 @@ Use the installed AM4 Control 0.2.14.0 plugin. Keep the loopback endpoints and t
        .\AM4-Bridge-Direct-Gain.exe --streamdeck --direct
 
 3. At first launch select the same two physical ports by name. Wait for “Physical AM4 ports open.” If the ports cannot open with Edit connected, record the message and revert. To reselect ports later append --setup.
-4. At startup the dial can show Reading until a Gain change arrives. Move hardware Gain one tick to seed it. Rotate Gain in Edit, then on the hardware, then on Virtual Plus or the SD+. Make one move at a time. After each move check the other two values, including whether Edit goes blank a few seconds later. On the Deck try a single tick in each direction, then several quick turns. Note any lag, jumps or missed turns.
+4. At startup the experimental dial shows a dash until a Gain change arrives. During turns it holds the last confirmed number. Move hardware Gain one tick to seed it. Rotate Gain in Edit, then on the hardware, then on Virtual Plus or the SD+. Make one move at a time. After each move check the other two values, including whether Edit goes blank a few seconds later. On the Deck try a single tick in each direction, then several quick turns. Note any lag, jumps or missed turns.
 5. Alternate Edit and Deck turns quickly. Leave all three idle for 30 seconds and watch for drift or blank values. Switch to another preset with Amp Gain and compare the three displays before turning again. Unplug/replug AM4 USB, wait for Edit and Bridge to reconnect, and repeat one adjustment from each.
 6. Stop the experimental Bridge with Ctrl+C. Send the gain-*.log printed at startup with the order of your moves and which display disagreed. The UTC log distinguishes Bridge transmissions from AM4 Gain traffic. A shared reply carries no client ID. Deck GET requests now use the last confirmed hardware value. The Bridge sends MIDI only for encoder turns. If a preset change produces no Gain feedback the old value may remain visible until the next Gain move. Replies to Bridge requests may also reach Edit. Hardware compatibility, timing, and editor stability require this rig test.
 
