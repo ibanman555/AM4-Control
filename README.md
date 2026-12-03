@@ -8,7 +8,7 @@ Tap the left or right half of the strip for the previous or next parameter secti
 
 ## Setup
 
-1. Install [AM4 Control 0.2.11](https://github.com/ibanman555/AM4-Control/raw/refs/heads/main/downloads/AM4-Control-0.2.11.streamDeckPlugin) in Stream Deck 7.1 or later.
+1. Install [AM4 Control 0.2.12](https://github.com/ibanman555/AM4-Control/raw/refs/heads/main/downloads/AM4-Control-0.2.12.streamDeckPlugin) in Stream Deck 7.1 or later.
 2. Connect the AM4 by USB. Create the Windows MIDI Services loopback pair. Use **AM4 Control (A)** for both MIDI ports in AM4-Edit. In the bridge, select the physical AM4 for the hardware ports and **AM4 Control (B)** for the editor ports. [First-time MIDI setup](bridge/TESTING.md#connect-once)
 3. Extract [AM4 Bridge 0.3.5](https://github.com/ibanman555/AM4-Control/releases/tag/bridge-v0.3.5). From its folder, run `.\AM4-Bridge.exe --streamdeck` in PowerShell. Open **FX Edit** in AM4-Edit and keep its window restored.
 4. Drag **Open AM4 Control** onto a key in your Stream Deck + profile. The plugin installs its block profile automatically. Press the key to reopen it from your usual profile.

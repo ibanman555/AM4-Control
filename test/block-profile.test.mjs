@@ -97,3 +97,13 @@ test('amp knob addresses follow the selected model',()=>{
   assert.equal(map['JS410 Crunch'].Master,145);
   assert.equal(map['JS410 Crunch']['Ch Master'],15);
 });
+
+test('Wah editor labels resolve to the styled WAH key', {skip:process.platform!=='win32'}, async()=>{
+  const {execFileSync}=await import('node:child_process');
+  const {fileURLToPath}=await import('node:url');
+  const helper=fileURLToPath(new URL('../streamdeck/com.ibanman555.am4-control.sdPlugin/editor.ps1',import.meta.url));
+  const script=". $env:AM4_TEST_HELPER; 'Wahwah 1A, Bypassed','Wah 1B, Active','Wah-Wah 1D, Active' | ForEach-Object { Read-BlockName $_ }";
+  const output=execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-Command',script],
+    {input:'',encoding:'utf8',timeout:20000,env:{...process.env,AM4_TEST_HELPER:helper}});
+  assert.deepEqual(output.trim().split(/\r?\n/),['WAH','WAH','WAH']);
+});

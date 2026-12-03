@@ -10,7 +10,14 @@ $aliases = @{
     Amp='AMP'; Chorus='CHO'; Compressor='CMP'; Delay='DLY'; Drive='DRV'
     Enhancer='ENH'; Filter='FIL'; Flanger='FLG'; Gate='GTE'; 'Graphic EQ'='GEQ'
     'Parametric EQ'='PEQ'; Phaser='PHR'; Pitch='PIT'; Reverb='REV'
-    Rotary='ROT'; Tremolo='TRM'; Volume='VOL'; Wah='WAH'; NAM='NAM'
+    Rotary='ROT'; Tremolo='TRM'; Volume='VOL'; Wah='WAH'; Wahwah='WAH'; NAM='NAM'
+}
+function Read-BlockName([string]$label) {
+    if ($label -match '^(?:<)?(?:Empty|No Effect|None)(?:>)?(?:\s*,.*)?$') { return '' }
+    foreach ($alias in $aliases.GetEnumerator()) {
+        if ($label -match ('(?i)(?<![A-Za-z])(' + [regex]::Escape($alias.Key) + '|' + $alias.Value + ')(?![A-Za-z])')) { return $alias.Value }
+    }
+    return $label
 }
 function Pattern($e,$id) {
     $p=$null
@@ -105,10 +112,7 @@ function Snapshot {
         if (!$p) { continue }
         $tiles[$i]=$e
         $slotLabels[$i]=$label
-        $names[$i]=if ($label -match '^(?:<)?(?:Empty|No Effect|None)(?:>)?(?:\s*,.*)?$') { '' } else { $label }
-        foreach ($alias in $aliases.GetEnumerator()) {
-            if ($label -match ('(?i)(?<![A-Za-z])(' + [regex]::Escape($alias.Key) + '|' + $alias.Value + ')(?![A-Za-z])')) { $names[$i]=$alias.Value; break }
-        }
+        $names[$i]=Read-BlockName $label
         if ($names[$i] -and $p.Current.IsSelected) { $sel=$i }
     }
     if ($typeLabel) {
