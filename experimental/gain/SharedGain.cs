@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 
 // Each client sees the same hardware replies. Never echo a reply or use it
-// to trigger a write. Relative turns cannot overwrite a competing absolute edit.
+// to trigger a write. Seed each burst from a confirmed single step.
 internal sealed class SharedGain
 {
     static readonly byte[] Header = {240,0,1,116,21,1,58,0,11,0};
@@ -10,6 +10,9 @@ internal sealed class SharedGain
     readonly Action<string> log;
     int? value;
     bool refreshPending;
+    int expectedReply;
+    long lastTurn = -10000;
+    bool canSet;
     long lastDisplay = -1000, lastRefresh = -1000;
 
     internal SharedGain(Action<byte[]> send, Action<string> log)
@@ -35,14 +38,51 @@ internal sealed class SharedGain
         return f;
     }
 
+    static byte[] AbsoluteGain(int thousandths)
+    {
+        var frame = Request(2);
+        Array.Resize(ref frame,23);
+        frame[14] = 4;
+        var payload = BitConverter.GetBytes(thousandths / 1000f);
+        int bits = 0, count = 0, offset = 16;
+        foreach (byte octet in payload)
+        {
+            bits = (bits << 8) | octet;
+            count += 8;
+            frame[offset++] = (byte)((bits >> (count - 7)) & 127);
+            count -= 7;
+        }
+        frame[offset] = (byte)((bits << (7-count)) & 127);
+        frame[^1] = 247;
+        frame[^2] = Checksum(frame);
+        return frame;
+    }
+
     internal int? Input(int address, int ticks, long now = 0)
     {
         if (address != 11) return null;
         if (ticks != 0)
         {
             refreshPending = true;
-            var frame = Request(ticks > 0 ? 3 : 5);
-            for (int i = 0; i < Math.Abs(ticks); i++) send(frame);
+            if (canSet && now - lastTurn < 500)
+            {
+                int target = Math.Clamp(value.Value + ticks,0,1000);
+                canSet = false;
+                expectedReply = 2;
+                send(AbsoluteGain(target));
+            }
+            else
+            {
+                // Multiple queued nudges have indistinguishable replies. Only a
+                // single isolated nudge can seed an absolute-write burst.
+                int action = ticks > 0 ? 3 : 5;
+                bool isolated = expectedReply == 0 || now - lastTurn >= 500;
+                expectedReply = isolated && Math.Abs(ticks)==1 ? action : -1;
+                canSet = false;
+                var frame = Request(action);
+                for (int i=0;i<Math.Abs(ticks);i++) send(frame);
+            }
+            lastTurn = now;
         }
         else if (refreshPending && now - lastDisplay >= 150 && now - lastRefresh >= 300)
         {
@@ -67,6 +107,11 @@ internal sealed class SharedGain
         int raw = (f[16] << 1 | f[17] >> 6) | (((f[17] & 63) << 2 | f[18] >> 5) << 8);
         if (raw > 65534) return;
         value = (raw * 1000 + 32767) / 65534;
+        if (f[10] is 2 or 3 or 5)
+        {
+            canSet = expectedReply == f[10] && now - lastTurn < 500;
+            if (expectedReply != -1) expectedReply = 0;
+        }
         if (f[10] == 13)
         {
             lastDisplay = now;
@@ -116,5 +161,15 @@ internal sealed class SharedGain
         g.Observe(Convert.FromHexString(frames[3]),31001);
         g.Input(11,0,32000);
         if (sent.Count!=3) throw new Exception("Redundant display request");
+        sent.Clear();
+        g = new SharedGain(sent.Add,_=>{});
+        g.Input(11,1,100);
+        g.Observe(Convert.FromHexString(frames[1]),101); // hardware confirmed 454
+        g.Input(11,46,200);
+        if (Convert.ToHexString(sent[1])!="F000017415013A000B0002000000040000000003785DF7")
+            throw new Exception("Expected absolute Gain 5.00");
+        g.Input(11,1,210); // reply still outstanding
+        g.Input(11,-1,900); // cached value too old
+        if (sent[2][10]!=3 || sent[3][10]!=5) throw new Exception("Unconfirmed or stale absolute write");
     }
 }
