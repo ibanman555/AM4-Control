@@ -5,9 +5,9 @@ using System.Collections.Generic;
 // State belongs to one connected route. Time is in monotonic milliseconds.
 internal sealed class Gain
 {
-    readonly Action<byte[]> send, ring;
+    readonly Action<byte[]> send;
     readonly byte[] header = {240,0,1,116,21,1,58,0,11,0};
-    int value, pending, direction, streak, lastRing = -1, acks;
+    int value, pending, direction, streak, acks;
     long lastTurn = -1000, expires;
     bool seeded, reading;
     long lastProbe = -5000;
@@ -27,8 +27,7 @@ internal sealed class Gain
     }
     public int? DeckInput(int ticks, long now)
     {
-        byte[] cc = {176, 4, ticks > 0 ? (byte)127 : (byte)1};
-        for (int i = 0; i < Math.Abs(ticks); i++) Turn(cc, now);
+        for (int i = 0; i < Math.Abs(ticks); i++) Turn(Math.Sign(ticks), now);
         if (ticks == 0 && now-lastTurn >= 250 && now-lastProbe >= 1500)
         {
             lastProbe = now;
@@ -37,12 +36,11 @@ internal sealed class Gain
         }
         return displayKnown ? value : (int?)null;
     }
-    public Gain(Action<byte[]> send, Action<byte[]> ring, int parameter = 11)
+    public Gain(Action<byte[]> send, int parameter = 11)
     {
         header[8] = (byte)(parameter & 127);
         header[9] = (byte)(parameter >> 7);
         this.send = send;
-        this.ring = ring;
     }
 
     byte[] Frame(byte action, byte size, byte[] payload)
@@ -60,14 +58,6 @@ internal sealed class Gain
             | ((frame[18]&31)<<3 | frame[19]>>4)<<16
             | ((frame[19]&15)<<4 | frame[20]>>3)<<24);
     }
-    void Display()
-    {
-        displayKnown = true;
-        int level = (value*127+500)/1000;
-        if (level == lastRing) return;
-        ring(new byte[]{176,72,(byte)level});
-        lastRing = level;
-    }
     void Write(int delta,long now)
     {
         value = Math.Min(1000,Math.Max(0,value+delta));
@@ -78,12 +68,10 @@ internal sealed class Gain
         acks++;
         expires = now+75;
         send(Frame(2,4,packed));
-        Display();
+        displayKnown = true;
     }
-    public void Turn(byte[] cc,long now)
+    void Turn(int sign,long now)
     {
-        if (cc.Length!=3 || cc[0]!=176 || cc[1]!=4 || (cc[2]!=127 && cc[2]!=1)) return;
-        int sign = cc[2]==127 ? 1 : -1;
         probeOutstanding = false;
         if (now-lastTurn >= 110) { seeded=false; reading=false; pending=0; streak=0; }
         if (direction!=sign) streak=0;
@@ -130,13 +118,13 @@ internal sealed class Gain
         probeOutstanding=false;
         seeded=true; reading=false; pending=0;
         if (hardware && action==14 && delta!=0) Write(delta,now);
-        else Display();
+        else displayKnown = true;
         return localRead;
     }
     public static void Test()
     {
         var probes = new System.Collections.Generic.List<byte[]>();
-        var deck = new Gain(probes.Add, _ => {});
+        var deck = new Gain(probes.Add);
         if (deck.DeckInput(0,0).HasValue || probes.Count!=1 || probes[0][10]!=14)
             throw new Exception("Initial deck read");
         var reply=deck.Frame(14,4,new byte[]{127,63,96,0,0});
@@ -153,7 +141,7 @@ internal sealed class Gain
             throw new Exception("Interleaved dial and editor reads");
         var sent=new System.Collections.Generic.List<byte[]>();
         var bassFrames = new List<byte[]>();
-        var bass = new Gain(bassFrames.Add, _ => {}, 12);
+        var bass = new Gain(bassFrames.Add, 12);
         bass.DeckInput(1, 500);
         if (bassFrames.Count != 1 || bassFrames[0][8] != 12 || bassFrames[0][10] != 14)
             throw new Exception("Bass read address");
@@ -163,24 +151,23 @@ internal sealed class Gain
             || bassFrames.Count != 2 || bassFrames[1][8] != 12 || bassFrames[1][10] != 2)
             throw new Exception("Bass readback and write");
         var masterFrames = new List<byte[]>();
-        var master = new Gain(masterFrames.Add, _ => {}, 145);
+        var master = new Gain(masterFrames.Add, 145);
         master.DeckInput(-1, 510);
         if (masterFrames.Single()[8] != 17 || masterFrames.Single()[9] != 1)
             throw new Exception("Dual-master 14-bit parameter address");
         if (master.Observe(true, bass.Frame(14,4,new byte[5]),511))
             throw new Exception("Unrelated parameter consumed");
-        var leds=new System.Collections.Generic.List<byte[]>();
-        var gain=new Gain(sent.Add,leds.Add);
-        gain.Turn(new byte[]{176,4,127},0);
+        var gain=new Gain(sent.Add);
+        gain.DeckInput(1,0);
         if (BitConverter.ToString(sent.Single())!="F0-00-01-74-15-01-3A-00-0B-00-0E-00-00-00-00-00-2E-F7") throw new Exception("Gain read");
         gain.Observe(true,gain.Frame(14,4,new byte[]{127,63,96,0,0}),5);
-        if (sent.Count!=2 || sent[1][10]!=2 || leds.Count!=1) throw new Exception("Gain seed");
+        if (sent.Count!=2 || sent[1][10]!=2 || gain.DeckInput(0,5)!=1000) throw new Exception("Gain seed");
         gain.Observe(false,gain.Frame(2,4,new byte[]{0,0,0,3,120}),10); // 0.5f
-        if (leds.Last()[2]!=64) throw new Exception("Editor gain feedback");
-        gain.Turn(new byte[]{176,4,1},20);
+        if (gain.DeckInput(0,10)!=500) throw new Exception("Editor gain feedback");
+        gain.DeckInput(-1,20);
         var ack=gain.Frame(2,40,new byte[46]);
         if (!gain.Observe(true,ack,25) || gain.Observe(true,ack,26)) throw new Exception("Gain ACK guard");
         gain.Observe(true,gain.Frame(13,40,new byte[46]),30);
-        if (leds.Last()[2]!=0) throw new Exception("Hardware gain feedback");
+        if (gain.DeckInput(0,30)!=0) throw new Exception("Hardware gain feedback");
     }
 }

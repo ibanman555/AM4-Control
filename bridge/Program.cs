@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 internal static class Program
 {
-    const string Version = "0.3.6";
+    const string Version = "0.3.7";
     static int presetChannel = 1;
     static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AM4-Control", "Bridge");
     static readonly string Config = Path.Combine(Folder, "ports.txt");
@@ -116,8 +116,7 @@ internal static class Program
     // A generation owns all four handles. A failed generation never replays its traffic.
     sealed class Route : IDisposable
     {
-        MidiInPort hardwareIn, editorIn, codeIn;
-        IMidiOutPort codeOut;
+        MidiInPort hardwareIn, editorIn;
         Gain gain;
         DirectDial direct;
         readonly Dictionary<int,Gain> ampControls = new();
@@ -151,24 +150,15 @@ internal static class Program
             editorIn = await MidiInPort.FromIdAsync(ids[2]);
             if (hardwareIn == null || editorIn == null || hardwareOut == null || editorOut == null)
                 throw new IOException("A port is missing or busy.");
-            if (ids.Length == 6)
-            {
-                codeIn = await MidiInPort.FromIdAsync(ids[4]);
-                codeOut = await MidiOutPort.FromIdAsync(ids[5]);
-                if (codeIn == null || codeOut == null) throw new IOException("Code 2 port unavailable.");
-                gain = new Gain(b => hardwareOut.SendBuffer(b.AsBuffer()), b => codeOut.SendBuffer(b.AsBuffer()));
-            }
-
-            if (deck && gain == null) gain = new Gain(b => hardwareOut.SendBuffer(b.AsBuffer()), _ => {});
             if (deck)
             {
+                gain = new Gain(b => hardwareOut.SendBuffer(b.AsBuffer()));
                 direct = new DirectDial(f => { hardwareOut.SendBuffer(f.AsBuffer()); capture.Event("VP>HW "+BitConverter.ToString(f).Replace('-',' ')); });
                 foreach (int address in new int[]{0,11,12,13,14,15,26,29,30,31,62,63,64,65,81,138,140,145})
-                    ampControls[address] = address == 11 ? gain : new Gain(b => hardwareOut.SendBuffer(b.AsBuffer()), _ => {}, address);
+                    ampControls[address] = address == 11 ? gain : new Gain(b => hardwareOut.SendBuffer(b.AsBuffer()), address);
             }
             lock (gate)
             {
-                if (codeIn != null) codeIn.MessageReceived += FromCode;
                 hardwareIn.MessageReceived += FromHardware;
                 editorIn.MessageReceived += FromEditor;
                 active = true;
@@ -200,15 +190,6 @@ internal static class Program
                 catch (Exception ex) { Broken = true; Console.Error.WriteLine(ex.Message); return null; }
             }
         }
-        void FromCode(MidiInPort source, MidiMessageReceivedEventArgs e)
-        {
-            lock (gate)
-            {
-                if (!active || Broken) return;
-                try { gain.Turn(e.Message.RawData.ToArray(), clock.ElapsedMilliseconds); }
-                catch (Exception ex) { Broken=true; Console.Error.WriteLine(ex.Message); }
-            }
-        }
         void FromHardware(MidiInPort source, MidiMessageReceivedEventArgs e) { Forward(true, e); }
         void FromEditor(MidiInPort source, MidiMessageReceivedEventArgs e) { Forward(false, e); }
         void Forward(bool hardware, MidiMessageReceivedEventArgs e)
@@ -234,8 +215,6 @@ internal static class Program
         public void Dispose()
         {
             lock (gate) { active = false; }
-            if (codeIn != null) { codeIn.MessageReceived -= FromCode; codeIn.Dispose(); }
-            if (codeOut != null) codeOut.Dispose();
             if (inputs != null) inputs.Dispose();
             if (outputs != null) outputs.Dispose();
             if (hardwareIn != null) { hardwareIn.MessageReceived -= FromHardware; hardwareIn.Dispose(); }
@@ -367,15 +346,6 @@ internal static class Program
         var ids = !args.Contains("--setup") && File.Exists(Config) ? File.ReadAllLines(Config) : await Setup();
         if (ids.Length != 4 || ids.Any(string.IsNullOrWhiteSpace) || ids[0] == ids[2] || ids[1] == ids[3])
             throw new IOException("Invalid saved ports. Run with --setup.");
-        if (args.Contains("--code2"))
-        {
-            string input = Pick("Code 2 encoder INPUT", await Ports(true), "Code 1");
-            string output = Pick("Code 2 LED OUTPUT", await Ports(false), "Code 1");
-            if (ids.Contains(input) || ids.Contains(output) || new[]{input,output}.Any(id => id.IndexOf("MIDIU_LOOP_",StringComparison.OrdinalIgnoreCase)>=0))
-                throw new IOException("Select the Code 2 USB ports for the encoder and LED.");
-            ids = ids.Concat(new[]{input, output}).ToArray();
-            Console.WriteLine("Code 2 Gain test active: CH1 CC4 relative input, CC72 ring feedback.");
-        }
         var path = Path.Combine(Folder, "bridge-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff") + ".log");
         Console.WriteLine("Session log: " + path);
         using (var capture = new Capture(path))

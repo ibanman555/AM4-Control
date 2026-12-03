@@ -28,10 +28,6 @@ This release tests a Windows-managed native A/B pair through the MIDI 1.0 applic
 
 [Microsoft Windows MIDI Services](https://microsoft.github.io/MIDI/) · [Microsoft loopback documentation](https://microsoft.github.io/MIDI/tools/midiloopbacksetup/)
 
-## Code 2 Gain test
-
-Close the previous bridge. Connect the Code 2 via USB, extract the ZIP and double-click Test-Code2-Gain.cmd. Select the Code 2 input and output (Code 1 on the reference rig). The bridge reuses the saved AM4 and side B mapping. In AM4-Edit keep both ports on side A and open the Amp block. Use the Code 2 mapping: channel 1 relative CC4, 127 up and 1 down, ring feedback CC72. Test the encoder in both directions, then change Gain in the editor and on the AM4. Check that the ring follows and the next detent starts from the new value. Hardware ring updates depend on the editor polling Gain. Double-clicking AM4-Bridge.exe still runs the ordinary bridge.
-
 ## Stream Deck + AMP Gain
 
 1. Install the AM4 Control Gain plugin from the repository's downloads folder by double-clicking the .streamDeckPlugin file. Use Elgato Stream Deck 7.1 or later.
@@ -40,7 +36,7 @@ Close the previous bridge. Connect the Code 2 via USB, extract the ZIP and doubl
 4. Compare the strip value with AMP Gain in AM4-Edit. Turn one detent slowly in each direction and verify hardware, editor and strip track each other. Then change Gain from the AM4 and from AM4-Edit separately and verify the strip follows. Restore your original Gain.
 5. Offline means the plugin cannot reach the running bridge in Stream Deck mode. Reading means the bridge is waiting for Gain data. The bridge polls Gain when idle while the action is visible. The action reconnects when the bridge returns.
 
-The action uses the existing AMP Gain SysEx address from the Code 2 test. This first test covers one dial and the 0.00–10.00 Gain scale.
+This first test covers one dial and the 0.00–10.00 Gain scale.
 
 ## Block-view controls
 

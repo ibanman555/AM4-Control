@@ -24,8 +24,7 @@ jobs:
         run: |
           $version = ([xml](Get-Content bridge/AM4Bridge.csproj -Raw)).Project.PropertyGroup.Version
           Copy-Item bridge/TESTING.md out/
-          Copy-Item bridge/Test-Code2-Gain.cmd out/
-          Compress-Archive out/AM4-Bridge.exe,out/TESTING.md,out/Test-Code2-Gain.cmd AM4-Bridge-$version-win-x64.zip
+          Compress-Archive out/AM4-Bridge.exe,out/TESTING.md AM4-Bridge-$version-win-x64.zip
       - uses: actions/upload-artifact@v4
         with:
           name: AM4-Bridge-win-x64

@@ -2,10 +2,6 @@
 
 Start with the [Windows bridge and hardware test](../bridge/TESTING.md). The 0.1.0 probe uses a Windows-managed A/B pair to test AM4-Edit enumeration, SysEx transport, and USB reconnection on build 26300.9974. AM4-Edit connected and Gain tracked both ways. Replugging USB required reopening v0.1.0. On November 29, 2026, the v0.1.1 retest passed on the same rig. The console reported port removal, waited for the saved ports, and reopened them automatically. Gain tracking resumed. The last visible cumulative counts were 8,776 complete SysEx messages toward the AM4 and 8,775 toward AM4-Edit, with zero missing log entries.
 
-## Code 2 hardware test, November 30, 2026
-
-Bridge v0.2.0 passed the three-way Gain and USB reconnect tests on Windows 11 Pro build 26300.9974. Gain changes tracked across the AM4 front panel, AM4-Edit and the Livid Code 2 encoder. After a USB unplug and replug, the bridge reconnected automatically and communication resumed.
-
 The next transport test is an application-owned virtual device with MIDI 1.0 client exposure. Passing the A/B test alone does not establish compatibility for that endpoint type.
 
 ## Stream Deck + preset and block view
@@ -71,7 +67,7 @@ On Delay selection, the hardware returned Digital Mono and formatted values incl
 
 ## External Delay request while Edit displayed Amp
 
-On December 1, 2026, a Code 2 button press (`90 04 40`) triggered the captured Delay request on AM4 Control (A). The bridge trace shows two requests during initial Delay activity, followed by a switch to Amp polling. At 16:08:01.250 UTC, while Amp polling was active, the bridge forwarded one isolated Delay request. The AM4 returned a matching response about 5.5 ms later. Edit continued polling Amp Gain, Bass and Mid through the end of the capture, and the operator observed no panel change. The four sends had no individual timestamps, so the trace cannot establish a time for each button press.
+On December 1, 2026, the captured Delay request was sent on AM4 Control (A). The bridge trace shows two requests during initial Delay activity, followed by a switch to Amp polling. At 16:08:01.250 UTC, while Amp polling was active, the bridge forwarded one isolated Delay request. The AM4 returned a matching response about 5.5 ms later. Edit continued polling Amp Gain, Bass and Mid through the end of the capture, and the operator observed no panel change. The four sends had no individual timestamps, so the trace cannot establish a time for each button press.
 
 The single request successfully elicited a hardware reply. It did not switch the visible editor panel in this test. A Deck key can select a local parameter page independently. External control of Edit’s visible panel remains unverified.
 
