@@ -34,8 +34,9 @@ $packageVersion = $pluginVersion.Substring(0,$pluginVersion.Length-2)
 $installer = "AM4-Control-$packageVersion.streamDeckPlugin"
 $url = "https://raw.githubusercontent.com/ibanman555/AM4-Control/8ec5619419a91fc8a52de4a69dbdf89a82834335/downloads/$installer"
 Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile (Join-Path $backup $installer)
-if ((Get-FileHash $exe.FullName).Hash -ne (Get-FileHash (Join-Path $backup $exe.Name)).Hash) { throw 'Bridge copy did not match the original.' }
-Get-ChildItem $backup -File -Recurse | Get-FileHash | Select-Object Hash,Path | Export-Csv -NoTypeInformation (Join-Path $backup 'SHA256.csv')
-$summary = @("Bridge version: $($exe.VersionInfo.ProductVersion)", "Bridge SHA256: $((Get-FileHash $exe.FullName).Hash)", "Plugin version: $pluginVersion", "Installer SHA256: $((Get-FileHash (Join-Path $backup $installer)).Hash)", "Backup: $backup")
+if ((Get-FileHash -LiteralPath $exe.FullName).Hash -ne (Get-FileHash -LiteralPath (Join-Path $backup $exe.Name)).Hash) { throw 'Bridge copy did not match the original.' }
+$summary = @("Bridge version: $($exe.VersionInfo.ProductVersion)", "Bridge SHA256: $((Get-FileHash -LiteralPath $exe.FullName).Hash)", "Plugin version: $pluginVersion", "Installer SHA256: $((Get-FileHash -LiteralPath (Join-Path $backup $installer)).Hash)", "Backup: $backup")
 $summary | Set-Content -LiteralPath (Join-Path $backup 'versions.txt')
+$checksums = @(Get-ChildItem -LiteralPath $backup -File -Recurse | ForEach-Object { Get-FileHash -LiteralPath $_.FullName } | Select-Object Hash,Path)
+$checksums | Export-Csv -NoTypeInformation -LiteralPath (Join-Path $backup 'SHA256.csv')
 $summary
