@@ -27,12 +27,19 @@ test('unresolved controls keep the editor value without emitting a write',()=>{
  dials.turn(s,s.params[0],1);assert.equal(commands.length,n);assert.equal(dials.meter(s,s.params[0]),38);
 });
 
-test('block and Back key backgrounds contain only color',()=>{
- for(const [name,color] of [['','000000'],['CHO','0090bf'],['DLY','0001c0']]){
-  const svg=Buffer.from(direct.tile(name,false).split(',')[1],'base64').toString();
-  assert.ok(svg.includes('#'+color));assert.doesNotMatch(svg,/<(text|image|path|circle)\b/);
+test('each block renders its symbol, live channel, bypass and selection independently',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const colors=JSON.parse(readFileSync(new URL('../streamdeck/com.ibanman555.am4-control.sdPlugin/colors.json',import.meta.url)));
+ const svg=(...args)=>Buffer.from(direct.tile(...args).split(',')[1],'base64').toString();
+ for(const name of Object.keys(colors)){
+   const normal=svg(name,false,name+' 1D, Active');
+   assert.ok(normal.includes('>'+name+'</text>') && normal.includes('>D</text>'));
+   assert.ok(!svg(name,false).includes('>A</text>'));
+   assert.ok(svg(name,false,name+' 1D, Bypassed').includes('opacity=".52"'));
+   assert.ok(svg(name,true,name+' 1D, Bypassed').includes('#ffbf26'));
+   assert.ok(!normal.includes('#ffbf26'));
  }
- assert.notEqual(direct.tile('AMP',true),direct.tile('AMP',false));
+ assert.doesNotMatch(svg('',false),/<(text|path)\b/);
 });
 
 test('every discovered model/control pair retains its catalog address including model names with +',async()=>{

@@ -38,6 +38,7 @@ function Snapshot {
     }
     $tiles=@($null,$null,$null,$null)
     $names=@('','','','')
+    $slotLabels=@('','','','')
     $sel=-1
     $ampPage=$false
     $model=$null
@@ -63,6 +64,7 @@ function Snapshot {
         $p=Pattern $e ([SelectionItemPattern]::Pattern)
         if (!$p) { continue }
         $tiles[$i]=$e
+        $slotLabels[$i]=$label
         $names[$i]=$label
         foreach ($alias in $aliases.GetEnumerator()) {
             if ($label -match ('(?i)(?<![A-Za-z])(' + [regex]::Escape($alias.Key) + '|' + $alias.Value + ')(?![A-Za-z])')) { $names[$i]=$alias.Value; break }
@@ -122,7 +124,7 @@ function Snapshot {
     $script:tiles=$tiles
     $script:items=$ordered
     $hint=if (!($tiles | Where-Object {$_})) {'No FX slots'} elseif (!$anchor) {'Open FX Edit'} elseif ($sel -lt 0) {'Select block'} elseif (!$ordered.Count) {'No controls'} else {''}
-    return @{ampPage=$ampPage;identity=$identity;model=$model;slots=$names;selected=$sel;hint=$hint;params=@($ordered | Select-Object name,value,id,kind,min,max)}
+    return @{ampPage=$ampPage;identity=$identity;model=$model;slots=$names;slotLabels=$slotLabels;selected=$sel;hint=$hint;params=@($ordered | Select-Object name,value,id,kind,min,max)}
 }
 if ($Inspect) { Snapshot; exit }
 while ($null -ne ($line=[Console]::ReadLine())) {

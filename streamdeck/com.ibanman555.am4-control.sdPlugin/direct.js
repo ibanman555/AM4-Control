@@ -2,7 +2,7 @@ const amps = require('./amp-controls.json');
 const choices = require('./amp-choices.json');
 const effects = require('./effect-controls.json');
 const catalog = require('./display-catalog.json');
-const colors = require('./colors.json');
+const {tile} = require('./tiles');
 
 const normalize = text => String(text ?? '').toLowerCase().replace(/[^a-z0-9]/g,'');
 const index = obj => new Map(Object.entries(obj).map(([key,value])=>[normalize(key),value]));
@@ -89,10 +89,5 @@ function directDials(bridge) {
     bridge.send(command);
   }
   return {turn, meter:(s,p)=>meter(p,resolve(s,p))};
-}
-function tile(name,selected) {
-  const hex=colors[name] || '#000000';
-  const color=selected ? '#'+hex.slice(1).match(/../g).map(v=>Math.round(parseInt(v,16)*0.82+46).toString(16).padStart(2,'0')).join('') : hex;
-  return 'data:image/svg+xml;base64,'+Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144"><rect width="144" height="144" fill="'+color+'"/></svg>').toString('base64');
 }
 module.exports={directDials,meter,resolve,tile};

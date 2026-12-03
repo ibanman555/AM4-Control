@@ -2,7 +2,7 @@ const {spawn} = require('node:child_process');
 const path = require('node:path');
 const readline = require('node:readline');
 
-const {tile}=require('./direct');
+const {tile,symbols}=require('./tiles');
 const prefix = 'com.ibanman555.am4-control.';
 const profile = 'am4-blocks';
 const pageCount = 32;
@@ -24,9 +24,9 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
     if (role === 'slot') {
       const name = s?.slots[col] || '—';
       const active = s?.selected === col;
-      const image=tile(name,active);
+      const image=tile(name,active,s?.slotLabels?.[col]);
       if (view.image!==image) { send('setImage',device,c,{image});view.image=image; }
-      send('setTitle',device,c,{title:name==='—'?'':name});
+      send('setTitle',device,c,{title:name==='—' || Object.hasOwn(symbols,name) ? '' : name});
     } else if (role === 'param') {
       const p = s?.params[4*page + col];
       const level=p ? dials?.meter?.(s,p) : null;
