@@ -1,0 +1,29 @@
+name: Archive verified rig baseline
+on:
+  push:
+    branches: [experimental/direct-midi]
+    paths: ['.github/workflows/rig-baseline.yml']
+permissions:
+  contents: write
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: baseline-rig-bridge-0.3.5-plugin-0.2.14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          set -eu
+          git archive -o Bridge-source.zip 6d15d241475d2351572f74dff5a9a9c0955a20c0 bridge
+          git archive -o Plugin-source.zip 8ec5619419a91fc8a52de4a69dbdf89a82834335 streamdeck
+          cp downloads/AM4-Control-0.2.14.streamDeckPlugin .
+          gh release download bridge-v0.3.5 -p AM4-Bridge-0.3.5-win-x64.zip
+          unzip -p AM4-Bridge-0.3.5-win-x64.zip AM4-Bridge.exe > AM4-Bridge.exe
+          echo 'a8e94dfdab2bbf043dd6ff0338a1f567024e50e798041d6673322573ef175868  AM4-Bridge.exe' | sha256sum -c
+          echo 'c1a852b30415d15a5a3855db9571230088397ab90fda12c4c5069095e055b4e7  AM4-Control-0.2.14.streamDeckPlugin' | sha256sum -c
+          git tag "$TAG"
+          git push origin "refs/tags/$TAG"
+          gh release create "$TAG" --verify-tag --prerelease --latest=false --title 'Verified rig backup (Bridge 0.3.5 / plugin 0.2.14)' --notes-file experimental/Rig-baseline.txt Bridge-source.zip Plugin-source.zip AM4-Bridge-0.3.5-win-x64.zip AM4-Control-0.2.14.streamDeckPlugin experimental/Rig-baseline.txt
