@@ -1,5 +1,7 @@
 # AM4 Control for Stream Deck +
 
+[Plugin website, downloads, and setup](https://ibanman555.github.io/AM4-Control/)
+
 Control a Fractal Audio AM4 from one Stream Deck + key on Windows. Press **Open AM4 Control** to see the preset’s four blocks on the top row, in the same order as AM4-Edit.
 
 Select a block and turn its four encoders. The touchscreen shows each parameter’s name, current value and meter above its encoder. Swipe left for the next four parameters, swipe right to go back, or press **Back** to return to your usual profile. Controls follow the selected amp model or effect automatically. Direct control of NAM and Pitch parameters is still in development.
