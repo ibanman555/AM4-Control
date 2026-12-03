@@ -45,10 +45,15 @@ function Snapshot {
     $anchor=$null
     $typeLabel=$null
     $namedButtons=@()
+    $preset=$null
+    $gridRows=@()
     $knownModel=$null
     foreach ($e in $nodes) {
         $n=$e.Current.Name
         if ($e.Current.IsOffscreen) { continue }
+        if ($e.Current.ControlType -eq [ControlType]::Edit -and $n -cmatch '^([A-Z])([1-4]):$') {
+            $preset=4*([int][char]$Matches[1]-65)+[int]$Matches[2]-1
+        }
         if ($n -ceq 'TYPE' -and $e.Current.ControlType -eq [ControlType]::Text) { $typeLabel=$e.Current.BoundingRectangle }
         if ($n -and $e.Current.ControlType -eq [ControlType]::Button) {
             $namedButtons+=$e
@@ -59,17 +64,23 @@ function Snapshot {
             if ($tab -and $tab.Current.ToggleState -eq [ToggleState]::On) { $ampPage=$true }
         }
         if ($n -eq 'FX Edit') { $anchor=$e.Current.BoundingRectangle }
+        if ($n -like 'Grid row 0 column *' -and $e.Current.ControlType -eq [ControlType]::RadioButton) { $gridRows+=$e }
+    }
+    # The empty-slot picker has its own grid below the FX Edit tab.
+    foreach ($e in $gridRows) {
+        if (!$anchor -or $e.Current.BoundingRectangle.Bottom -gt $anchor.Top) { continue }
+        $n=$e.Current.Name
         if ($n -notmatch '^Grid row 0 column ([0-3]):\s*(.*)$') { continue }
         $i=[int]$Matches[1];$label=$Matches[2].Trim()
         $p=Pattern $e ([SelectionItemPattern]::Pattern)
         if (!$p) { continue }
         $tiles[$i]=$e
         $slotLabels[$i]=$label
-        $names[$i]=$label
+        $names[$i]=if ($label -match '^(?:<)?(?:Empty|No Effect|None)(?:>)?(?:\s*,.*)?$') { '' } else { $label }
         foreach ($alias in $aliases.GetEnumerator()) {
             if ($label -match ('(?i)(?<![A-Za-z])(' + [regex]::Escape($alias.Key) + '|' + $alias.Value + ')(?![A-Za-z])')) { $names[$i]=$alias.Value; break }
         }
-        if ($p.Current.IsSelected) { $sel=$i }
+        if ($names[$i] -and $p.Current.IsSelected) { $sel=$i }
     }
     if ($typeLabel) {
         $candidate=$namedButtons | Where-Object {
@@ -124,7 +135,7 @@ function Snapshot {
     $script:tiles=$tiles
     $script:items=$ordered
     $hint=if (!($tiles | Where-Object {$_})) {'No FX slots'} elseif (!$anchor) {'Open FX Edit'} elseif ($sel -lt 0) {'Select block'} elseif (!$ordered.Count) {'No controls'} else {''}
-    return @{ampPage=$ampPage;identity=$identity;model=$model;slots=$names;slotLabels=$slotLabels;selected=$sel;hint=$hint;params=@($ordered | Select-Object name,value,id,kind,min,max)}
+    return @{preset=$preset;ampPage=$ampPage;identity=$identity;model=$model;slots=$names;slotLabels=$slotLabels;selected=$sel;hint=$hint;params=@($ordered | Select-Object name,value,id,kind,min,max)}
 }
 if ($Inspect) { Snapshot; exit }
 while ($null -ne ($line=[Console]::ReadLine())) {

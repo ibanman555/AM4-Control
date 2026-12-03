@@ -24,7 +24,7 @@ internal static class DeckPipe
                 string line;
                 while ((line = await reader.ReadLineAsync(stop)) != null)
                 {
-                    if (line.StartsWith("LEARN ") || line.StartsWith("DIRECT "))
+                    if (line.StartsWith("PRESET ") || line.StartsWith("LEARN ") || line.StartsWith("DIRECT "))
                     {
                         await writer.WriteLineAsync(direct(line));
                         continue;

@@ -12,7 +12,8 @@ using Microsoft.Win32;
 
 internal static class Program
 {
-    const string Version = "0.3.4";
+    const string Version = "0.3.5";
+    static int presetChannel = 1;
     static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AM4-Control", "Bridge");
     static readonly string Config = Path.Combine(Folder, "ports.txt");
     static readonly CancellationTokenSource Stop = new CancellationTokenSource();
@@ -178,7 +179,15 @@ internal static class Program
             lock(gate)
             {
                 if (!active || Broken) return "DIRECT OFFLINE";
-                try { return direct.Command(line,clock.ElapsedMilliseconds); }
+                try {
+                    if (line.StartsWith("PRESET ", StringComparison.Ordinal)) {
+                        if (!int.TryParse(line.Substring(7), out int pc) || pc < 0 || pc > 103) return "PRESET ERROR";
+                        hardwareOut.SendMessage(new MidiProgramChangeMessage((byte)(presetChannel-1), (byte)pc));
+                        capture.Event($"VP>HW {0xC0+presetChannel-1:X2} {pc:X2}");
+                        return "PRESET SENT";
+                    }
+                    return direct.Command(line,clock.ElapsedMilliseconds);
+                }
                 catch(Exception ex) { Broken=true; capture.Event(ex.Message); return "DIRECT OFFLINE"; }
             }
         }
@@ -350,6 +359,9 @@ internal static class Program
             }
             return 0;
         }
+        int channelArg = Array.IndexOf(args, "--midi-channel");
+        if (channelArg >= 0 && (channelArg+1 >= args.Length || !int.TryParse(args[channelArg+1], out presetChannel) || presetChannel < 1 || presetChannel > 16))
+            throw new ArgumentException("--midi-channel requires a number from 1 through 16.");
         Console.WriteLine("AM4 Bridge " + Version);
         Directory.CreateDirectory(Folder);
         var ids = !args.Contains("--setup") && File.Exists(Config) ? File.ReadAllLines(Config) : await Setup();

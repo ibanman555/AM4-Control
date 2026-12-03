@@ -3,7 +3,7 @@
   "Name": "AM4 Control",
   "Description": "Open the current AM4-Edit block layout and control its visible parameters.",
   "Author": "AM4 Control",
-  "Version": "0.2.8.0",
+  "Version": "0.2.9.0",
   "Category": "AM4 Control",
   "CategoryIcon": "gain",
   "Icon": "gain",
@@ -106,11 +106,41 @@
         }
       ],
       "VisibleInActionsList": false
+    },
+    {
+      "UUID": "com.ibanman555.am4-control.preset-up",
+      "Name": "Preset Up",
+      "Icon": "blocks",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "black",
+          "Title": "Preset\nUp"
+        }
+      ],
+      "VisibleInActionsList": false
+    },
+    {
+      "UUID": "com.ibanman555.am4-control.preset-down",
+      "Name": "Preset Down",
+      "Icon": "blocks",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "black",
+          "Title": "Preset\nDown"
+        }
+      ],
+      "VisibleInActionsList": false
     }
   ],
   "Profiles": [
     {
-      "Name": "am4-blocks",
+      "Name": "am4-blocks-presets",
       "DeviceType": 7,
       "Readonly": true,
       "DontAutoSwitchWhenInstalled": true

@@ -15,10 +15,10 @@ test('launch, live slots and second-bank dial bind to AM4-Edit state',()=>{
     require:id=>({'node:child_process':{spawn:()=>child},'node:path':path,'node:readline':readline,'./tiles':tiles}[id])};
   vm.runInNewContext(readFileSync(new URL('../streamdeck/com.ibanman555.am4-control.sdPlugin/blocks.js',import.meta.url),'utf8'),sandbox);
   const turns=[];
-  const view=sandbox.module.exports.blockView({send:s=>out.push(JSON.parse(s))},'plugin',{watch(){},},()=>({observe(){},label(s,p){return p.value;},turn(s,p,ticks){turns.push(ticks);}}));
+  const view=sandbox.module.exports.blockView({send:s=>out.push(JSON.parse(s))},'plugin',{watch(){},send(cmd){requests.push(cmd);return true;}},()=>({observe(){},label(s,p){return p.value;},turn(s,p,ticks){turns.push(ticks);}}));
   function event(role,event,col=0,page=0,ticks=0){view.handle({action:'com.ibanman555.am4-control.'+role,
     event,context:role+col,device:'deck',payload:{coordinates:{column:col},settings:{page},ticks}});}
-  event('open','keyUp');assert.equal(out.at(-1).payload.profile,'am4-blocks');
+  event('open','keyUp');assert.equal(out.at(-1).payload.profile,'am4-blocks-presets');
   event('slot','willAppear',2);
   const state={slots:['AMP','CHO','DLY','REV'],selected:0,hint:'',params:['Gain','Bass','Treble','Presence','Depth','Master','Bright','Level'].map((name,i)=>({name,id:String(i),value:'5.00'}))};
   child.stdout.write(JSON.stringify(state)+'\n');assert.equal(out.at(-1).payload.title,'');
@@ -28,6 +28,19 @@ test('launch, live slots and second-bank dial bind to AM4-Edit state',()=>{
   assert.deepEqual(requests.at(-1),{op:'turn',slot:0,index:4,id:'4',name:'Depth',ticks:-1});
   child.stdout.write(JSON.stringify({...state,turnIndex:0,turnTicks:-2})+'\n');assert.deepEqual(turns,[-2]);
   event('slot','keyUp',2);assert.deepEqual(requests.at(-1),{op:'select',slot:2});
+  const empty={slots:['','','',''],selected:-1,params:[],preset:91};
+  const read=s=>child.stdout.write(JSON.stringify(s)+'\n');
+  read(empty);
+  assert.equal(out.findLast(e=>e.event==='setImage').payload.image,tiles.tile('',false));
+  event('preset-up','keyUp');read(empty);
+  assert.ok(requests.includes('PRESET 92'));
+  event('preset-up','keyUp');read(empty);read({...empty,preset:92});
+  assert.ok(requests.includes('PRESET 93'));
+  event('preset-down','keyUp');read({...empty,preset:98});
+  assert.ok(requests.includes('PRESET 97'));
+  event('preset-up','keyUp');read({...empty,preset:103});
+  event('preset-down','keyUp');read({...empty,preset:0});
+  assert.ok(!requests.includes('PRESET 104') && !requests.includes('PRESET -1'));
 });
 
 test('Windows PowerShell loads the editor helper and reports an absent editor', {skip:process.platform!=='win32'}, async()=>{

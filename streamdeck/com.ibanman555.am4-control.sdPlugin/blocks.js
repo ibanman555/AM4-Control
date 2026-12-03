@@ -4,12 +4,29 @@ const readline = require('node:readline');
 
 const {tile,symbols}=require('./tiles');
 const prefix = 'com.ibanman555.am4-control.';
-const profile = 'am4-blocks';
+const profile = 'am4-blocks-presets';
 const pageCount = 32;
 
 function blockView(host, pluginUUID, gainBridge, makeDials) {
   const visible = new Map();
   const queue = [];
+  const steps = [];
+  let pendingPreset;
+  function presetStep(s) {
+    if (!Number.isInteger(s.preset) || s.preset < 0 || s.preset > 103) {
+      steps.length = 0; pendingPreset = undefined; return;
+    }
+    if (pendingPreset && s.preset === pendingPreset.from) {
+      if (Date.now() < pendingPreset.until) return;
+      steps.length = 0;
+    }
+    pendingPreset = undefined;
+    if (!steps.length) return;
+    const next = s.preset + steps.shift();
+    if (next >= 0 && next <= 103 && gainBridge?.send('PRESET ' + next)) {
+      pendingPreset = {from:s.preset, until:Date.now() + 3000};
+    }
+  }
   let worker, busy = false, last, signature;
   const dials=makeDials?.(gainBridge,()=>{for(const [c,v] of visible) paint(c,v);});
   function send(event, device, context, payload) {
@@ -52,7 +69,8 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
       lines.on('line',line=>{
         try {
           const state = JSON.parse(line);
-          gainBridge?.watch(visible.size>0 && state.selected>=0);
+          gainBridge?.watch(visible.size>0);
+          presetStep(state);
 
           if (state.turnTicks && state.params[state.turnIndex]) {
             dials?.turn(state,state.params[state.turnIndex],state.turnTicks);
@@ -78,7 +96,11 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
   function handle(msg) {
     const {action,event,device,context,payload={}}=msg;
     const role=action?.slice(prefix.length);
-    if (!action?.startsWith(prefix) || !['open','slot','param','back'].includes(role)) return false;
+    if (!action?.startsWith(prefix) || !['open','slot','param','back','preset-up','preset-down'].includes(role)) return false;
+    if (event==='keyUp' && (role==='preset-up' || role==='preset-down') && steps.length < 32) {
+      steps.push(role==='preset-up' ? 1 : -1);
+      pump();
+    }
     if (event==='keyUp' && role==='open') switchPage(device,0);
     if (event==='keyUp' && role==='back') send('switchToProfile',device,pluginUUID,{});
     if (role==='back' && event==='willAppear') {
@@ -86,7 +108,7 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
       send('setTitle',device,context,{title:'Back'});
     }
     if (!['param','slot'].includes(role)) return true;
-    if (event==='willDisappear') { visible.delete(context); if (!visible.size) gainBridge?.watch(false); }
+    if (event==='willDisappear') { visible.delete(context); if (!visible.size) { steps.length=0; pendingPreset=undefined; gainBridge?.watch(false); } }
     if (event==='willAppear') {
       const col=payload.coordinates?.column, page=payload.settings?.page;
       if (!Number.isInteger(col)||col<0||col>3||!Number.isInteger(page)||page<0||page>=pageCount) return true;
