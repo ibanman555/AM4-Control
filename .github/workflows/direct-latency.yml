@@ -1,0 +1,23 @@
+name: Build direct MIDI latency comparison tool
+on:
+  push:
+    branches: [experimental/direct-midi]
+    paths: ['experimental/latency/**', '.github/workflows/direct-latency.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet publish experimental/latency/Probe.csproj -c Release -o out
+      - run: ./out/AM4-Latency-Probe.exe --self-test
+      - shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Compress-Archive out/AM4-Latency-Probe.exe AM4-Latency-Probe-win-x64.zip
+          gh release create "latency-probe-$env:GITHUB_RUN_NUMBER" AM4-Latency-Probe-win-x64.zip --target $env:GITHUB_SHA --prerelease --latest=false --title "Experimental AM4 latency comparison" --notes "Independent input-only timing recorder for the direct and loopback Bridges. Select Amp Gain in Edit, run the probe with direct or loopback and follow its two prompts."
