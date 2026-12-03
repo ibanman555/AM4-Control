@@ -1,4 +1,4 @@
-# Direct MIDI full-plugin test
+# Direct MIDI full-plugin test · AMP refresh comparison
 
 Requires the installed AM4 Control 0.2.14.0 plugin. Start AM4-Edit, set its input/output to AM4 MIDI In / AM4 MIDI Out, select a test preset and open FX Edit. Stop any other AM4 Bridge with Ctrl+C. Leave your saved loopback endpoints available for rollback.
 
@@ -18,3 +18,7 @@ Open the original AM4 Control launcher on the Deck or Virtual Plus. The test 3 s
 Test 5 Gain behavior is retained. Direct mode may still show delayed values in Edit. This build accepts the existing plugin's mapped commands; model discovery, labels, profile navigation and Edit UI actions remain the installed plugin's responsibility. The full live rig test is pending.
 
 Rollback: stop this executable, restore both Edit ports to AM4 Control (A), and run .\AM4-Bridge.exe --streamdeck from your original Bridge 0.3.5 folder with the original AM4 Control plugin.
+
+## Compare the Direct Gain pause
+
+Use the same Amp panel and VP encoder as the previous paired captures. With the v3 latency probe running in direct mode, complete both phases. During the VP phase turn Gain steadily for about six seconds, then stop. Close the Bridge with Ctrl+C and keep its full-*.log alongside the direct-*.tsv. PANEL_READ records a trial read of the AMP address 66 0F after a 250 ms gap during VP turns. A quiet panel alone does not send MIDI. This trial tests a correlation and requires a rig measurement. The previous loopback capture remains the reference. To return to test 6, run its EXE from its own folder.
