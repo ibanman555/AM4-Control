@@ -16,9 +16,9 @@ The [forgefx-midi AM4 codec](https://github.com/sKuhLight/forgefx-midi/tree/mast
 
 For the first capture use the ordinary v0.2.0 bridge with the saved A/B routing. Start on another preset, recall a known four-block preset in AM4-Edit, click Amp and capture the visible controls and values in a screenshot. Change one named parameter to a recorded value, pause, then change it again. Stop the bridge with Ctrl+C and retain the timestamped log. Compare editor requests with hardware replies. Check whether labels, units and layout are present or must be supplied by a firmware-aware catalog.
 
-## v2.10 synchronization reference
+## Controller synchronization reference
 
-The reviewed source is AM4_Code2_v2.10_Hardware_Three_Way_Sync_Fix.bmtp. The transparent bridge implements the two existing editor/hardware routes. It originates no reads or writes. Preserve these controller rules when implementing the Stream Deck actions:
+The transparent bridge implements the two existing editor/hardware routes. It originates no reads or writes. Preserve these controller rules when implementing the Stream Deck actions:
 
 - Observe editor action 26 reads on Amp block 3A to select Bass/Mid/Treble layout (0C/0D/0E or 3E/3F/40). Invalidate the affected caches on a layout change.
 - Gain 0B, Presence 1E, Depth 1A, Master 0F and Level 00 have fixed addresses. Observe editor action 02 writes and hardware action 0D replies passively. Hardware replies refresh the cache even after local movement. Suppress duplicate display updates only. Hardware feedback depends on which parameters AM4-Edit polls.
@@ -71,7 +71,7 @@ On Delay selection, the hardware returned Digital Mono and formatted values incl
 
 ## External Delay request while Edit displayed Amp
 
-On December 1, 2026, a Code 2 button press (`90 04 40`) triggered Bome to send the captured Delay request to AM4 Control (A). The bridge trace shows two requests during initial Delay activity, followed by a switch to Amp polling. At 16:08:01.250 UTC, while Amp polling was active, the bridge forwarded one isolated Delay request. The AM4 returned a matching response about 5.5 ms later. Edit continued polling Amp Gain, Bass and Mid through the end of the capture, and the operator observed no panel change. Bome displayed four sends without timestamps, so individual presses cannot all be matched to this trace.
+On December 1, 2026, a Code 2 button press (`90 04 40`) triggered the captured Delay request on AM4 Control (A). The bridge trace shows two requests during initial Delay activity, followed by a switch to Amp polling. At 16:08:01.250 UTC, while Amp polling was active, the bridge forwarded one isolated Delay request. The AM4 returned a matching response about 5.5 ms later. Edit continued polling Amp Gain, Bass and Mid through the end of the capture, and the operator observed no panel change. The four sends had no individual timestamps, so the trace cannot establish a time for each button press.
 
 The single request successfully elicited a hardware reply. It did not switch the visible editor panel in this test. A Deck key can select a local parameter page independently. External control of Edit’s visible panel remains unverified.
 

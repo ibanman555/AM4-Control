@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 internal static class Program
 {
-    const string Version = "0.3.5";
+    const string Version = "0.3.6";
     static int presetChannel = 1;
     static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AM4-Control", "Bridge");
     static readonly string Config = Path.Combine(Folder, "ports.txt");
