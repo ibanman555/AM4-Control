@@ -18,9 +18,35 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tar.exe -a -cf AM4-Latency-Probe-win-x64.zip -C out .
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          Expand-Archive AM4-Latency-Probe-win-x64.zip -DestinationPath verified
+          $zip = "AM4-Latency-Probe-v$env:GITHUB_RUN_NUMBER-win-x64.zip"
+          [IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path out).Path, (Join-Path $PWD $zip), [IO.Compression.CompressionLevel]::Optimal, $false)
+          Expand-Archive -LiteralPath $zip -DestinationPath verified
           ./verified/AM4-Latency-Probe.exe --self-test
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          gh release create "latency-probe-$env:GITHUB_RUN_NUMBER" AM4-Latency-Probe-win-x64.zip --target $env:GITHUB_SHA --prerelease --latest=false --title "Experimental AM4 latency comparison" --notes "Independent input-only timing recorder for the direct and loopback Bridges. Select Amp Gain in Edit, run the probe with direct or loopback and follow its two prompts."
+
+          # Confirm the Explorer compressed-folder handler can read and copy an entry.
+          $shell = New-Object -ComObject Shell.Application
+          $compressed = $shell.NameSpace((Resolve-Path $zip).Path)
+          if (!$compressed) { throw 'Windows Shell rejected the ZIP' }
+          $entry = $compressed.ParseName('AM4-Latency-Probe.exe')
+          if (!$entry) { throw 'Windows Shell could not find the probe' }
+          $dest = (New-Item -ItemType Directory shell-check).FullName
+          $shell.NameSpace($dest).CopyHere($entry, 1556)
+          $copied = Join-Path $dest 'AM4-Latency-Probe.exe'
+          $expected = (Get-FileHash out/AM4-Latency-Probe.exe).Hash
+          $deadline = [DateTime]::UtcNow.AddSeconds(60)
+          do {
+            Start-Sleep -Milliseconds 500
+            $actual = (Get-FileHash -LiteralPath $copied -ErrorAction SilentlyContinue).Hash
+          } until ($actual -eq $expected -or [DateTime]::UtcNow -gt $deadline)
+          if ($actual -ne $expected) { throw 'Windows Shell extraction failed' }
+
+          dotnet publish experimental/latency/Probe.csproj -c Release -o bundle -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $exe = "AM4-Latency-Probe-v$env:GITHUB_RUN_NUMBER.exe"
+          Copy-Item bundle/AM4-Latency-Probe.exe $exe
+          & ".\$exe" --self-test
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $checks = foreach ($asset in @($exe,$zip)) { "{0}  {1}" -f (Get-FileHash $asset).Hash,$asset }
+          $checks | Set-Content SHA256SUMS.txt
+          gh release create "latency-probe-$env:GITHUB_RUN_NUMBER" $exe $zip SHA256SUMS.txt --target $env:GITHUB_SHA --prerelease --latest=false --title "AM4 latency probe v$env:GITHUB_RUN_NUMBER" --notes "Download the standalone EXE or the Explorer-compatible ZIP. Both packages passed the Windows UI Automation startup check."
