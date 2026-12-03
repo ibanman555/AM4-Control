@@ -80,11 +80,11 @@ internal static partial class Program
         },capture.Event);
         void Receive(MidiInPort sender,MidiMessageReceivedEventArgs e)
         {
-            lock (gate) { if (active) gain.Observe(e.Message.RawData.ToArray()); }
+            lock (gate) { if (active) gain.Observe(e.Message.RawData.ToArray(),Environment.TickCount64); }
         }
         int? Adjust(int address,int ticks)
         {
-            lock (gate) { return active ? gain.Input(address,ticks) : null; }
+            lock (gate) { return active ? gain.Input(address,ticks,Environment.TickCount64) : null; }
         }
         using var cancel=CancellationTokenSource.CreateLinkedTokenSource(Stop.Token);
         input.MessageReceived+=Receive;

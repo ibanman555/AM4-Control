@@ -19,21 +19,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $src = 'streamdeck/com.ibanman555.am4-control.sdPlugin'
-          $id = 'com.ibanman555.am4-direct-gain'
-          $dir = New-Item -ItemType Directory "$id.sdPlugin"
-          Copy-Item "$src/gain*.png","$src/dial-layout.json",experimental/gain/plugin.js $dir
-          $manifest = Get-Content "$src/manifest.json" -Raw | ConvertFrom-Json
-          $manifest.UUID = $id
-          $manifest.Name = $manifest.Category = 'AM4 Direct Gain'
-          $manifest.Description = 'Gain display for the experimental direct MIDI Bridge.'
-          $manifest.Version = '0.1.0.0'
-          $manifest.Actions = @($manifest.Actions[0])
-          $manifest.Actions[0].UUID = "$id.gain"
-          $manifest | ConvertTo-Json -Depth 20 | Set-Content "$dir/manifest.json" -Encoding utf8NoBOM
-          node --check "$dir/plugin.js"
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          Compress-Archive $dir AM4-Direct-Gain.zip
-          Move-Item AM4-Direct-Gain.zip AM4-Direct-Gain.streamDeckPlugin
           Compress-Archive out/AM4-Bridge-Direct-Gain.exe,experimental/gain/TESTING.md AM4-Bridge-Direct-Gain-win-x64.zip
-          gh release create "direct-gain-test-$env:GITHUB_RUN_NUMBER" AM4-Bridge-Direct-Gain-win-x64.zip AM4-Direct-Gain.streamDeckPlugin --target $env:GITHUB_SHA --prerelease --latest=false --title "Experimental direct MIDI Gain test $env:GITHUB_RUN_NUMBER" --notes-file experimental/gain/TESTING.md
+          gh release create "direct-gain-test-$env:GITHUB_RUN_NUMBER" AM4-Bridge-Direct-Gain-win-x64.zip --target $env:GITHUB_SHA --prerelease --latest=false --title "Experimental direct MIDI Gain test $env:GITHUB_RUN_NUMBER" --notes-file experimental/gain/TESTING.md

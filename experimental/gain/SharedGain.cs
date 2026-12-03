@@ -9,6 +9,8 @@ internal sealed class SharedGain
     readonly Action<byte[]> send;
     readonly Action<string> log;
     int? value;
+    bool refreshPending;
+    long lastDisplay = -1000, lastRefresh = -1000;
 
     internal SharedGain(Action<byte[]> send, Action<string> log)
     {
@@ -33,20 +35,27 @@ internal sealed class SharedGain
         return f;
     }
 
-    internal int? Input(int address, int ticks)
+    internal int? Input(int address, int ticks, long now = 0)
     {
         if (address != 11) return null;
         if (ticks != 0)
         {
+            refreshPending = true;
             var frame = Request(ticks > 0 ? 3 : 5);
             for (int i = 0; i < Math.Abs(ticks); i++) send(frame);
         }
-        // GET serves the last hardware-confirmed value without injecting a read
-        // into Edit's shared MIDI input. A new connection starts unseeded.
+        else if (refreshPending && now - lastDisplay >= 150 && now - lastRefresh >= 300)
+        {
+            // Captured AM4-Edit display request (0x0D), once per outstanding
+            // group of turns. A missing response never schedules another read.
+            refreshPending = false;
+            lastRefresh = now;
+            send(Request(13));
+        }
         return value;
     }
 
-    internal void Observe(byte[] f)
+    internal void Observe(byte[] f, long now = 0)
     {
         if (f.Length < 18 || !f.AsSpan(0,10).SequenceEqual(Header)) return;
         log("RX " + Convert.ToHexString(f));
@@ -58,6 +67,11 @@ internal sealed class SharedGain
         int raw = (f[16] << 1 | f[17] >> 6) | (((f[17] & 63) << 2 | f[18] >> 5) << 8);
         if (raw > 65534) return;
         value = (raw * 1000 + 32767) / 65534;
+        if (f[10] == 13)
+        {
+            lastDisplay = now;
+            refreshPending = false;
+        }
         log($"GAIN {value} source={f[10]}");
     }
 
@@ -93,5 +107,14 @@ internal sealed class SharedGain
         if (g.Input(11,0)!=265) throw new Exception("Invalid reply changed confirmed value");
         g.Observe(Convert.FromHexString(frames[0]));
         if (g.Input(11,0)!=420) throw new Exception("Next confirmation did not refresh display");
+        if (g.Input(11,0,400)!=420 || sent.Count!=2 ||
+            Convert.ToHexString(sent[1])!="F000017415013A000B000D00000000002DF7")
+            throw new Exception("Missing captured editor display request");
+        for (int i=1;i<=100;i++) g.Input(11,0,400+i*300);
+        if (sent.Count!=2) throw new Exception("Idle retry regression");
+        g.Input(11,1,31000);
+        g.Observe(Convert.FromHexString(frames[3]),31001);
+        g.Input(11,0,32000);
+        if (sent.Count!=3) throw new Exception("Redundant display request");
     }
 }
