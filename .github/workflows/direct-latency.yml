@@ -14,10 +14,13 @@ jobs:
         with:
           dotnet-version: 8.0.x
       - run: dotnet publish experimental/latency/Probe.csproj -c Release -o out
-      - run: ./out/AM4-Latency-Probe.exe --self-test
       - shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          Compress-Archive out/AM4-Latency-Probe.exe AM4-Latency-Probe-win-x64.zip
+          tar.exe -a -cf AM4-Latency-Probe-win-x64.zip -C out .
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Expand-Archive AM4-Latency-Probe-win-x64.zip -DestinationPath verified
+          ./verified/AM4-Latency-Probe.exe --self-test
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           gh release create "latency-probe-$env:GITHUB_RUN_NUMBER" AM4-Latency-Probe-win-x64.zip --target $env:GITHUB_SHA --prerelease --latest=false --title "Experimental AM4 latency comparison" --notes "Independent input-only timing recorder for the direct and loopback Bridges. Select Amp Gain in Edit, run the probe with direct or loopback and follow its two prompts."

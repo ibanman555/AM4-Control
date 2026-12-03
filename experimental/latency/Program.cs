@@ -15,6 +15,7 @@ using Windows.Devices.Midi;
 
 internal static class Program
 {
+    [DllImport("user32.dll")] static extern IntPtr GetDesktopWindow();
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window,out uint pid);
 
@@ -38,7 +39,7 @@ internal static class Program
     static int Main(string[] args)
     {
         try { return Run(args).GetAwaiter().GetResult(); }
-        catch(Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }
+        catch(Exception ex) { Console.Error.WriteLine(ex.ToString()); return 1; }
     }
 
     static async Task<int> Run(string[] args)
@@ -47,6 +48,12 @@ internal static class Program
         {
             if(Gain("Gain: 4.96, Modifier Disabled")!="4.96" || Gain("Gain: 0,00")!="0.00" || Gain("Input Gain: 1")!=null)
                 throw new Exception("Caption regression");
+            using (new CacheRequest().Activate())
+            {
+                var desktop=AutomationElement.FromHandle(GetDesktopWindow());
+                _=desktop.FindAll(TreeScope.Children,new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Slider)).Count;
+            }
+            Console.WriteLine("UI Automation startup and Gain caption tests passed.");
             return 0;
         }
         if(args.Length!=1 || (args[0]!="direct" && args[0]!="loopback"))
