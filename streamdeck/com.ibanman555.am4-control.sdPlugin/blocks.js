@@ -78,7 +78,10 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
             delete state.turnIndex;
             delete state.turnTicks;
           }
+          const sectionView=visible.get(state.sectionContext);
+          delete state.sectionContext;
           refresh(state);
+          if (sectionView?.page) switchPage(sectionView.device,0);
         } catch { refresh({slots:[],params:[],selected:-1,hint:'Editor read error'}); }
         busy=false;
         if (queue.length) pump();
@@ -127,6 +130,16 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
     if (event==='keyUp' && role==='slot' && last.slots[v.col]) {
       queue.push({op:'select',slot:v.col});pump();
       if (v.page) switchPage(device,0);
+    }
+    if (role==='param' && (event==='dialUp' || (event==='touchTap' && !payload.hold))) {
+      const tap=event==='touchTap';
+      const group=tap ? 'section' : v.col<2 ? 'channel' : 'scene';
+      if ((group==='scene' || last.selected>=0) && queue.length<128) {
+        const direction=(tap ? v.col<2 : v.col%2===0) ? -1 : 1;
+        queue.push({op:'navigate',group,direction,preset:last.preset,slot:last.selected,
+          block:last.slots[last.selected],context});
+        pump();
+      }
     }
     if (event==='dialRotate' && role==='param' && Number.isInteger(payload.ticks) && payload.ticks) {
       const index=4*v.page+v.col,p=last.params[index];

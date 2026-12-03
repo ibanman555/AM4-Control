@@ -22,6 +22,35 @@ function Read-ControlCaption([string]$caption) {
     }
 }
 $ampMap=Get-Content (Join-Path $PSScriptRoot 'amp-controls.json') -Raw | ConvertFrom-Json
+function Step-EditorSelection($buttons, $anchor, $group, [int]$direction) {
+    if (!$anchor -or $direction -notin -1,1) { return $false }
+    $choices=@(foreach ($button in $buttons) {
+        $c=$button.Current
+        if (!$c.IsEnabled) { continue }
+        $r=$c.BoundingRectangle
+        # The section list crosses the left edge of FX Edit. Channel buttons
+        # sit to its left, and scene buttons are above it in the preset panel.
+        $matchesGroup=switch ($group) {
+            'section' { $r.Top -ge $anchor.Bottom -and $r.Left -le $anchor.Left -and $r.Right -gt $anchor.Left }
+            'channel' { $r.Top -ge $anchor.Bottom -and $r.Right -lt $anchor.Left -and $c.Name -cmatch '^[A-D]$' }
+            'scene' { $r.Bottom -le $anchor.Top -and $c.Name -cmatch '^S[1-4]$' }
+        }
+        if (!$matchesGroup) { continue }
+        $toggle=Pattern $button ([TogglePattern]::Pattern)
+        $invoke=Pattern $button ([InvokePattern]::Pattern)
+        if ($toggle -and $invoke) {
+            [pscustomobject]@{top=$r.Top;left=$r.Left;name=$c.Name;active=($toggle.Current.ToggleState -eq [ToggleState]::On);invoke=$invoke}
+        }
+    })
+    if ($group -eq 'section') { $choices=@($choices | Sort-Object top,left) }
+    else { $choices=@($choices | Sort-Object name) }
+    $selected=@($choices | Where-Object active)
+    if ($choices.Count -lt 2 -or $selected.Count -ne 1) { return $false }
+    $index=[array]::IndexOf($choices,$selected[0])
+    $next=($index+$direction+$choices.Count)%$choices.Count
+    $choices[$next].invoke.Invoke()
+    return $true
+}
 function Snapshot {
     $proc = @(Get-Process -Name 'AM4-Edit','AM4 Edit','AM4-Editor','AM4-Edit-x64' -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0)
     if ($proc.Count -ne 1) { throw 'Open AM4-Edit' }
@@ -131,6 +160,8 @@ function Snapshot {
     $seen=@{}; $ordered=@(foreach($ctl in $ordered){if(!$seen.ContainsKey($ctl.name)){ $seen[$ctl.name]=1; $ctl }})
     $identity=if ($sel -ge 0) { ($tiles[$sel].Current.Name -split ': ',2)[1].Split(',')[0] }
     $ampPage=$ampPage -or $ordered.name -contains 'Gain' -or $ordered.name -contains 'Treble'
+    $script:navButtons=$namedButtons
+    $script:navAnchor=$anchor
     $script:editorRoot=$root
     $script:tiles=$tiles
     $script:items=$ordered
@@ -145,6 +176,12 @@ while ($null -ne ($line=[Console]::ReadLine())) {
         if ($cmd.op -eq 'select' -and $cmd.slot -in 0,1,2,3 -and $script:tiles[$cmd.slot]) {
             (Pattern $script:tiles[$cmd.slot] ([SelectionItemPattern]::Pattern)).Select()
             $s=Snapshot
+        } elseif ($cmd.op -eq 'navigate' -and $cmd.group -in 'scene','channel','section' -and $s.preset -eq $cmd.preset) {
+            $sameBlock=$s.selected -ge 0 -and $s.selected -eq $cmd.slot -and $s.slots[$s.selected] -eq $cmd.block
+            if (($cmd.group -eq 'scene' -or $sameBlock) -and (Step-EditorSelection $script:navButtons $script:navAnchor $cmd.group $cmd.direction)) {
+                $s=Snapshot
+                if ($cmd.group -eq 'section') { $s.sectionContext=$cmd.context }
+            }
         } elseif ($cmd.op -eq 'turn' -and $s.selected -eq $cmd.slot -and $cmd.index -ge 0 -and $cmd.index -lt $script:items.Count) {
             $v=$script:items[$cmd.index]
             if ($v.id -eq $cmd.id -and $v.name -eq $cmd.name -and $s.model -eq $cmd.model) {

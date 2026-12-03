@@ -3,7 +3,7 @@
   "Name": "AM4 Control",
   "Description": "Open the current AM4-Edit block layout and control its visible parameters.",
   "Author": "AM4 Control",
-  "Version": "0.2.10.0",
+  "Version": "0.2.11.0",
   "Category": "AM4 Control",
   "CategoryIcon": "gain",
   "Icon": "gain",
@@ -88,7 +88,9 @@
       "Encoder": {
         "layout": "dial-layout.json",
         "TriggerDescription": {
-          "Rotate": "Adjust parameter"
+          "Rotate": "Adjust parameter",
+          "Touch": "Previous / next parameter section",
+          "Push": "Previous / next channel or scene"
         }
       }
     },

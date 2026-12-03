@@ -33,6 +33,15 @@ test('launch, live slots and second-bank dial bind to AM4-Edit state',()=>{
   assert.deepEqual(requests.at(-1),{op:'turn',slot:0,index:4,id:'4',name:'Depth',ticks:-1});
   child.stdout.write(JSON.stringify({...state,turnIndex:0,turnTicks:-2})+'\n');assert.deepEqual(turns,[-2]);
   event('slot','keyUp',2);assert.deepEqual(requests.at(-1),{op:'select',slot:2});
+  for (const [gesture,col,group,direction] of [
+    ['touchTap',0,'section',-1],['touchTap',1,'section',-1],['touchTap',2,'section',1],['touchTap',3,'section',1],
+    ['dialUp',0,'channel',-1],['dialUp',1,'channel',1],['dialUp',2,'scene',-1],['dialUp',3,'scene',1]
+  ]) {
+    event('param','willAppear',col);
+    child.stdout.write(JSON.stringify({...state,preset:89})+'\n');
+    event('param',gesture,col);
+    assert.deepEqual(requests.at(-1),{op:'navigate',group,direction,preset:89,slot:0,block:'AMP',context:'param'+col});
+  }
   const empty={slots:['','','',''],selected:-1,params:[],preset:91};
   const read=s=>child.stdout.write(JSON.stringify(s)+'\n');
   read(empty);
