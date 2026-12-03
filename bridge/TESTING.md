@@ -3,10 +3,10 @@
 ## Connect once
 
 1. Close AM4-Edit before you configure the bridge. Leave the AM4 USB cable connected. Stream Deck is unnecessary for this test.
-2. In Microsoft's Windows MIDI Services tools, create a **bidirectional loopback pair** named **AM4 Control**, with sides A and B exposed to MIDI 1.0 applications. In MIDI Settings look for loopback endpoints. If your tool offers separate names, use **AM4 Control (A)** and **AM4 Control (B)**. A single basic loopback echoes back to its sender and is unsuitable for this wiring.
+2. Follow the [saved MIDI loopback setup in the main README](../README.md#save-the-midi-loopback-across-reboots). Activate a Windows MIDI Services configuration profile and save the bidirectional **AM4 Control** pair for automatic restoration after reboot. Verify that both sides A and B are visible to MIDI 1.0 applications. Do not use a single basic loopback.
 3. Extract the release ZIP and launch **AM4-Bridge.exe**. The first run lists numbered devices for each of four connections. Choose the physical AM4 for hardware input and output. Choose **B** for both editor-facing bridge ports. The program saves Windows device IDs. If it lists no B input or output, record which side is missing and the installed MIDI Services runtime version.
 4. Start AM4-Edit. In its MIDI device preferences choose **A** for **both** input and output. If A is absent, record which menu is missing it. If the editor rejects A, record its exact error. Never route A directly back to B in another app.
-5. On subsequent starts, the bridge reopens the saved IDs. To change devices run `AM4-Bridge.exe --setup`. For a source checkout on Windows, `dotnet run --project bridge` uses the .NET 8 SDK. The alternative `bridge\Start-Bridge.cmd` attempts a local build with the Windows .NET Framework compiler.
+5. On subsequent starts, the bridge reopens the saved IDs. The persistent loopback should already exist after reboot; do not recreate it each time. To change devices run `AM4-Bridge.exe --setup`. For a source checkout on Windows, `dotnet run --project bridge` uses the .NET 8 SDK. The alternative `bridge\Start-Bridge.cmd` attempts a local build with the Windows .NET Framework compiler.
 
 ## Record the result on the test PC
 
