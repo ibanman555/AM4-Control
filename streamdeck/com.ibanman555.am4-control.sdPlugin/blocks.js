@@ -4,7 +4,7 @@ const readline = require('node:readline');
 
 const {tile,symbols}=require('./tiles');
 const prefix = 'com.ibanman555.am4-control.';
-const profile = 'am4-navigation';
+const profile = 'am4-tuner';
 const pageCount = 32;
 
 function blockView(host, pluginUUID, gainBridge, makeDials) {
@@ -100,17 +100,18 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
   function handle(msg) {
     const {action,event,device,context,payload={}}=msg;
     const role=action?.slice(prefix.length);
-    if (!action?.startsWith(prefix) || !['open','slot','param','back','preset-up','preset-down'].includes(role)) return false;
+    if (!action?.startsWith(prefix) || !['open','slot','param','back','preset-up','preset-down','tuner'].includes(role)) return false;
     if (event==='keyUp' && (role==='preset-up' || role==='preset-down') && steps.length < 32) {
       steps.push(role==='preset-up' ? 1 : -1);
       pump();
     }
+    if (event==='keyUp' && role==='tuner' && queue.length<128) { queue.push({op:'tuner'});pump(); }
     if (event==='keyUp' && role==='open') switchPage(device,0);
     if (event==='keyUp' && role==='back') send('switchToProfile',device,pluginUUID,{});
     if (role==='back' && event==='willAppear') {
       // Older bundled layouts also have Back on every page. Upgrade once per
       // device so navigating Back through profile history cannot trap the user.
-      if (!payload.settings?.navigationLayout && !migratedDevices.has(device)) {
+      if (payload.settings?.navigationLayout !== 2 && !migratedDevices.has(device)) {
         migratedDevices.add(device);
         switchPage(device,0);
       }

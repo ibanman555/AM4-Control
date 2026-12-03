@@ -58,6 +58,27 @@ function Step-EditorSelection($buttons, $anchor, $group, [int]$direction) {
     $choices[$next].invoke.Invoke()
     return $true
 }
+function Switch-EditorTuner {
+    $edit=@(Get-Process -Name 'AM4-Edit','AM4 Edit','AM4-Editor','AM4-Edit-x64' -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0)
+    if ($edit.Count -ne 1) { return }
+    $main=[AutomationElement]::FromHandle($edit[0].MainWindowHandle)
+    $byProcess=New-Object PropertyCondition ([AutomationElement]::ProcessIdProperty,$edit[0].Id)
+    $windows=@([AutomationElement]::RootElement.FindAll([TreeScope]::Children,$byProcess))
+    $byWindow=New-Object PropertyCondition ([AutomationElement]::ControlTypeProperty,[ControlType]::Window)
+    $windows+=@($main.FindAll([TreeScope]::Descendants,$byWindow))
+    foreach ($w in $windows) {
+        if ($w.Current.IsOffscreen -or $w.Current.Name -notmatch '^(?:(?:AM4|AM4-Edit)\s*[-: ]\s*)?Tuner(?:\s*[-:]\s*AM4-Edit)?$') { continue }
+        $window=Pattern $w ([WindowPattern]::Pattern)
+        if ($window) { $window.Close(); return }
+    }
+    # When the tuner lives inside the main editor, its toolbar button toggles it.
+    $byButton=New-Object PropertyCondition ([AutomationElement]::ControlTypeProperty,[ControlType]::Button)
+    foreach ($button in $main.FindAll([TreeScope]::Descendants,$byButton)) {
+        if ($button.Current.Name -ne 'TUNER' -or $button.Current.IsOffscreen -or !$button.Current.IsEnabled) { continue }
+        $invoke=Pattern $button ([InvokePattern]::Pattern)
+        if ($invoke) { $invoke.Invoke(); return }
+    }
+}
 function Snapshot {
     $proc = @(Get-Process -Name 'AM4-Edit','AM4 Edit','AM4-Editor','AM4-Edit-x64' -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0)
     if ($proc.Count -ne 1) { throw 'Open AM4-Edit' }
@@ -176,6 +197,7 @@ if ($Inspect) { Snapshot; exit }
 while ($null -ne ($line=[Console]::ReadLine())) {
     try {
         $cmd=ConvertFrom-Json $line
+        if ($cmd.op -eq 'tuner') { Switch-EditorTuner }
         $s=Snapshot
         if ($cmd.op -eq 'select' -and $cmd.slot -in 0,1,2,3 -and $script:tiles[$cmd.slot]) {
             (Pattern $script:tiles[$cmd.slot] ([SelectionItemPattern]::Pattern)).Select()

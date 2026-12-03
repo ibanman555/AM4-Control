@@ -3,7 +3,7 @@
   "Name": "AM4 Control",
   "Description": "Open the current AM4-Edit block layout and control its visible parameters.",
   "Author": "AM4 Control",
-  "Version": "0.2.12.0",
+  "Version": "0.2.13.0",
   "Category": "AM4 Control",
   "CategoryIcon": "gain",
   "Icon": "gain",
@@ -138,11 +138,26 @@
         }
       ],
       "VisibleInActionsList": false
+    },
+    {
+      "UUID": "com.ibanman555.am4-control.tuner",
+      "Name": "Tuner",
+      "Icon": "blocks",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "black",
+          "Title": "Tuner"
+        }
+      ],
+      "VisibleInActionsList": false
     }
   ],
   "Profiles": [
     {
-      "Name": "am4-navigation",
+      "Name": "am4-tuner",
       "DeviceType": 7,
       "Readonly": true,
       "DontAutoSwitchWhenInstalled": false,
