@@ -72,7 +72,6 @@ internal static partial class Program
         using var outputs=new PortWatch(false,ids[1],ids[1]);
         using var input=await MidiInPort.FromIdAsync(ids[0]) ?? throw new IOException("Physical AM4 input unavailable");
         using var output=await MidiOutPort.FromIdAsync(ids[1]) ?? throw new IOException("Physical AM4 output unavailable");
-        var clock=Stopwatch.StartNew();
         var gate=new object();
         bool active=true;
         var gain=new SharedGain(bytes => {
@@ -81,11 +80,11 @@ internal static partial class Program
         },capture.Event);
         void Receive(MidiInPort sender,MidiMessageReceivedEventArgs e)
         {
-            lock (gate) { if (active) gain.Observe(e.Message.RawData.ToArray(),clock.ElapsedMilliseconds); }
+            lock (gate) { if (active) gain.Observe(e.Message.RawData.ToArray()); }
         }
         int? Adjust(int address,int ticks)
         {
-            lock (gate) { return active ? gain.Input(address,ticks,clock.ElapsedMilliseconds) : null; }
+            lock (gate) { return active ? gain.Input(address,ticks) : null; }
         }
         using var cancel=CancellationTokenSource.CreateLinkedTokenSource(Stop.Token);
         input.MessageReceived+=Receive;
