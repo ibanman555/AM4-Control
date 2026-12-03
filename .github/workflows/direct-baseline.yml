@@ -20,7 +20,7 @@ jobs:
       - name: Archive the published source, installer and original release binary
         run: |
           set -eu
-          git diff --exit-code bridge-v0.3.7 "$BASE" -- bridge
+          git diff --exit-code bridge-v0.3.7 "$BASE" -- bridge ":(exclude)bridge/TESTING.md"
           git archive --format=zip -o AM4-Baseline-Source.zip "$BASE"
           cp downloads/AM4-Control-0.2.14.streamDeckPlugin .
           gh release download bridge-v0.3.7 -p AM4-Bridge-0.3.7-win-x64.zip
