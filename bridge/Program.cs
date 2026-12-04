@@ -12,9 +12,9 @@ using Microsoft.Win32;
 
 internal static class Program
 {
-    const string Version = "0.3.5";
+    const string Version = "0.3.5 Exact Gain";
     static int presetChannel = 1;
-    static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AM4-Control", "Bridge");
+    static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AM4-Control", "Bridge-ExactGain");
     static readonly string Config = Path.Combine(Folder, "ports.txt");
     static readonly CancellationTokenSource Stop = new CancellationTokenSource();
 
@@ -185,6 +185,13 @@ internal static class Program
                         hardwareOut.SendMessage(new MidiProgramChangeMessage((byte)(presetChannel-1), (byte)pc));
                         capture.Event($"VP>HW {0xC0+presetChannel-1:X2} {pc:X2}");
                         return "PRESET SENT";
+                    }
+                    if (line.StartsWith("SETGAIN ", StringComparison.Ordinal)) {
+                        if (!int.TryParse(line.AsSpan(8), System.Globalization.NumberStyles.None,
+                            System.Globalization.CultureInfo.InvariantCulture, out int target) || target > 1000)
+                            return "SETGAIN ERROR";
+                        gain.SetAbsolute(target,clock.ElapsedMilliseconds);
+                        return "SETGAIN " + target;
                     }
                     return direct.Command(line,clock.ElapsedMilliseconds);
                 }
@@ -364,6 +371,8 @@ internal static class Program
             throw new ArgumentException("--midi-channel requires a number from 1 through 16.");
         Console.WriteLine("AM4 Bridge " + Version);
         Directory.CreateDirectory(Folder);
+        var original = Path.Combine(Path.GetDirectoryName(Folder), "Bridge", "ports.txt");
+        if (!File.Exists(Config) && File.Exists(original)) File.Copy(original, Config);
         var ids = !args.Contains("--setup") && File.Exists(Config) ? File.ReadAllLines(Config) : await Setup();
         if (ids.Length != 4 || ids.Any(string.IsNullOrWhiteSpace) || ids[0] == ids[2] || ids[1] == ids[3])
             throw new IOException("Invalid saved ports. Run with --setup.");

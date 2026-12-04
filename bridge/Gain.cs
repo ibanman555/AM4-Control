@@ -80,6 +80,15 @@ internal sealed class Gain
         send(Frame(2,4,packed));
         Display();
     }
+    public void SetAbsolute(int target, long now)
+    {
+        if ((uint)target > 1000) throw new ArgumentOutOfRangeException(nameof(target));
+        pending = direction = streak = 0;
+        reading = probeOutstanding = false;
+        seeded = true;
+        lastTurn = now;
+        Write(target - value, now);
+    }
     public void Turn(byte[] cc,long now)
     {
         if (cc.Length!=3 || cc[0]!=176 || cc[1]!=4 || (cc[2]!=127 && cc[2]!=1)) return;
@@ -135,6 +144,20 @@ internal sealed class Gain
     }
     public static void Test()
     {
+        var writes = new List<byte[]>();
+        var absolute = new Gain(writes.Add, _ => {});
+        absolute.DeckInput(12, 0); // Relative seed request is outstanding.
+        foreach (int position in new[]{0, 410, 370, 1000, 1, 999, 370}) {
+            writes.Clear();
+            absolute.SetAbsolute(position, 30);
+            var frame = writes.Single();
+            if (frame[8] != 11 || frame[10] != 2 || frame[14] != 4 ||
+                BitConverter.Int32BitsToSingle((int)Unpack(frame)) != position / 1000f)
+                throw new Exception("Absolute Gain payload mismatch");
+        }
+        absolute.Observe(true, absolute.Frame(14,4,new byte[5]),31);
+        if (writes.Count != 1 || absolute.DeckInput(0,32) != 370)
+            throw new Exception("Stale seed changed released Gain");
         var probes = new System.Collections.Generic.List<byte[]>();
         var deck = new Gain(probes.Add, _ => {});
         if (deck.DeckInput(0,0).HasValue || probes.Count!=1 || probes[0][10]!=14)

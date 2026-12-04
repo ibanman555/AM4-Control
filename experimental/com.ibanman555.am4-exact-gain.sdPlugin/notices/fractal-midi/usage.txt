@@ -1,0 +1,1 @@
+display-catalog.json derives display ranges, choices and labels from fractal-midi commit 8796518bae1adc35cdbd25252eb1b603f885616f, adapted for encoder feedback.

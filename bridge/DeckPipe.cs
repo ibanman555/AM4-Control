@@ -13,7 +13,7 @@ internal static class DeckPipe
     {
         while (!stop.IsCancellationRequested)
         {
-            using var pipe = new NamedPipeServerStream("AM4-Control-Gain-v1",
+            using var pipe = new NamedPipeServerStream("AM4-Control-ExactGain-v1",
                 PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
                 PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
             await pipe.WaitForConnectionAsync(stop);
@@ -24,7 +24,7 @@ internal static class DeckPipe
                 string line;
                 while ((line = await reader.ReadLineAsync(stop)) != null)
                 {
-                    if (line.StartsWith("PRESET ") || line.StartsWith("LEARN ") || line.StartsWith("DIRECT "))
+                    if (line.StartsWith("PRESET ") || line.StartsWith("SETGAIN ") || line.StartsWith("LEARN ") || line.StartsWith("DIRECT "))
                     {
                         await writer.WriteLineAsync(direct(line));
                         continue;

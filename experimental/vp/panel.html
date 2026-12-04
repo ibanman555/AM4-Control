@@ -1,0 +1,121 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Virtual Plus · AM4 Control</title>
+<style>*{box-sizing:border-box}body{background:#11171a;color:#edf5f4;font:16px "Segoe UI",sans-serif;margin:32px auto;padding:0 20px;max-width:760px}header{display:flex;align-items:center;justify-content:space-between}h1{font-size:24px}#status{color:#72dfba}.deck{background:#262e32;border:1px solid #506067;border-radius:22px;padding:24px;box-shadow:0 16px 24px #080b0c}.row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;justify-items:center}button{background:#252e32;color:#edf5f4;border:1px solid #47575d;border-radius:8px;cursor:pointer;padding:6px}.key{width:min(100%,106px);aspect-ratio:1;background:#0d1214 center/cover;border:4px solid #070a0b;border-radius:14px;font-size:19px}button:active{outline:2px solid #55daae}.dial{width:55px;height:55px;border-radius:50%;background:radial-gradient(at 35% 20%,#708086,#1b2225 72%)}canvas{display:block;width:100%;height:auto;background:#0c1012;touch-action:none;margin:18px 0;border-radius:8px}p,summary{line-height:1.5}a{color:#72dfba}#activity{color:#b5c4c8}.encoder{min-width:0;width:100%;text-align:center}.sweep{display:block;width:100%;margin:12px 0 0;accent-color:#67d9b3;cursor:ew-resize;touch-action:none}</style>
+<header><h1>AM4 · Virtual Plus Exact Gain</h1><span id=status>Starting…</span></header><main class=deck><div class=row id=keys></div><canvas width=800 height=100></canvas><div class=row id=dials></div></main>
+<p id=activity>Open AM4 Exact Gain and select AMP to enable the Gain slider.</p><p id=counts></p><details open id=help><summary>Connect to Elgato Stream Deck</summary><p>Install the signed <a href="https://github.com/vadimgrn/usbip-win2/releases/latest" target="_blank" rel="noreferrer">usbip-win2 x64 client</a>, then run:</p><pre>usbip.exe attach -r 127.0.0.1 -b 1-1</pre><p>Open Stream Deck and select Stream Deck +. Close the simulator console to stop.</p></details>
+<script>
+const $=s=>document.querySelector(s),canvas=$('canvas'),ctx=canvas.getContext('2d'),keys=[],meters=[],versions={};let chain=Promise.resolve(),connected=false;
+function send(path){meters.forEach(m=>m.cancel());chain=chain.then(async()=>{let r=await fetch('/input/'+path,{method:'POST',headers:{'X-Virtual-Plus':'1'}});$('#activity').textContent=r.ok?'Accepted · '+path:'Input '+path+' failed (HTTP '+r.status+')'}).catch(()=>$('#activity').textContent='Connection closed')}
+function press(b,k,i){let down=false;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(!down){down=true;send(k+'/'+i+'/1')}};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{if(down){down=false;send(k+'/'+i+'/0')}}}
+for(let i=0;i<8;i++){let b=document.createElement('button');b.className='key';b.textContent=i+1;b.ariaLabel='Key '+(i+1);$('#keys').append(b);keys.push(b);press(b,'key',i)}
+// Only pointer/keyboard input can schedule a write. Feedback is display-only.
+function gainGesture(write, change, fail) {
+  let pending, active, busy=false, held=false, target=null, confirmed=null, expiry;
+  function reset(){
+    clearTimeout(expiry);pending=null;held=false;target=null;change();
+  }
+  async function pump(){
+    if(busy || !pending)return;
+    const item=pending;
+    pending=null;busy=true;
+    try {
+      await write(item.token,item.value);
+      if(active===item.token && target===item.value && !held && !pending) settle();
+    } catch {
+      if(active===item.token){reset();fail();}
+    } finally { busy=false;if(pending)pump(); }
+  }
+  function settle(){
+    clearTimeout(expiry);
+    if(target===confirmed){target=null;change();return;}
+    expiry=setTimeout(()=>{
+      if(target!==null){target=null;change();fail();}
+    },1000);
+  }
+  return {
+    feedback(token,value){
+      if(active!==token){active=token;reset();}
+      confirmed=value;
+      if(!held && !busy && !pending && confirmed===target){clearTimeout(expiry);target=null;}
+      change();
+    },
+    input(value){
+      if(!active || !Number.isInteger(value) || value<0 || value>1000)return;
+      clearTimeout(expiry);held=true;
+      if(value!==target){target=value;pending={token:active,value};pump();}
+      change();
+    },
+    release(){held=false;if(!pending && !busy && target!==null)settle();},
+    cancel:reset,
+    position(){return target ?? confirmed;}
+  };
+}
+
+const endpoint='http://127.0.0.1:17424';
+async function readLayout(){
+  let state=null;
+  try{if(connected){const r=await fetch(endpoint+'/layout',{signal:AbortSignal.timeout(400)});if(r.ok)state=await r.json();}}catch{}
+  for(const [i,m] of meters.entries())m.layout(state?.col===i?state:null);
+  setTimeout(readLayout,connected?25:200);
+}
+for(let i=0;i<4;i++){let g=document.createElement('div');g.className='encoder';$('#dials').append(g);for(let n of [-1,0,1]){let b=document.createElement('button');g.append(b);b.textContent=n===0?i+1:n<0?'−':'+';if(n)b.onclick=()=>send('turn/'+i+'/'+n);else{b.className='dial';press(b,'push',i);b.onwheel=e=>{e.preventDefault();send('turn/'+i+'/'+(e.deltaY<0?1:-1))}}}
+  const slider=document.createElement('input');
+  slider.type='range';
+  slider.className='sweep';
+  slider.min=0;
+  slider.max=100;
+  slider.value=0;
+  slider.disabled=true;
+  slider.setAttribute('aria-label','Encoder '+(i+1)+' position');
+  const value=document.createElement('output');
+  value.textContent='—';
+  g.append(slider,value);
+  slider.step='0.1';
+  let token=null, meter=null;
+  function render(){
+    const pos=token?gesture.position():null;
+    slider.disabled=pos===null;
+    if(pos!==null)slider.value=pos/10;
+    else if(meter!==null)slider.value=meter;
+    value.textContent=pos!==null?(pos/10)+'%':meter!==null?meter+'%':'—';
+  }
+  const gesture=gainGesture(async(id,target)=>{
+    const r=await fetch(endpoint+'/gain/'+id+'/'+target,{method:'POST',headers:{'X-Virtual-Plus':'1'},signal:AbortSignal.timeout(1200)});
+    if(!r.ok)throw Error('Gain unavailable');
+  },render,()=>{$('#activity').textContent='Gain target was not confirmed. Check the active AMP and Bridge.';});
+  slider.oninput=()=>gesture.input(Math.round(10*Number(slider.value)));
+  slider.onchange=slider.onpointerup=slider.onkeyup=slider.onblur=()=>gesture.release();
+  slider.onpointercancel=()=>gesture.cancel();
+  meters.push({
+    cancel:()=>gesture.cancel(),
+    layout(state){
+      const n=state?Number.parseFloat(state.value):NaN;
+      token=connected && Number.isFinite(n) && n>=0 && n<=10?state.token:null;
+      gesture.feedback(token,token?Math.round(n*100):null);
+    },
+    update(v){meter=v;if(!connected)this.layout(null);else render();}
+  });
+}
+function metersReady(){
+  for(let i=0;i<4;i++){
+    const px=ctx.getImageData(i*200+14,88,172,1).data;
+    let filled=0,track=0;
+    for(let k=0;k<px.length;k+=4){
+      const [r,g,b]=px.subarray(k,k+3);
+      if(g>110 && g-r>45 && b-r>35)filled++;
+      else if(Math.abs(r-53)<18 && Math.abs(g-53)<18 && Math.abs(b-53)<18)track++;
+    }
+    meters[i].update(connected && filled+track>=166?Math.round(filled*100/172):null);
+  }
+}
+readLayout();
+function xy(e){let r=canvas.getBoundingClientRect();return [Math.max(0,Math.min(799,Math.floor((e.clientX-r.left)*800/r.width))),Math.max(0,Math.min(99,Math.floor((e.clientY-r.top)*100/r.height)))]}
+let start;canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);start=[...xy(e),Date.now()]};canvas.onpointercancel=()=>start=null;canvas.onpointerup=e=>{if(!start)return;let [x,y]=xy(e),[a,b,t]=start;start=null;send(['touch',a,b,Math.hypot(x-a,y-b)>25?3:Date.now()-t>500?2:1,x,y].join('/'))};
+let nextCounts=0;
+async function poll(){
+  const started=performance.now();
+  let interval=250;
+  try{let s=await(await fetch('/state')).json();if(performance.now()>nextCounts){nextCounts=performance.now()+750;let d=await(await fetch('/input-status')).json();$('#counts').textContent='Input accepted '+d.accepted+' · USB reads '+d.reads+' · Reports sent '+d.sent+' · Queued '+d.queued;}$('#status').textContent=s.connected?'USB attached':'Waiting for USB attach';if(s.connected&&!connected)$('#help').open=false;if(!s.connected&&connected){ctx.clearRect(0,0,800,100);keys.forEach((b,i)=>{b.style.backgroundImage='';b.textContent=i+1})}connected=s.connected;
+  if(connected && !document.hidden)interval=1000/120;
+let stripChanged=false;
+for(let [id,v,x,y] of s.images.sort((a,b)=>a[1]-b[1])){if(versions[id]===v)continue;let u='/img/'+id+'?v='+v,im=new Image;im.src=u;await im.decode();if(id<8){keys[id].style.backgroundImage='url('+u+')';keys[id].textContent=''}else if(id===9){ctx.drawImage(im,0,380,800,100,0,0,800,100);for(let i=0;i<8;i++){let c=document.createElement('canvas');c.width=c.height=120;c.getContext('2d').drawImage(im,40+200*(i%4),20+170*Math.floor(i/4),120,120,0,0,120,120);keys[i].style.backgroundImage='url('+c.toDataURL()+')';keys[i].textContent=''}}else ctx.drawImage(im,x,y);versions[id]=v;if(id>=8)stripChanged=true}if(stripChanged || !connected)metersReady();
+}catch(e){meters.forEach(m=>m.update(null,null));$('#status').textContent='Waiting for simulator'}setTimeout(poll,Math.max(0,interval-(performance.now()-started)))}poll()</script>

@@ -1,0 +1,33 @@
+AM4 Exact Gain | experimental loopback build for Windows x64
+
+1. Keep AM4-Edit on AM4 Control (A). With your original VP running, use
+   & "$env:ProgramFiles\USBip\usbip.exe" port
+   Detach just the simulator's numbered port (e.g. for Port 01):
+   & "$env:ProgramFiles\USBip\usbip.exe" detach -p 1
+   Close its console and browser tab. Stop the old Bridge with Ctrl+C.
+
+2. Extract this ZIP into a new folder. Install AM4-ExactGain.streamDeckPlugin
+   by double-clicking it and accepting the profile. In Elgato, find AM4 Exact
+   Gain under Keys and drag Open AM4 Exact Gain onto one spare key.
+
+3. In the extracted folder's Explorer address bar, type powershell and press
+   Enter. Run:
+   .\AM4-Bridge-ExactGain.exe --streamdeck
+   It copies your 0.3.5 port selections once into its own configuration folder.
+   If the original port IDs have changed, stop it and rerun with --setup --streamdeck.
+
+4. Double-click AM4-Virtual-Plus-ExactGain.exe and leave its console open.
+   In a second PowerShell window run:
+   & "$env:ProgramFiles\USBip\usbip.exe" attach -r 127.0.0.1 -b 1-1
+   Open the new Exact Gain key in VP, then select AMP on its first parameter page.
+   The Gain slider is enabled when the plugin identifies the live AMP Gain.
+
+5. Drag through 70%, reverse, and release at 41.0%. Edit and the AM4 should
+   settle at 4.10 and stay there. Adjust Gain in Edit and on the hardware and
+   confirm VP follows. Only Gain uses this absolute slider in this build.
+   Other parameters retain the +/- buttons, wheel and ordinary encoder path.
+
+Rollback: detach the virtual USB port as in step 1 and close both experimental
+consoles. Start the original AM4-Bridge.exe --streamdeck and your original VP,
+attach again, and select your original AM4 Control profile. The experimental
+plugin has a separate ID and can remain installed.
