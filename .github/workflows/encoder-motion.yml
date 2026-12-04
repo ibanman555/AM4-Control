@@ -1,0 +1,17 @@
+name: Verify Windows encoder motion
+on:
+  push:
+    branches: [virtual-plus/encoder-motion]
+permissions:
+  contents: read
+jobs:
+  motion:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - run: Expand-Archive downloads/AM4-Virtual-Plus-Motion-Windows-x64.zip vp
+      - run: python -m pip install playwright
+      - shell: pwsh
+        run: |
+          $env:VP_BINARY = (Resolve-Path vp/AM4-Virtual-Plus-Motion.exe).Path
+          python vp/build/motion-test.py
