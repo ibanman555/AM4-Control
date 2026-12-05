@@ -27,8 +27,7 @@ internal sealed class Gain
     }
     public int? DeckInput(int ticks, long now)
     {
-        byte[] cc = {176, 4, ticks > 0 ? (byte)127 : (byte)1};
-        for (int i = 0; i < Math.Abs(ticks); i++) Turn(cc, now);
+        if (ticks != 0) ApplyTicks(ticks, now);
         if (ticks == 0 && now-lastTurn >= 250 && now-lastProbe >= 1500)
         {
             lastProbe = now;
@@ -83,12 +82,20 @@ internal sealed class Gain
     public void Turn(byte[] cc,long now)
     {
         if (cc.Length!=3 || cc[0]!=176 || cc[1]!=4 || (cc[2]!=127 && cc[2]!=1)) return;
-        int sign = cc[2]==127 ? 1 : -1;
+        ApplyTicks(cc[2]==127 ? 1 : -1, now);
+    }
+    void ApplyTicks(int ticks,long now)
+    {
+        int sign = Math.Sign(ticks);
         probeOutstanding = false;
         if (now-lastTurn >= 110) { seeded=false; reading=false; pending=0; streak=0; }
         if (direction!=sign) streak=0;
-        direction=sign; lastTurn=now; streak=Math.Min(20,streak+1);
-        int delta = sign*(streak>=12?20:streak>=8?10:streak>=5?5:streak>=3?2:1);
+        direction=sign; lastTurn=now;
+        int delta=0;
+        for (int i=0;i<Math.Abs(ticks);i++) {
+            streak=Math.Min(20,streak+1);
+            delta += sign*(streak>=12?20:streak>=8?10:streak>=5?5:streak>=3?2:1);
+        }
         if (seeded) { Write(delta,now); return; }
         pending = Math.Max(-1000,Math.Min(1000,pending+delta));
         if (!reading) { reading=true; ReadGain(now); }
@@ -135,6 +142,18 @@ internal sealed class Gain
     }
     public static void Test()
     {
+        foreach (int ticks in new[]{1,-1,8,-13,127,-127}) {
+            var batchOut=new List<byte[]>();
+            var batch=new Gain(batchOut.Add,_=>{});
+            var separate=new Gain(_=>{},_=>{});
+            var seed=batch.Frame(2,4,new byte[]{0,0,0,3,120});
+            foreach(var g in new[]{batch,separate}) { g.DeckInput(1,0); g.Observe(false,seed,1); }
+            batchOut.Clear();
+            int? grouped=batch.DeckInput(ticks,2), individual=null;
+            for(int i=0;i<Math.Abs(ticks);i++) individual=separate.DeckInput(Math.Sign(ticks),2);
+            if(grouped!=individual || batchOut.Count!=1 || batchOut[0][10]!=2)
+                throw new Exception("Relative tick grouping failed for "+ticks);
+        }
         var probes = new System.Collections.Generic.List<byte[]>();
         var deck = new Gain(probes.Add, _ => {});
         if (deck.DeckInput(0,0).HasValue || probes.Count!=1 || probes[0][10]!=14)

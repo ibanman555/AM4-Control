@@ -1,0 +1,22 @@
+Physical Stream Deck + | loopback candidate 1
+1. Stop the previous Bridge with Ctrl+C. If Virtual Plus is attached, run
+   & "$env:ProgramFiles\USBip\usbip.exe" port
+   Detach only its port (for Port 01):
+   & "$env:ProgramFiles\USBip\usbip.exe" detach -p 1
+   Close the simulator. Connect the physical Stream Deck + over USB.
+2. Extract this entire ZIP to a new folder. Double-click Start-AM4-Control.cmd.
+   Leave the console open. Look for Connected. This Bridge copies existing
+   loopback selections on first launch and keeps its own settings and logs.
+   Keep AM4-Edit on AM4 Control (A) in and out. If your saved MIDI port IDs
+   changed, stop the Bridge, type powershell in the extracted folder's address
+   bar, and run .\AM4-Bridge-SDPlus.exe --setup --streamdeck.
+3. Use the included AM4 Control Response Test 4 plugin (0.2.17.0).
+   If already installed, skip installation. In Elgato select the physical
+   Stream Deck +, drag Keys > AM4 Control Response Test > Open AM4 Response Test
+   onto a spare key and press it. Accept the bundled profile if prompted.
+4. Choose AMP and move Gain near the middle in Edit. Turn dial 1 slowly one
+   click each way, then rapidly, and stop. Compare the AM4, Edit and Deck
+   values. Repeat from the hardware and from Edit. Check the other three dials,
+   block order, channel/scene pushes, parameter banks, presets and tuner.
+5. Rollback: stop the candidate, start your original AM4-Bridge.exe --streamdeck,
+   and use the original AM4 Control profile. Physical USB requires no USB/IP attach.

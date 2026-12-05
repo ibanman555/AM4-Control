@@ -6,15 +6,25 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
-// One plugin process serves every visible instance of the Gain action.
+// Each plugin process has an independent stream. The MIDI route serializes commands.
 internal static class DeckPipe
 {
-    internal static async Task Serve(Func<int, int, int?> adjust, Func<string,string> direct, CancellationToken stop)
+    internal static async Task Serve(Func<int, int, int?> adjust, Func<string,string> direct, CancellationToken stop, string name = "AM4-Control-Gain-v1")
+    {
+        using var group = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        async Task Listener()
+        {
+            try { await ServeClient(name, adjust, direct, group.Token); }
+            finally { group.Cancel(); }
+        }
+        await Task.WhenAll(Listener(), Listener(), Listener(), Listener());
+    }
+    static async Task ServeClient(string name, Func<int,int,int?> adjust, Func<string,string> direct, CancellationToken stop)
     {
         while (!stop.IsCancellationRequested)
         {
-            using var pipe = new NamedPipeServerStream("AM4-Control-Gain-v1",
-                PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
+            using var pipe = new NamedPipeServerStream(name,
+                PipeDirection.InOut, 4, PipeTransmissionMode.Byte,
                 PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
             await pipe.WaitForConnectionAsync(stop);
             try

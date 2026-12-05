@@ -1,7 +1,7 @@
-name: Windows bridge
+name: SD Plus loopback acceptance
 on:
   push:
-    paths: ['bridge/**', 'src/**', 'test/**', '.github/workflows/bridge.yml']
+    branches: [experimental/physical-sdplus]
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,36 +18,12 @@ jobs:
           node-version: '22'
       - run: node --test
       - run: dotnet publish bridge/AM4Bridge.csproj -c Release -o out
-      - run: ./out/AM4-Bridge.exe --self-test
-      - name: Package bridge
-        shell: pwsh
-        run: |
-          $version = ([xml](Get-Content bridge/AM4Bridge.csproj -Raw)).Project.PropertyGroup.Version
-          Copy-Item bridge/TESTING.md out/
-          Copy-Item bridge/Test-Code2-Gain.cmd out/
-          Compress-Archive out/AM4-Bridge.exe,out/TESTING.md,out/Test-Code2-Gain.cmd AM4-Bridge-$version-win-x64.zip
+      - run: ./out/AM4-Bridge-SDPlus.exe --self-test
+      - run: dotnet build test/physical-fixture/Fixture.csproj -c Release
+      - run: python -m zipfile -e hardware-kit/AM4-Control-Response-Test-4.streamDeckPlugin unpacked
+      - run: node hardware-acceptance.cjs
+      - run: Copy-Item out/AM4-Bridge-SDPlus.exe hardware-kit/
       - uses: actions/upload-artifact@v4
         with:
-          name: AM4-Bridge-win-x64
-          path: AM4-Bridge-*-win-x64.zip
-  prerelease:
-    if: github.ref == 'refs/heads/main'
-    needs: windows
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: AM4-Bridge-win-x64
-      - name: Publish immutable version
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -eu
-          asset=$(ls AM4-Bridge-*-win-x64.zip)
-          version=${asset#AM4-Bridge-}
-          tag="bridge-v${version%-win-x64.zip}"
-          if gh release view "$tag" >/dev/null 2>&1; then exit 0; fi
-          gh release create "$tag" "$asset" --target "$GITHUB_SHA" --prerelease --title "AM4 Bridge ${tag#bridge-v}" --notes "Windows x64 transport test. Hardware acceptance pending. See TESTING.md in the ZIP."
+          name: AM4-Physical-SDPlus-win-x64
+          path: hardware-kit/*

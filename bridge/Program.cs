@@ -12,9 +12,9 @@ using Microsoft.Win32;
 
 internal static class Program
 {
-    const string Version = "0.3.5";
+    const string Version = "0.3.5 SD+ candidate 1";
     static int presetChannel = 1;
-    static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AM4-Control", "Bridge");
+    static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AM4-Control", "Bridge-SDPlus");
     static readonly string Config = Path.Combine(Folder, "ports.txt");
     static readonly CancellationTokenSource Stop = new CancellationTokenSource();
 
@@ -340,6 +340,7 @@ internal static class Program
     {
         if (args.Contains("--self-test"))
         {
+            await DeckPipeTest.Run();
             Gain.Test();
             DirectDial.Test();
             var probe = new byte[]{0xf0,0,1,0x74,0x7f,0,0x7a,0xf7};
@@ -363,7 +364,11 @@ internal static class Program
         if (channelArg >= 0 && (channelArg+1 >= args.Length || !int.TryParse(args[channelArg+1], out presetChannel) || presetChannel < 1 || presetChannel > 16))
             throw new ArgumentException("--midi-channel requires a number from 1 through 16.");
         Console.WriteLine("AM4 Bridge " + Version);
+        using var instance = new System.Threading.Mutex(false, @"Local\AM4-Control-SDPlus-Bridge", out bool first);
+        if (!first) throw new IOException("AM4-Bridge-SDPlus is already running.");
         Directory.CreateDirectory(Folder);
+        string baseline = Path.Combine(Path.GetDirectoryName(Folder), "Bridge", "ports.txt");
+        if (!File.Exists(Config) && File.Exists(baseline)) File.Copy(baseline,Config);
         var ids = !args.Contains("--setup") && File.Exists(Config) ? File.ReadAllLines(Config) : await Setup();
         if (ids.Length != 4 || ids.Any(string.IsNullOrWhiteSpace) || ids[0] == ids[2] || ids[1] == ids[3])
             throw new IOException("Invalid saved ports. Run with --setup.");
