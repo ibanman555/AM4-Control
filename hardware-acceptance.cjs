@@ -29,6 +29,10 @@ async function wait(fn){for(let i=0;i<250;i++){if(fn())return;await delay(20);}t
  function event(event,col,extra={}){host.onmessage({data:JSON.stringify({action:prefix+'param',event,device:'physical',context:'dial'+col,payload:{coordinates:{column:col,row:0},settings:{page:0},...extra}})});}
  for(let i=0;i<4;i++)event('willAppear',i);
  await wait(()=>feedback.some(f=>f.payload.caption==='Presence'));
+ if(process.env.AM4_EXPECT_PUSH_LABELS) {
+   for(const [i,label] of ['Channel (-)','Channel (+)','Scene (-)','Scene (+)'].entries())
+     assert.ok(feedback.some(f=>f.context==='dial'+i && f.payload.pushLabel===label));
+ }
  await delay(400);
  for(const [col,ticks,addr] of [[0,1,11],[0,-1,11],[0,8,11],[0,-6,11],[1,3,12],[2,-3,14],[3,2,30]]){
    const at=lines.length;event('dialRotate',col,{ticks,pressed:false});

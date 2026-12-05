@@ -1,0 +1,48 @@
+name: AM4 Control hardware-tested kit
+on:
+  push:
+    branches: [experimental/physical-sdplus]
+    paths: ['control-kit/**', '.github/workflows/control-kit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  kit:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Retrieve the hardware-tested Bridge
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 47498081039 -n AM4-Physical-SDPlus-win-x64 -D baseline
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          New-Item -ItemType Directory kit
+          Copy-Item baseline/AM4-Bridge-SDPlus.exe,baseline/Start-AM4-Control.cmd,control-kit/*Startup*,control-kit/Start-Here.txt kit/
+          if ((Get-FileHash kit/AM4-Bridge-SDPlus.exe).Hash -ne 'B2012BF7530D3110D6216BC201E738BE47999AAE4513FB559ED5407B9AE1FB86') { throw 'Baseline Bridge hash mismatch' }
+      - run: python control-kit/build-control.py baseline/AM4-Control-Response-Test-6.streamDeckPlugin kit/AM4-Control-0.2.20.streamDeckPlugin
+      - run: python -m zipfile -e kit/AM4-Control-0.2.20.streamDeckPlugin unpacked
+      - run: dotnet build test/physical-fixture/Fixture.csproj -c Release
+      - run: node hardware-acceptance.cjs
+        env:
+          AM4_EXPECT_PUSH_LABELS: '1' 
+      - name: Verify startup shortcut
+        shell: powershell
+        run: |
+          & ./kit/Install-Bridge-Startup.ps1
+          $shortcut = Join-Path ([Environment]::GetFolderPath('Startup')) 'AM4 Control Bridge.lnk'
+          $link = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
+          if ($link.TargetPath -ne (Resolve-Path kit/AM4-Bridge-SDPlus.exe).Path -or $link.Arguments -ne '--streamdeck') { throw 'Startup target mismatch' }
+          Remove-Item -LiteralPath $shortcut
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AM4-Control-0.2.20-Windows-x64
+          path: kit/*

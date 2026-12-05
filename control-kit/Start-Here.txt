@@ -1,0 +1,17 @@
+AM4 Control 0.2.20 for the physical Stream Deck +
+
+1. Extract this entire ZIP to a permanent folder. Keep your working Windows MIDI
+   Services loopback profile and AM4-Edit MIDI selections.
+2. Double-click AM4-Control-0.2.20.streamDeckPlugin and accept the profile if prompted.
+   Your existing Response Test 6 launcher opens the new AM4 Control profile.
+   If adding a new launcher, choose Open AM4 Control.
+3. Double-click Enable-Bridge-Startup.cmd once in the extracted folder.
+   It starts the bundled Bridge minimized if no Bridge is running. After a reboot
+   it starts at your Windows sign-in with --streamdeck. If you move the folder,
+   run Enable-Bridge-Startup.cmd again. Keep FX Edit open in AM4-Edit when using the deck.
+4. To disable auto-start, press Win+R, enter shell:startup, and delete the
+   AM4 Control Bridge shortcut. To stop the current Bridge, open its console
+   from the taskbar and press Ctrl+C.
+
+Bottom row, left to right: Back, Preset Down, Preset Up, Tuner.
+Push dials 1 and 2 for previous/next channel; push 3 and 4 for previous/next scene.
