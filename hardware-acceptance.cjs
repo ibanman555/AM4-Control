@@ -19,7 +19,7 @@ async function wait(fn){for(let i=0;i<250;i++){if(fn())return;await delay(20);}t
    const child=new EventEmitter();child.stdout=new PassThrough();child.stdin=new EventEmitter();child.kill=()=>{};
    child.stdin.write=line=>{
      const c=JSON.parse(line);seen.push(c);
-     const reply=c.op==='gainFeedback'?{gainSample:state.params[0].value}:{...state,...(c.op==='turn'?{turnIndex:c.index,turnTicks:c.ticks,fastRead:true}:{})};
+     const reply=c.op==='visibleFeedback'?{samples:c.controls.map(({index})=>({index,value:state.params[index].value}))}:{...state,...(c.op==='turn'?{turnIndex:c.index,turnTicks:c.ticks,fastRead:true}:{})};
      setImmediate(()=>child.stdout.write(JSON.stringify(reply)+'\n'));
    };return child;
  };
@@ -39,8 +39,8 @@ async function wait(fn){for(let i=0;i<250;i++){if(fn())return;await delay(20);}t
  await wait(()=>seen.filter(c=>c.op==='navigate').length===4);
  assert.deepEqual(seen.filter(c=>c.op==='navigate').map(c=>[c.group,c.direction]),[['channel',-1],['channel',1],['scene',-1],['scene',1]]);
  const before=lines.filter(s=>s.startsWith('WRITE')).length;
- state.params[0].value='6.31';
- await wait(()=>feedback.some(f=>f.context==='dial0'&&f.payload.value==='6.31'));
+ for(const p of state.params)p.value='6.31';
+ await wait(()=>[0,1,2,3].every(i=>feedback.some(f=>f.context==='dial'+i&&f.payload.value==='6.31')));
  assert.equal(lines.filter(s=>s.startsWith('WRITE')).length,before);
  console.log('PASS competing client, four encoder addresses, signed and batched rotation, channel/scene pushes, feedback without echo');
  }finally{host?.onclose?.();idle?.destroy();bridge.stdin.end('\n');cp.spawn=original;}

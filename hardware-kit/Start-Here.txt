@@ -10,8 +10,8 @@ Physical Stream Deck + | loopback candidate 1
    Keep AM4-Edit on AM4 Control (A) in and out. If your saved MIDI port IDs
    changed, stop the Bridge, type powershell in the extracted folder's address
    bar, and run .\AM4-Bridge-SDPlus.exe --setup --streamdeck.
-3. Use the included AM4 Control Response Test 4 plugin (0.2.17.0).
-   If already installed, skip installation. In Elgato select the physical
+3. Use the included AM4 Control Response Test 5 plugin (0.2.18.0).
+   Double-click its installer to update the Response Test action. In Elgato select the physical
    Stream Deck +, drag Keys > AM4 Control Response Test > Open AM4 Response Test
    onto a spare key and press it. Accept the bundled profile if prompted.
 4. Choose AMP and move Gain near the middle in Edit. Turn dial 1 slowly one

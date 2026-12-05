@@ -20,7 +20,8 @@ jobs:
       - run: dotnet publish bridge/AM4Bridge.csproj -c Release -o out
       - run: ./out/AM4-Bridge-SDPlus.exe --self-test
       - run: dotnet build test/physical-fixture/Fixture.csproj -c Release
-      - run: python -m zipfile -e hardware-kit/AM4-Control-Response-Test-4.streamDeckPlugin unpacked
+      - run: python -m zipfile -e hardware-kit/AM4-Control-Response-Test-5.streamDeckPlugin unpacked
+      - run: cmd /c "powershell -NoProfile -ExecutionPolicy Bypass -File test/physical-fixture/editor-check.ps1 < NUL"
       - run: node hardware-acceptance.cjs
       - run: Copy-Item out/AM4-Bridge-SDPlus.exe hardware-kit/
       - uses: actions/upload-artifact@v4
