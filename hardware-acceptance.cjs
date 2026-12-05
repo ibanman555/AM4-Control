@@ -35,6 +35,16 @@ async function wait(fn){for(let i=0;i<250;i++){if(fn())return;await delay(20);}t
    await wait(()=>lines.slice(at).some(s=>s==='INPUT '+addr+' '+ticks));
    await wait(()=>lines.slice(at).some(s=>s.startsWith('WRITE F000017415013A00'+addr.toString(16).padStart(2,'0').toUpperCase())));
  }
+ // Fast physical detents can arrive while the prior UIA validation is in flight.
+ // Feed a complete movement and reversal before the mock worker is released.
+ const start=lines.length;
+ for(const ticks of [1,1,1,1,1,1,1,1,-1,-1,-1])event('dialRotate',0,{ticks});
+ const motion=()=>lines.slice(start).filter(s=>s.startsWith('INPUT 11 ')).map(s=>Number(s.split(' ')[2]));
+ await wait(()=>motion().includes(-3));
+ const inputs=motion();
+ assert.equal(inputs.filter(n=>n>0).reduce((a,b)=>a+b,0),8);
+ assert.equal(inputs.at(-1),-3);
+ assert.ok(inputs.length<=3,'Burst waited for one Edit lookup per physical detent');
  for(let i=0;i<4;i++)event('dialUp',i);
  await wait(()=>seen.filter(c=>c.op==='navigate').length===4);
  assert.deepEqual(seen.filter(c=>c.op==='navigate').map(c=>[c.group,c.direction]),[['channel',-1],['channel',1],['scene',-1],['scene',1]]);
