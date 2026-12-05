@@ -7,6 +7,7 @@ internal sealed class Gain
 {
     readonly Action<byte[]> send, ring;
     readonly byte[] header = {240,0,1,116,21,1,58,0,11,0};
+    int pendingMin, pendingMax=1000;
     int value, pending, direction, streak, lastRing = -1, acks;
     long lastTurn = -1000, expires;
     bool seeded;
@@ -93,7 +94,7 @@ internal sealed class Gain
         int sign = Math.Sign(ticks);
         probeRead = 0;
         if (now-lastTurn >= 110) { seeded=false; streak=0; }
-        if (seedRead != 0 && now-seedStarted >= 250) { seedRead=0; pending=0; }
+        if (seedRead != 0 && now-seedStarted >= 250) seedRead=0;
         if (direction!=sign) streak=0;
         direction=sign; lastTurn=now;
         int delta=0;
@@ -102,7 +103,12 @@ internal sealed class Gain
             delta += sign*(streak>=12?20:streak>=8?10:streak>=5?5:streak>=3?2:1);
         }
         if (seeded) { Write(delta,now); return; }
-        pending = Math.Max(-1000,Math.Min(1000,pending+delta));
+        // Compose bounded relative movements before the seed arrives. A clockwise
+        // turn at maximum followed by one counter-clockwise click must leave maximum.
+        if (seedRead==0) { pending=0; pendingMin=0; pendingMax=1000; }
+        pendingMin=Math.Clamp(pendingMin+delta,0,1000);
+        pendingMax=Math.Clamp(pendingMax+delta,0,1000);
+        pending=pendingMin==pendingMax ? 0 : pending+delta;
         if (seedRead == 0)
         {
             seedStarted = now;
@@ -167,13 +173,12 @@ internal sealed class Gain
         if (readId==0) return false;
         if (readId==seedRead)
         {
-            int delta=pending;
             seedRead=0;
-            pending=0;
             if (now-seedStarted>=250) return true;
             value=Math.Min(1000,(int)(((Unpack(frame)&65535)*1000+32767)/65534));
             seeded=true;
-            if (delta!=0) Write(delta,now);
+            int target=Math.Clamp(value+pending,pendingMin,pendingMax);
+            if (target!=value || pending!=0 || pendingMin==pendingMax) Write(target-value,now);
             else Display();
         }
         else if (readId==probeRead)
@@ -221,6 +226,17 @@ internal sealed class Gain
         burst.Observe(false,poll,6);
         burst.Observe(true,formatted,7);
         if(burst.DeckInput(0,8)!=407) throw new Exception("Fresh hardware change was discarded");
+        foreach (var (first,second,seedValue,expectedValue) in new[]{
+            (8,-1,new byte[]{127,63,96,0,0},999),
+            (-8,1,new byte[5],1)})
+        {
+            var edges=new Gain(_=>{},_=>{});
+            edges.DeckInput(first,100);
+            edges.DeckInput(second,101);
+            edges.Observe(true,edges.Frame(14,4,seedValue),102);
+            if (edges.DeckInput(0,103)!=expectedValue)
+                throw new Exception("Reversal at the endpoint lost while waiting for the seed");
+        }
         foreach (int ticks in new[]{1,-1,8,-13,127,-127}) {
             var batchOut=new List<byte[]>();
             var batch=new Gain(batchOut.Add,_=>{});
