@@ -1,4 +1,4 @@
-Physical Stream Deck + | loopback candidate 1
+Physical Stream Deck + | loopback candidate 2
 1. Stop the previous Bridge with Ctrl+C. If Virtual Plus is attached, run
    & "$env:ProgramFiles\USBip\usbip.exe" port
    Detach only its port (for Port 01):

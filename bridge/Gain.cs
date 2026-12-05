@@ -9,20 +9,21 @@ internal sealed class Gain
     readonly byte[] header = {240,0,1,116,21,1,58,0,11,0};
     int value, pending, direction, streak, lastRing = -1, acks;
     long lastTurn = -1000, expires;
-    bool seeded, reading;
+    bool seeded;
+    long nextRead, seedRead, probeRead, seedStarted;
     long lastProbe = -5000;
-    bool displayKnown, probeOutstanding;
+    bool displayKnown;
     // Gain read responses carry no transaction ID. Track both request sources
     // in wire order under the route lock so Edit receives its own responses.
-    readonly Queue<(bool local, long time)> reads = new();
+    readonly Queue<(long id, long time)> reads = new();
     void ExpireReads(long now)
     {
         while (reads.Count > 0 && now - reads.Peek().time >= 1500) reads.Dequeue();
     }
-    void ReadGain(long now)
+    void ReadGain(long now, long id)
     {
         ExpireReads(now);
-        reads.Enqueue((true, now));
+        reads.Enqueue((id, now));
         send(Frame(14,0,Array.Empty<byte>()));
     }
     public int? DeckInput(int ticks, long now)
@@ -31,8 +32,8 @@ internal sealed class Gain
         if (ticks == 0 && now-lastTurn >= 250 && now-lastProbe >= 1500)
         {
             lastProbe = now;
-            probeOutstanding = true;
-            ReadGain(now);
+            probeRead = ++nextRead;
+            ReadGain(now, probeRead);
         }
         return displayKnown ? value : (int?)null;
     }
@@ -87,8 +88,9 @@ internal sealed class Gain
     void ApplyTicks(int ticks,long now)
     {
         int sign = Math.Sign(ticks);
-        probeOutstanding = false;
-        if (now-lastTurn >= 110) { seeded=false; reading=false; pending=0; streak=0; }
+        probeRead = 0;
+        if (now-lastTurn >= 110) { seeded=false; streak=0; }
+        if (seedRead != 0 && now-seedStarted >= 250) { seedRead=0; pending=0; }
         if (direction!=sign) streak=0;
         direction=sign; lastTurn=now;
         int delta=0;
@@ -98,7 +100,12 @@ internal sealed class Gain
         }
         if (seeded) { Write(delta,now); return; }
         pending = Math.Max(-1000,Math.Min(1000,pending+delta));
-        if (!reading) { reading=true; ReadGain(now); }
+        if (seedRead == 0)
+        {
+            seedStarted = now;
+            seedRead = ++nextRead;
+            ReadGain(now, seedRead);
+        }
     }
     // Returning true keeps replies to bridge requests off the editor port.
     public bool Observe(bool hardware,byte[] frame,long now)
@@ -111,16 +118,16 @@ internal sealed class Gain
         int checksum=0;
         for (int i=0;i<frame.Length-1;i++) checksum^=frame[i];
         if ((checksum & 127)!=0) return false;
-        bool localRead = false;
+        long readId = 0;
         if (action == 14)
         {
             ExpireReads(now);
             if (!hardware && size == 0)
             {
-                reads.Enqueue((false, now));
+                reads.Enqueue((0, now));
                 return false;
             }
-            if (hardware && size == 4 && reads.Count > 0) localRead = reads.Dequeue().local;
+            if (hardware && size == 4 && reads.Count > 0) readId = reads.Dequeue().id;
         }
         if (hardware && action==2 && size==40 && acks>0 && now<expires) { acks--; return true; }
         if (!hardware && action==2 && size==4)
@@ -129,19 +136,65 @@ internal sealed class Gain
             float f=BitConverter.ToSingle(BitConverter.GetBytes(Unpack(frame)),0);
             if (!(f>=0 && f<=1)) return false;
             value=(int)Math.Floor(f*1000+0.5);
+            seedRead=probeRead=0;
+            pending=0;
+            seeded=true;
+            Display();
+            return false;
         }
-        else if (hardware && ((action==13 && size==40) || (localRead && ((reading && now-lastTurn<110) || (probeOutstanding && now-lastProbe<1500)))))
+        if (hardware && action==13 && size==40)
+        {
             value=Math.Min(1000,(int)(((Unpack(frame)&65535)*1000+32767)/65534));
-        else return localRead;
-        int delta=(reading && now-lastTurn<110) ? pending : 0;
-        probeOutstanding=false;
-        seeded=true; reading=false; pending=0;
-        if (hardware && action==14 && delta!=0) Write(delta,now);
-        else Display();
-        return localRead;
+            // An Edit poll supplies feedback, but cannot complete a private dial read.
+            seeded=seedRead==0;
+            Display();
+            return false;
+        }
+        if (readId==0) return false;
+        if (readId==seedRead)
+        {
+            int delta=pending;
+            seedRead=0;
+            pending=0;
+            if (now-seedStarted>=250) return true;
+            value=Math.Min(1000,(int)(((Unpack(frame)&65535)*1000+32767)/65534));
+            seeded=true;
+            if (delta!=0) Write(delta,now);
+            else Display();
+        }
+        else if (readId==probeRead)
+        {
+            probeRead=0;
+            value=Math.Min(1000,(int)(((Unpack(frame)&65535)*1000+32767)/65534));
+            Display();
+        }
+        return true;
     }
     public static void Test()
     {
+        // AM4 Gain packets from the Dec 3 loopback capture, replayed in adversarial order.
+        var formatted=Convert.FromHexString("F000017415013A000B000D0000002800181A0D17350543501F0D0563015C000000000000000000000000000000000000000000000000000000000000000017F7");
+        var numeric=Convert.FromHexString("F000017415013A000B000E000000040020300000003AF7");
+        var wire=new List<byte[]>();
+        var overlap=new Gain(wire.Add,_=>{});
+        overlap.DeckInput(0,0); // background probe
+        overlap.DeckInput(1,10);
+        if (overlap.Observe(true,formatted,11) || !overlap.Observe(true,numeric,12) || wire.Count!=2)
+            throw new Exception("Only the private turn seed may trigger a write");
+        if (!overlap.Observe(true,numeric,130) || wire.Count!=3 || wire[2][10]!=2)
+            throw new Exception("Editor feedback or a prior probe swallowed the first dial tick");
+        int raw=(int)(Unpack(numeric)&65535);
+        float expected=((raw*1000+32767)/65534+1)/1000f;
+        if (BitConverter.Int32BitsToSingle((int)Unpack(wire[2]))!=expected)
+            throw new Exception("First detent did not use hardware value plus one step");
+        overlap.DeckInput(-1,400);
+        overlap.Observe(false,wire[2],410); // later editor change wins
+        overlap.Observe(true,numeric,420);
+        if(wire.Count!=4) throw new Exception("Cancelled turn replayed over an editor adjustment");
+        overlap.DeckInput(1,800);
+        overlap.Observe(true,numeric,1100);
+        if(wire.Count!=5) throw new Exception("Expired turn replayed after a stalled read");
+
         foreach (int ticks in new[]{1,-1,8,-13,127,-127}) {
             var batchOut=new List<byte[]>();
             var batch=new Gain(batchOut.Add,_=>{});
