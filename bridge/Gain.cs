@@ -16,6 +16,8 @@ internal sealed class Gain
     // Gain read responses carry no transaction ID. Track both request sources
     // in wire order under the route lock so Edit receives its own responses.
     readonly Queue<(long id, long time)> reads = new();
+    long writeRevision;
+    readonly Queue<(long revision, long time)> formattedReads = new();
     void ExpireReads(long now)
     {
         while (reads.Count > 0 && now - reads.Peek().time >= 1500) reads.Dequeue();
@@ -77,6 +79,7 @@ internal sealed class Gain
         if (now >= expires) acks = 0;
         acks++;
         expires = now+75;
+        writeRevision++;
         send(Frame(2,4,packed));
         Display();
     }
@@ -129,6 +132,16 @@ internal sealed class Gain
             }
             if (hardware && size == 4 && reads.Count > 0) readId = reads.Dequeue().id;
         }
+        if (action==13)
+        {
+            while (formattedReads.Count>0 && now-formattedReads.Peek().time>=1500)
+                formattedReads.Dequeue();
+            if (!hardware && size==0) formattedReads.Enqueue((writeRevision,now));
+            // Deliver Edit's own reply even if its request predates the latest write.
+            // Its old snapshot must not become the starting value for the next detent.
+            if (hardware && size==40 && formattedReads.Count>0 &&
+                formattedReads.Dequeue().revision!=writeRevision) return false;
+        }
         if (hardware && action==2 && size==40 && acks>0 && now<expires) { acks--; return true; }
         if (!hardware && action==2 && size==4)
         {
@@ -136,6 +149,7 @@ internal sealed class Gain
             float f=BitConverter.ToSingle(BitConverter.GetBytes(Unpack(frame)),0);
             if (!(f>=0 && f<=1)) return false;
             value=(int)Math.Floor(f*1000+0.5);
+            writeRevision++;
             seedRead=probeRead=0;
             pending=0;
             seeded=true;
@@ -195,6 +209,18 @@ internal sealed class Gain
         overlap.Observe(true,numeric,1100);
         if(wire.Count!=5) throw new Exception("Expired turn replayed after a stalled read");
 
+        var burstFrames=new List<byte[]>();
+        var burst=new Gain(burstFrames.Add,_=>{});
+        burst.DeckInput(1,0);
+        burst.Observe(true,numeric,1);
+        var poll=burst.Frame(13,0,Array.Empty<byte>());
+        burst.Observe(false,poll,2);
+        int? before=burst.DeckInput(1,3);
+        if (burst.Observe(true,formatted,4) || burst.DeckInput(1,5)!=before+2)
+            throw new Exception("A stale editor poll moved a clockwise burst backwards");
+        burst.Observe(false,poll,6);
+        burst.Observe(true,formatted,7);
+        if(burst.DeckInput(0,8)!=407) throw new Exception("Fresh hardware change was discarded");
         foreach (int ticks in new[]{1,-1,8,-13,127,-127}) {
             var batchOut=new List<byte[]>();
             var batch=new Gain(batchOut.Add,_=>{});
