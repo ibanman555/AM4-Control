@@ -4,11 +4,21 @@
 
 Control a Fractal Audio AM4 from one Stream Deck + key on Windows. Press **Open AM4 Control** to see the preset’s four blocks on the top row, in the same order as AM4-Edit.
 
-Select a block and turn its four encoders. The touchscreen shows each parameter’s name, current value and meter above its encoder. Swipe left for the next four parameters, swipe right to go back, or press **Back** to return to your usual profile. Controls follow the selected amp model or effect automatically. Direct control of NAM and Pitch parameters is still in development.
+Select a block and turn its four encoders. The touchscreen shows each parameter’s name, current value and meter above its encoder. Swipe left for the next four parameters, swipe right to go back, or press **Back** to return to your usual profile. Controls follow the selected amp model or effect automatically. Pitch (PIT) now has 38 addresses confirmed from actual editor writes, including voice controls, harmony, tempo, key, scale and tracking. NAM and some Pitch, Cab and other model-specific parameters remain unmapped or unverified.
 
-Tap the left or right half of the strip for the previous or next parameter section. Press dials 1 and 2 for the previous and next block channel, or dials 3 and 4 for the previous and next scene. These controls wrap at either end.
+Tap the left or right half of the strip for the previous or next parameter section. Press dials 1 and 2 for the previous and next block channel, or dials 3 and 4 for the previous and next scene. Parameter groups, sections, channels and scenes stop at their boundaries. Disabled parameters stay in their original encoder positions, are dimmed and ignore rotation. Hold a block key for one second to toggle bypass where supported.
 
-## Setup
+### Change block TYPE
+
+Hold encoder 1 for one second to enter full-screen TYPE selection. Release the encoder, then turn clockwise or counterclockwise to browse models. Press encoder 1 again to exit without changing the channel. The other three encoders are inactive while the TYPE display is active. Changing the type can reset parameters; save only intentional changes.
+
+## Current development build — 0.2.42
+
+The developer has confirmed the latched full-screen TYPE mode works on the physical Stream Deck +. This is still development software; the full parameter catalog has not been verified on hardware. The prepared package uses the archived SD+ Bridge 0.3.5 executable (`AM4-Bridge-SDPlus.exe`) and includes optional Windows sign-in startup scripts.
+
+**Release upload pending:** the 0.2.42 installer and Windows x64 bundle have been prepared but are not yet hosted on GitHub. See [0.2.42 release notes](docs/release-0.2.42.md) for changes, package contents and checksums. The setup links below are retained for the previously published builds; they are not 0.2.42 downloads. For the prepared 0.2.42 bundle, extract the entire ZIP and follow `Start-Here.txt`. Existing users with a working SD+ Bridge do not need to replace it.
+
+## Setup — previously published builds
 
 1. Install [AM4 Control 0.2.14](https://github.com/ibanman555/AM4-Control/raw/refs/heads/main/downloads/AM4-Control-0.2.14.streamDeckPlugin) in Stream Deck 7.1 or later.
 2. Connect the AM4 by USB. Create and activate a Windows MIDI Services configuration profile, then create a persistent bidirectional loopback pair named **AM4 Control** using the [saved MIDI loopback setup](#save-the-midi-loopback-across-reboots) below. Use **AM4 Control (A)** for both MIDI ports in AM4-Edit. In the bridge, select the physical AM4 for the hardware ports and **AM4 Control (B)** for the editor ports. [First-time MIDI setup](bridge/TESTING.md#connect-once)
@@ -17,7 +27,7 @@ Tap the left or right half of the strip for the previous or next parameter secti
 
 **Preset Up** and **Preset Down** step from the preset shown in AM4-Edit, stopping at A1 and Z4. Enable **Receive MIDI PC** on the AM4. The bridge sends on channel 1 by default. For another receive channel, add e.g. `--midi-channel 3` to the bridge command.
 
-Press **Tuner** on the bottom-right key to open the tuner in AM4-Edit. Press it again to close it.
+Press **Tuner** on the bottom-right key to open the tuner in AM4-Edit. Press it again to close it. In 0.2.42, hold Tuner for one second to invoke SAVE in AM4-Edit.
 
 ## Save the MIDI loopback across reboots
 
