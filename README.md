@@ -12,22 +12,29 @@ Tap the left or right half of the strip for the previous or next parameter secti
 
 Hold encoder 1 for one second to enter full-screen TYPE selection. Release the encoder, then turn clockwise or counterclockwise to browse models. Press encoder 1 again to exit without changing the channel. The other three encoders are inactive while the TYPE display is active. Changing the type can reset parameters; save only intentional changes.
 
-## Current development build — 0.2.42
+## Current Windows development baseline — 0.2.53
 
-The developer has confirmed the latched full-screen TYPE mode works on the physical Stream Deck +. This is still development software; the full parameter catalog has not been verified on hardware. The prepared package uses the archived SD+ Bridge 0.3.5 executable (`AM4-Bridge-SDPlus.exe`) and includes optional Windows sign-in startup scripts.
+The developer confirmed immediate hardware response with the 0.2.53 encoder-priority build. The persistent router and mappings are unchanged from 0.2.51. This is development/prerelease software, not certification of every parameter. macOS development is separate and untested.
 
-**Release upload pending:** the 0.2.42 installer and Windows x64 bundle have been prepared but are not yet hosted on GitHub. See [0.2.42 release notes](docs/release-0.2.42.md) for changes, package contents and checksums. The setup links below are retained for the previously published builds; they are not 0.2.42 downloads. For the prepared 0.2.42 bundle, extract the entire ZIP and follow `Start-Here.txt`. Existing users with a working SD+ Bridge do not need to replace it.
+**Publication in progress:** the exact 0.2.53 installer and 0.2.51 bootstrap assets have been verified locally, but are not yet hosted in a GitHub release. The repository's older plugin/Bridge source and downloads are historical until the exact source import and release upload are completed. Do not use a separately built Bridge as a replacement for the embedded SD+ executable.
 
-## Setup — previously published builds
+[0.2.53 release and installation notes](docs/release-0.2.53.md) · [Mapping provenance](docs/mappings/windows-0.2.53.md) · [Existing releases (historical)](https://github.com/ibanman555/AM4-Control/releases)
 
-1. Install [AM4 Control 0.2.14](https://github.com/ibanman555/AM4-Control/raw/refs/heads/main/downloads/AM4-Control-0.2.14.streamDeckPlugin) in Stream Deck 7.1 or later.
-2. Connect the AM4 by USB. Create and activate a Windows MIDI Services configuration profile, then create a persistent bidirectional loopback pair named **AM4 Control** using the [saved MIDI loopback setup](#save-the-midi-loopback-across-reboots) below. Use **AM4 Control (A)** for both MIDI ports in AM4-Edit. In the bridge, select the physical AM4 for the hardware ports and **AM4 Control (B)** for the editor ports. [First-time MIDI setup](bridge/TESTING.md#connect-once)
-3. Download the [AM4 Bridge ZIP](https://github.com/ibanman555/AM4-Control/releases/tag/bridge-v0.3.7). In File Explorer, right-click the ZIP and choose **Extract All…**, then **Extract**. Open the extracted folder containing `AM4-Bridge.exe`. Click the File Explorer **address bar**, type `powershell`, and press **Enter**. In the PowerShell window that opens, type `.\AM4-Bridge.exe --streamdeck` and press **Enter**. Leave PowerShell running. Open **FX Edit** in AM4-Edit and keep its window restored.
-4. Drag **Open AM4 Control** onto a key in your Stream Deck + profile. The plugin installs its block profile automatically. Press the key to reopen it from your usual profile.
+### Existing 0.2.51 persistent-router users
 
-**Preset Up** and **Preset Down** step from the preset shown in AM4-Edit, stopping at A1 and Z4. Enable **Receive MIDI PC** on the AM4. The bridge sends on channel 1 by default. For another receive channel, add e.g. `--midi-channel 3` to the bridge command.
+Install the exact 0.2.53 plugin over 0.2.51 when available. Do not rerun setup, recreate the MIDI loopback, delete the task, replace the Bridge or change Edit ports. The router stays running independently of Stream Deck.
 
-Press **Tuner** on the bottom-right key to open the tuner in AM4-Edit. Press it again to close it. In 0.2.42, hold Tuner for one second to invoke SAVE in AM4-Edit.
+### First-time installation (0.2.51 bootstrap required)
+
+1. Use Windows 11, Stream Deck 7.1 or later and a USB-connected AM4. Create the persistent Windows MIDI Services A/B loopback as described below.
+2. Install the exact 0.2.51 plugin first. Set both AM4-Edit MIDI ports to **AM4 Control (A)**.
+3. Close any standalone Bridge, remove only its obsolete startup shortcut if present, then run the original 0.2.51 `AM4-Control-Router-Setup.ps1` in PowerShell. The script checks the installed manifest and embedded executable hash before installing the per-user `AM4 Control Router` logon task.
+4. Confirm the task is running (`.\AM4-Control-Router-Setup.ps1 -Mode Status`) and that Edit and hardware communicate. The router's editor ports use B and its hardware ports use the physical AM4.
+5. Install the exact 0.2.53 plugin over 0.2.51. Add **Open AM4 Control** to a Stream Deck + key. Back, profile switching and Stream Deck exit do not stop the router.
+
+**Important:** the original setup script refuses an installed version other than 0.2.51.0. The bootstrap follows the confirmed 0.2.51 setup and 0.2.53 upgrade; a new clean-machine end-to-end test remains pending. Do not bypass the version check.
+
+Enable Receive MIDI PC on the AM4 for preset stepping. Hold Tuner to invoke SAVE; press to toggle the tuner. Accessibility-dependent discovery/navigation may require a restored AM4-Edit window.
 
 ## Save the MIDI loopback across reboots
 
@@ -45,6 +52,6 @@ Windows MIDI Services must have an active configuration file (profile) to retain
 | AM4 Bridge — editor ports | AM4 Control (B) | AM4 Control (B) |
 | AM4 Bridge — hardware ports | Physical AM4 MIDI input | Physical AM4 MIDI output |
 
-Keep the same saved loopback pair and active profile. Recreating the pair can change its Windows device IDs even when its name stays the same. If you previously used temporary endpoints and the bridge waits for saved ports, reconfigure the bridge once using `.\AM4-Bridge.exe --setup --streamdeck` from the extracted bridge folder, then select the ports above. After future reboots, power on the AM4, start the bridge with `.\AM4-Bridge.exe --streamdeck`, and open AM4-Edit and Stream Deck. The loopback ports should already be available; saving them does not automatically launch these applications.
+Keep the same saved loopback pair and active profile. Recreating the pair can change its Windows device IDs even when its name stays the same. For 0.2.53, use the persistent router setup above. Do not recreate a working pair or start a second Bridge. Historical standalone Bridge builds use a different installation path.
 
 Microsoft references: [MIDI Settings configurations](https://microsoft.github.io/MIDI/tools/settings/#configurations) and [MIDI loopback setup](https://microsoft.github.io/MIDI/tools/midiloopbacksetup/).
