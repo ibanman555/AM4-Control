@@ -1,0 +1,170 @@
+{
+  "UUID": "com.ibanman555.am4-control-response-test",
+  "Name": "AM4 Control",
+  "Description": "Encoder priority latency test based on 0.2.51; requires existing persistent router setup.",
+  "Author": "AM4 Control",
+  "Version": "0.2.53.0",
+  "Category": "AM4 Control",
+  "CategoryIcon": "gain",
+  "Icon": "gain",
+  "CodePath": "plugin.js",
+  "SDKVersion": 2,
+  "Nodejs": {
+    "Version": "24"
+  },
+  "Software": {
+    "MinimumVersion": "7.1"
+  },
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Actions": [
+    {
+      "UUID": "com.ibanman555.am4-control-response-test.gain",
+      "Name": "AMP Gain",
+      "Icon": "gain",
+      "Tooltip": "Turn to adjust the AM4 amplifier gain.",
+      "Controllers": [
+        "Encoder"
+      ],
+      "Encoder": {
+        "layout": "dial-layout.json",
+        "TriggerDescription": {
+          "Rotate": "Adjust AMP Gain"
+        }
+      },
+      "States": [
+        {
+          "Image": "gain"
+        }
+      ]
+    },
+    {
+      "UUID": "com.ibanman555.am4-control-response-test.open",
+      "Name": "Open AM4 Control",
+      "Icon": "blocks",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "am4-launcher",
+          "Title": ""
+        }
+      ],
+      "Tooltip": "Open AM4 Control. The persistent router remains running when you leave the profile."
+    },
+    {
+      "UUID": "com.ibanman555.am4-control-response-test.slot",
+      "Name": "AM4 Block",
+      "Tooltip": "Press to select the block. Hold for one second to toggle bypass.",
+      "Icon": "blocks",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "black",
+          "Title": ""
+        }
+      ],
+      "VisibleInActionsList": false
+    },
+    {
+      "UUID": "com.ibanman555.am4-control-response-test.param",
+      "Name": "Block Parameter",
+      "Icon": "blocks",
+      "Controllers": [
+        "Encoder"
+      ],
+      "States": [
+        {
+          "Image": "black",
+          "Title": ""
+        }
+      ],
+      "VisibleInActionsList": false,
+      "Encoder": {
+        "layout": "dial-layout.json",
+        "TriggerDescription": {
+          "Rotate": "Adjust parameter",
+          "Touch": "Previous / next parameter section",
+          "Push": "Previous / next channel or scene; hold encoder 1 for 1 second to enter TYPE mode, press again to exit"
+        }
+      }
+    },
+    {
+      "UUID": "com.ibanman555.am4-control-response-test.back",
+      "Name": "Back",
+      "Icon": "blocks",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "black",
+          "Title": "Back"
+        }
+      ],
+      "VisibleInActionsList": false
+    },
+    {
+      "UUID": "com.ibanman555.am4-control-response-test.preset-up",
+      "Name": "Preset Up",
+      "Icon": "blocks",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "black",
+          "Title": "Preset\nUp"
+        }
+      ],
+      "VisibleInActionsList": false
+    },
+    {
+      "UUID": "com.ibanman555.am4-control-response-test.preset-down",
+      "Name": "Preset Down",
+      "Icon": "blocks",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "black",
+          "Title": "Preset\nDown"
+        }
+      ],
+      "VisibleInActionsList": false
+    },
+    {
+      "UUID": "com.ibanman555.am4-control-response-test.tuner",
+      "Name": "Tuner",
+      "Icon": "blocks",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "tuner-save",
+          "Title": ""
+        }
+      ],
+      "VisibleInActionsList": false,
+      "Tooltip": "Press to toggle the tuner. Hold for one second to press SAVE in AM4-Edit."
+    }
+  ],
+  "Profiles": [
+    {
+      "Name": "am4-control-layout-3",
+      "DeviceType": 7,
+      "Readonly": true,
+      "DontAutoSwitchWhenInstalled": true,
+      "AutoInstall": true
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # Windows 0.2.53 — confirmed development baseline
 
-Publication in progress: verified artifacts are staged locally; GitHub asset upload and exact source import remain pending. No release download URL is asserted until verified.
+Publication in progress: verified artifacts are staged locally; all 33 non-EXE source entries are now imported byte-for-byte; GitHub release asset upload remains pending. No release download URL is asserted until verified.
 
 ## Exact artifacts (SHA-256)
 
@@ -33,6 +33,6 @@ Queue turns before routine discovery, defer full layout scan until 400 ms motion
 
 ## Validation
 
-Archive hashes, installer extraction and source byte parity, seven JavaScript syntax checks and seven isolated idle-policy tests passed locally. Seven lifecycle cases passed on 0.2.51; 0.2.53 confirmed responsive on the developer's rig, but no separate complete lifecycle rerun recorded. Fresh Windows installation, USB reconnection and reboot regression remain pending. macOS compatibility is not claimed.
+Archive hashes, installer extraction and source byte parity (all 33 Git blob IDs verified), seven JavaScript syntax checks and seven isolated idle-policy tests passed locally. Seven lifecycle cases passed on 0.2.51; 0.2.53 confirmed responsive on the developer's rig, but no separate complete lifecycle rerun recorded. Fresh Windows installation, USB reconnection and reboot regression remain pending. macOS compatibility is not claimed.
 
 Logs: `%LOCALAPPDATA%\AM4-Control\PersistentRouter\Router.log`, `Persistent-Plugin.log`, Bridge logs and `%TEMP%\AM4-Latency-<PID>.jsonl`. Trace buffering is bounded and may drop records; review captures for private data before sharing.

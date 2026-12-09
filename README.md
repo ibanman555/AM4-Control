@@ -16,7 +16,7 @@ Hold encoder 1 for one second to enter full-screen TYPE selection. Release the e
 
 The developer confirmed immediate hardware response with the 0.2.53 encoder-priority build. The persistent router and mappings are unchanged from 0.2.51. This is development/prerelease software, not certification of every parameter. macOS development is separate and untested.
 
-**Publication in progress:** the exact 0.2.53 installer and 0.2.51 bootstrap assets have been verified locally, but are not yet hosted in a GitHub release. The repository's older plugin/Bridge source and downloads are historical until the exact source import and release upload are completed. Do not use a separately built Bridge as a replacement for the embedded SD+ executable.
+**Publication in progress:** the exact 0.2.53 installer and 0.2.51 bootstrap assets have been verified locally, but are not yet hosted in a GitHub release. The [exact 0.2.53 plugin source snapshot](streamdeck/com.ibanman555.am4-control-response-test.sdPlugin) is now committed, excluding the embedded executable. The older plugin directory, Bridge source and downloads are historical; the exact installer is still pending upload. Do not use a separately built Bridge as a replacement for the embedded SD+ executable.
 
 [0.2.53 release and installation notes](docs/release-0.2.53.md) · [Mapping provenance](docs/mappings/windows-0.2.53.md) · [Existing releases (historical)](https://github.com/ibanman555/AM4-Control/releases)
 
