@@ -1,6 +1,32 @@
-# AM4 Bridge 0.2.0 • Windows x64 transport test
+# AM4 Bridge — Windows 0.2.53 baseline verification
+
+The confirmed 0.2.53 plugin contains the archived SD+ Bridge 0.3.5 candidate 1. Its exact executable is verified by SHA-256 `b2012bf7530d3110d6216bc201e738be47999aae4513fb559ed5407b9ae1fb86`. The C# source revision corresponding to this binary has not been established. The historical standalone Bridge source and CI build below do **not** reproduce the confirmed SD+ executable and must not substitute for it.
 
 ## Connect once
+
+Follow the [current setup guide](../README.md#current-windows-development-baseline--0253). Existing 0.2.51 users upgrade without changing the persistent router. For a fresh installation, bootstrap with the exact 0.2.51 plugin and original setup script; the script rejects a fresh 0.2.53 install. Use both AM4-Edit ports A, Bridge editor ports B, and physical AM4 hardware ports. The per-user logon task runs one hidden router independently of Stream Deck.
+
+## Acceptance and regression tests
+
+| Case | Evidence |
+|---|---|
+| Profile loads parameters | Passed on 0.2.51; full rerun pending |
+| Gain three-way sync | Passed on 0.2.51; 0.2.53 immediate hardware response confirmed |
+| Gain with Edit minimized | Passed on 0.2.51; full rerun pending |
+| Back retains Edit connection | Passed on 0.2.51; full rerun pending |
+| Reentry without Preferences | Passed on 0.2.51; full rerun pending |
+| Stream Deck quit retains router | Passed on 0.2.51; full rerun pending |
+| Login/reboot automatic connection | Passed on 0.2.51; full rerun pending |
+| Clean Windows install, duplicate prevention, USB reconnect, Edit restart | New regression run pending |
+
+Verify the exact installer, Bridge hash, profile and five catalogs before testing. Run `node --test test/windows-0.2.53-idle-policy.test.cjs`; seven isolated policy cases exercise the actual committed scheduler. Measure encoder event-to-dispatch, queue delay, reply timing and signed tick preservation separately from hardware response. See [release notes](../docs/release-0.2.53.md) for benchmarks and scope. A fresh pipe reply is not confirmation of a hardware value.
+
+## Historical standalone Bridge test procedures
+
+The following instructions describe older experimental standalone builds only. Do not follow them to install 0.2.53.
+
+
+### Historical connection setup
 
 1. Close AM4-Edit before you configure the bridge. Leave the AM4 USB cable connected. Stream Deck is unnecessary for this test.
 2. Follow the [saved MIDI loopback setup in the main README](../README.md#save-the-midi-loopback-across-reboots). Activate a Windows MIDI Services configuration profile and save the bidirectional **AM4 Control** pair for automatic restoration after reboot. Verify that both sides A and B are visible to MIDI 1.0 applications. Do not use a single basic loopback.

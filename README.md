@@ -18,7 +18,7 @@ The developer confirmed immediate hardware response with the 0.2.53 encoder-prio
 
 **Publication in progress:** the exact 0.2.53 installer and 0.2.51 bootstrap assets have been verified locally, but are not yet hosted in a GitHub release. The [exact 0.2.53 plugin source snapshot](streamdeck/com.ibanman555.am4-control-response-test.sdPlugin) is now committed, excluding the embedded executable. The older plugin directory, Bridge source and downloads are historical; the exact installer is still pending upload. Do not use a separately built Bridge as a replacement for the embedded SD+ executable.
 
-[0.2.53 release and installation notes](docs/release-0.2.53.md) · [Mapping provenance](docs/mappings/windows-0.2.53.md) · [Existing releases (historical)](https://github.com/ibanman555/AM4-Control/releases)
+[0.2.53 release and installation notes](docs/release-0.2.53.md) · [Mapping provenance and current audit workbook](docs/mappings/windows-0.2.53.md) · [Existing releases (historical)](https://github.com/ibanman555/AM4-Control/releases)
 
 ### Existing 0.2.51 persistent-router users
 
