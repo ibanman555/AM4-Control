@@ -1,0 +1,71 @@
+AM4 CONTROL 0.2.53 WINDOWS BETA (.53.1 no-file-log build)
+Return this checklist to the developer. Do not attach MIDI or latency logs.
+
+Tester:
+Windows edition/version/build:
+CPU architecture (Intel/AMD x64):
+Stream Deck software version:
+Stream Deck + firmware:
+AM4 firmware:
+AM4-Edit version:
+Windows MIDI Services tools version (if known):
+
+Mark PASS, FAIL or NOT TESTED for each item. Include short observations.
+[ ] Fresh installation, persistent A/B loopback created successfully
+[ ] Router installer SHA-256 and built-in self-test passed
+[ ] All four ports selected correctly; task and single process running
+[ ] AM4-Edit on side A and hardware synchronize before plugin installation
+[ ] Plugin installed and Open AM4 Control launches correct profile
+[ ] AMP Gain adjusts instantly on hardware in both directions
+[ ] Slow/fast encoder turns, direction reversal and abrupt stop work correctly
+[ ] Bass and an effect parameter adjust correctly
+[ ] Edit/hardware changes update Stream Deck values (note perceived delay)
+[ ] Gain adjustments work with Edit minimized; restore to verify value
+6. USING THE CONTROLS (test each function on a backed-up test preset)
+-------------------------------------------------------------------
+[ ] Top four keys show the preset blocks in Edit order and select the correct block
+[ ] Hold a block key for one second to toggle bypass where supported
+[ ] Turn encoders 1-4: each adjusts its displayed parameter; name, value and meter follow
+[ ] Swipe left: next group of four parameters
+[ ] Swipe right: previous group of four parameters
+[ ] Tap left side of touchscreen: previous parameter section
+[ ] Tap right side of touchscreen: next parameter section
+[ ] Press encoder 1: previous block channel
+[ ] Press encoder 2: next block channel
+[ ] Press encoder 3: previous scene
+[ ] Press encoder 4: next scene
+[ ] Hold encoder 1 for one second: TYPE screen opens and stays open after release
+[ ] Turn encoder 1 in TYPE mode: browse models in both directions
+[ ] Press encoder 1 again: exit TYPE mode without changing block channel
+[ ] Preset Down and Preset Up: step correctly, within A1-Z4
+[ ] Press Tuner: opens Edit's tuner; press again: closes it
+[ ] Hold Tuner for one second: invokes SAVE (intentional changes only)
+[ ] Disabled parameters remain in their slots, dimmed, and ignore rotation
+[ ] Unmapped parameters are identified and do not make unintended changes
+[ ] Group, section, channel and scene navigation stops at its boundaries
+
+Use a restored, accessible Edit window for UI-dependent functions. Model
+changes can reset parameters. Enable Receive MIDI PC for preset stepping
+(default Bridge channel 1). Report unmapped controls rather than treating
+all NAM or model-specific parameters as supported. Note any feedback delay
+relative to the physical AM4 knob.
+
+LIFECYCLE AND REMOVAL
+---------------------
+[ ] Back returns to normal profile without interrupting Edit and hardware
+[ ] Reopen AM4 Control with no Preferences popup
+[ ] Quit Stream Deck completely; Edit still controls hardware
+[ ] Reopen Edit; hardware and plugin synchronize
+[ ] Reconnect AM4 USB; router recovers without manual start
+[ ] Restart PC/sign in; router starts automatically and A/B remain available
+[ ] After 10-15 minutes, Router-Status.cmd shows no new/growing AM4 logs
+[ ] (End of testing only) Uninstall plugin, restore Edit physical ports,
+    remove router; task/exe/settings absent; direct Edit works again
+
+Any mapping issues (block, model, section, parameter name):
+
+Any setup/operation error (exact on-screen message):
+
+Responsiveness vs AM4 physical knob:
+
+Other notes:

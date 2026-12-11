@@ -2,6 +2,8 @@
 
 [Download the Windows 0.2.53 beta kit](https://github.com/ibanman555/AM4-Control/releases/download/v0.2.53-beta.1/AM4-Control-0.2.53-Windows-Beta-Quick-Start.zip). Extract the entire ZIP and follow **START-HERE.txt**. The kit includes the Stream Deck plugin, AM4-Bridge-SDPlus.exe and Windows router setup. For an existing router installation, follow the upgrade instructions in **DETAILED-INSTRUCTIONS.txt**.
 
+[Download the expanded Windows beta test checklist](AM4-Control-0.2.53-BETA-TEST-CHECKLIST.txt). It adds 20 control checks for the published no-file-log beta, including encoder pushes, TYPE selection, bypass, preset stepping and tuner/save. The timings and diagnostic log paths below apply to the original instrumented development build.
+
 The hashes and bootstrap procedure below document the earlier development package. The published beta kit has its own SHA256SUMS.txt and installation procedure.
 
 ## Exact artifacts (SHA-256)
@@ -15,7 +17,7 @@ The hashes and bootstrap procedure below document the earlier development packag
 
 Manifest 0.2.53.0; UUID `com.ibanman555.am4-control-response-test`; profile `am4-control-layout-3`. Original diagnostic filename and inherited text retained deliberately. The embedded executable is the archived 0.3.5 SD+ candidate 1; matching C# revision is unresolved. Do not rebuild or substitute it from the historical Bridge workflow.
 
-## Installation
+## Historical development installer
 
 See [README](../README.md#current-windows-development-baseline--0253). The original script is locked to manifest 0.2.51.0. Existing configured 0.2.51 users upgrade in place without setup. New users install 0.2.51, create the persistent A/B pair, configure both Edit ports A, install and verify the original router task, then upgrade to 0.2.53. No one-step fresh 0.2.53 setup is claimed. Roll back to 0.2.51 using the same UUID without removing the router. Earlier standalone builds require removal of the persistent task and restoration of physical ports; do not mix architectures.
 

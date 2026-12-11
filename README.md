@@ -18,6 +18,8 @@ The developer confirmed immediate hardware response with the 0.2.53 encoder-prio
 
 [Download the Windows 0.2.53 beta kit](https://github.com/ibanman555/AM4-Control/releases/download/v0.2.53-beta.1/AM4-Control-0.2.53-Windows-Beta-Quick-Start.zip). Extract the entire ZIP and follow **START-HERE.txt**. The kit includes the Stream Deck plugin, AM4-Bridge-SDPlus.exe and Windows router setup. For an existing router installation, follow the upgrade instructions in **DETAILED-INSTRUCTIONS.txt**.
 
+[Windows beta controls and lifecycle checklist](docs/AM4-Control-0.2.53-BETA-TEST-CHECKLIST.txt)
+
 Enable Receive MIDI PC on the AM4 for preset stepping. Hold Tuner to invoke SAVE; press to toggle the tuner. Accessibility-dependent discovery/navigation may require a restored AM4-Edit window.
 
 ## Save the MIDI loopback across reboots
