@@ -12,8 +12,9 @@ internal static partial class Program
             File.WriteAllText(path, "contents of previous session");
             using (var file = new SessionFile(path, 7))
             {
-                if (new FileInfo(path).Length != 0 || !file.Write("é", new byte[]{255}) ||
-                    file.Write("x") || File.ReadAllBytes(path).Length != 7)
+                using var liveReader = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                if (liveReader.Length != 0 || !file.Write("é", new byte[]{255}) ||
+                    file.Write("x") || liveReader.Length != 7)
                     throw new Exception("Session truncation or UTF-8 record boundary failed");
             }
             using (var file = new SessionFile(path, 5))
@@ -39,7 +40,8 @@ internal static partial class Program
                 capture.Packet(false, new byte[]{0xf0,0xf7});
                 if (!capture.Summary().StartsWith("EDIT>HW 1 ")) throw new Exception("Capture cap interrupted counters");
             }
-            if (new FileInfo(path).Length != 0) throw new Exception("Capture cap failed");
+            using var liveReader = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                if (liveReader.Length != 0) throw new Exception("Capture cap failed");
             using (File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
             using (var capture = new Capture(path))
                 capture.Packet(true, new byte[]{0xf0,0xf7});
