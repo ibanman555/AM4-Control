@@ -1,0 +1,79 @@
+name: Windows SD+ session log package
+on:
+  push:
+    branches: [main]
+    paths: ['windows/bridge-log/**', '.github/workflows/windows-bridge-log.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 187c26ed13329935ccb1476239ab0dde4a299652
+          path: baseline
+          sparse-checkout: bridge
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build the SD+ Bridge from its recorded source revision
+        shell: pwsh
+        run: |
+          git -C baseline apply ../windows/bridge-log/session.patch
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item windows/bridge-log/*.cs baseline/bridge/
+          dotnet publish baseline/bridge/AM4Bridge.csproj -c Release -p:Version=0.3.5.2 -o out
+      - name: Check MIDI logic, log restart, write failure and actual 500 MB limit
+        run: ./out/AM4-Bridge-SDPlus.exe --self-test --test-log-limit
+      - name: Package and check the extracted Windows download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          gh release download v0.2.53-beta.1 --pattern '*Quick-Start.zip' --dir previous
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $previous = (Get-ChildItem previous/*.zip).FullName
+          $zip = 'AM4-Control-0.2.53-Windows-Beta-2.zip'
+          python windows/bridge-log/package.py $previous out/AM4-Bridge-SDPlus.exe $zip
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Expand-Archive $zip extracted
+          $errors = $null
+          [void][Management.Automation.Language.Parser]::ParseFile((Resolve-Path extracted/Router-Setup.ps1),[ref]$null,[ref]$errors)
+          if ($errors) { throw ($errors | Out-String) }
+          Push-Location extracted
+          try {
+            foreach($line in (Get-Content SHA256SUMS.txt)) {
+              $hash,$file = $line -split '  ',2
+              if ((Get-FileHash -LiteralPath $file).Hash -ne $hash) { throw "Checksum mismatch for $file" }
+            }
+            $cmdOutput = cmd.exe /c 'Router-Status.cmd < NUL' 2>&1 | Out-String
+            if ($LASTEXITCODE -ne 0 -or $cmdOutput -notmatch 'Current session log:') { throw $cmdOutput }
+          } finally { Pop-Location }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-sdplus-session-log
+          path: AM4-Control-0.2.53-Windows-Beta-2.zip
+  publish:
+    needs: package
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-sdplus-session-log
+      - name: Publish a separate prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          if gh release view v0.2.53-beta.2 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'The prerelease already exists. Existing assets retained.'
+            exit 0
+          fi
+          gh release create v0.2.53-beta.2 AM4-Control-0.2.53-Windows-Beta-2.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'AM4 Control Windows beta 2 — capped Bridge log' --notes 'Includes the existing Stream Deck plugin 0.2.53.1 and the updated Windows SD+ Bridge. Each Bridge session replaces Bridge.log and records up to 500,000,000 bytes. At the limit, MIDI routing continues. Extract the ZIP and open START-HERE.txt. Previous public beta installations can use Update-Router.cmd.'

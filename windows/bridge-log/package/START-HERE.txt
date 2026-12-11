@@ -1,0 +1,76 @@
+AM4 CONTROL | STREAM DECK +
+Windows Beta 0.2.53 | Package 2 - Quick Start
+=================================
+
+One-time setup. After installation, just open AM4 Control on Stream Deck +.
+The Bridge starts automatically when you sign into Windows.
+
+If you installed the previous public Windows beta (v0.2.53-beta.1), quit
+AM4-Edit and quit Stream Deck from the system tray. Extract this new ZIP,
+run Update-Router.cmd, and type UPDATE. It keeps your saved ports, startup
+task and installed plugin. Reopen Edit and Stream Deck when it finishes.
+Use Install-Router.cmd for a fresh setup.
+
+1. GET READY
+   Extract the entire ZIP. Connect and power on your AM4 and Stream Deck +.
+   You need Windows 11 x64, Stream Deck 7.1 or newer, the AM4 USB driver,
+   AM4-Edit and Windows MIDI Services tools. Skip anything already installed.
+
+   Stream Deck: https://www.elgato.com/downloads
+   AM4 driver:  https://www.fractalaudio.com/am4-downloads/
+   AM4-Edit:    https://www.fractalaudio.com/am4-edit/
+   MIDI tools:  https://aka.ms/midireleases
+
+   Confirm Edit connects directly to the AM4, then close Edit.
+   If upgrading an existing AM4 Control router, see DETAILED-INSTRUCTIONS.txt.
+
+2. CREATE THE MIDI LOOPBACK (ONCE)
+   Open Windows MIDI Settings. Use your existing active configuration,
+   or create and activate one if needed. Restart the MIDI service if prompted.
+   In Windows MIDI Loopback Setup, create a bidirectional MIDI 2.0 pair named
+   AM4 Control. Check "Keep this loopback after a restart" before creating it.
+   You should have AM4 Control (A) and AM4 Control (B). Reuse an existing
+   persistent pair if present.
+
+3. INSTALL THE BRIDGE (ONCE)
+   Double-click Install-Router.cmd and type INSTALL when prompted.
+   Select these four ports in order (press Enter for the correct default):
+
+   Hardware input  : AM4 MIDI In
+   Hardware output : AM4 MIDI Out
+   Editor input    : AM4 Control (B)
+   Editor output   : AM4 Control (B)
+
+   When Connected appears, press Ctrl+C in the Bridge window only.
+   The setup finishes and starts the Bridge automatically.
+
+4. CONNECT AM4-EDIT (ONCE)
+   Open AM4-Edit > Settings > Preferences > General.
+   Set BOTH MIDI input and output to AM4 Control (A).
+   Close Preferences and check that Edit controls the hardware.
+   Leave these ports selected.
+
+5. INSTALL AND PLAY
+   Double-click AM4-Control-0.2.53-Windows-Beta.streamDeckPlugin.
+   In Stream Deck, drag Open AM4 Control onto a free key on your Stream Deck +.
+   Open FX Edit in AM4-Edit, then press the new Stream Deck key.
+   Select a block and turn the encoders. Swipe to see more parameters.
+   Back returns to your normal profile; the Bridge keeps running.
+
+THAT'S IT!
+No need to launch the Bridge or change MIDI ports each time.
+The Bridge truncates %LOCALAPPDATA%\AM4-Control\Bridge-SDPlus\Bridge.log
+at the start of each routing session. It records timestamped traffic and
+connection events. It stops writing before a complete row would exceed
+500,000,000 bytes. Routing continues. USB reconnects within the same Bridge
+process keep the same log. Copy the log before restarting if you need that
+session. Old timestamped files from historical builds are left alone.
+
+NEED HELP OR WANT TO UNINSTALL?
+Run Router-Status.cmd to check the connection.
+See DETAILED-INSTRUCTIONS.txt for troubleshooting, controls and full removal.
+Before uninstalling the router, restore Edit's physical MIDI ports and close Edit.
+Use BETA-TEST-CHECKLIST.txt to report your results.
+
+Beta: back up your presets and test at low volume before live use.
+Installed plugin version: 0.2.53.1 (plugin file logging disabled).
