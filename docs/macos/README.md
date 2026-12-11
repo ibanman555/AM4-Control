@@ -1,6 +1,6 @@
 # AM4 Control for macOS — development only
 
-Windows 0.2.53 is the user-confirmed baseline. No Mac native compile, actual USB, AX, Stream Deck or hardware latency validation has occurred. This is not a full controller or a compatibility announcement.
+Windows 0.2.53 is the user-confirmed baseline. GitHub Actions compiled the 0.1.1 diagnostic router and AX probe with the Apple SDK. Physical USB routing, AX discovery in AM4-Edit, Stream Deck input and hardware latency await volunteer testing. This is not a full controller or a compatibility announcement.
 
 ## Layout
 
@@ -52,3 +52,5 @@ The original release files are preserved in the developer's integration ZIP, not
 ## Diagnostic volunteer kit 0.1.1
 
 The [0.1.1 volunteer instructions](../../macos/diagnostic-0.1.1/Volunteer-Instructions.txt) cover the newer diagnostic router and encoder monitor. The diagnostic counts dial turns locally and forwards existing editor and hardware traffic. It does not generate AM4 parameter writes. Use one router at a time. The [local build script](../../macos/diagnostic-0.1.1/Build.sh) requires the Apple Command Line Tools. Native compilation, bidirectional hardware routing, login recovery and encoder feedback still need independent Mac validation.
+
+[Download the complete 0.1.1 diagnostic volunteer kit](../../macos/kits/AM4-Control-Mac-Beta-0.1.1-Volunteer-Kit.zip?raw=1). Extract the ZIP and open START-HERE.txt. The kit includes the packaged diagnostic Stream Deck plugin. SHA-256 `d63abd590e08ddb242242c686f9733ee85eb822f4e05477f49451dc5904d4b35`. [Native build and test results](https://github.com/ibanman555/AM4-Control/actions/runs/48711589267).
