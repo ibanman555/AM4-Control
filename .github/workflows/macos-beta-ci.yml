@@ -1,0 +1,30 @@
+name: macOS beta compile and pure tests
+on:
+  push:
+    branches: [development/macos-sdplus]
+    paths: ['macos/diagnostic-0.1.1/**', '.github/workflows/macos-beta-ci.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile-and-test:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: macos/diagnostic-0.1.1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Pure JavaScript tests
+        run: node --test tests/*.test.js
+      - name: Native SDK compile only (no AM4 or Stream Deck attached)
+        run: bash Build.sh
+      - name: Upload compilation log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-beta-build-log
+          path: macos/diagnostic-0.1.1/Results/build.log
+          if-no-files-found: warn

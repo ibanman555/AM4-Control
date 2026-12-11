@@ -1,0 +1,13 @@
+{
+  "windowsBaseline": "0.2.53.0",
+  "windowsInstallerSHA256": "e1aa03752ae730dd23afc6b632fae77dddbadb93dfff478bb97cca8e8f7a253e",
+  "catalogSHA256": {
+    "amp-choices.json": "ef52955d377009873fdd3081ea54df26c3f16f577fd9e3fadbfea79bb8f25853",
+    "display-catalog.json": "33f03c502feb98290fa162fb703a659dce47a6928dee445e0ff35a2d14e949b4",
+    "discovery-mappings.json": "41317fd0c5c9da0d5ff3fed702f55c94cd90d738545f2515edd44bbe7cb60765",
+    "amp-controls.json": "11547e80301c1601a0a61a6e74e3df211275d2c5107695bbdb910f62aa747e5e",
+    "effect-controls.json": "ffcfffab92840058299428183953440c48b980188f51c3a8c30f481a57543c7d"
+  },
+  "resolverSourceSHA256": "45674070ccf3fefb8061b633195d1596d782f00d24e6abe428ba7deecdb057b7",
+  "status": "Reference only; actual Mac AX context and hardware writes unverified. No diagnostic plugin path to MIDI."
+}

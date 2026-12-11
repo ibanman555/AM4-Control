@@ -1,0 +1,24 @@
+AM4 CONTROL MAC BETA 0.1.0 — START HERE
+
+READ READ-ME-FIRST.md FIRST (open with TextEdit or a Markdown viewer).
+This is phase 1: routing, accessibility, and SD+ diagnostic actions.
+It does NOT control AM4 Gain or other parameters from Stream Deck yet.
+Native helper programs must be compiled on the Mac; no macOS executable included.
+
+QUICK REFERENCE (full details and safety/rollback in guide)
+1. Verify AM4-Edit works directly with physical AM4 and note both MIDI ports.
+2. Close Edit. Open Terminal. Type cd followed by a space, drag the kit folder in, Return.
+3. If Apple Command Line Tools are missing: xcode-select --install
+4. bash Build.sh
+5. bash Run-Router.sh  (keep this Terminal open; select physical AM4 ports)
+6. Open Edit. MIDI IN = AM4 Beta From Hardware; OUT = AM4 Beta To Hardware.
+7. Test hardware/Edit in both directions and minimized/reopen as described.
+8. Install AM4-Control-Mac-Beta-0.1.0.streamDeckPlugin. Add MIDI Route Monitor to a key and SD+ Dial Test to a dial. Test status/ticks/press/touch. No MIDI writes.
+9. In a second Terminal tab in the kit folder: bash Capture-AX.sh AMP-Amp
+   Grant Accessibility permission only if comfortable, per the guide. Capture other panels.
+10. bash Collect-Results.sh — fill report, review all files, type ZIP, send privately.
+11. Close Edit, Ctrl-C router, reopen Edit and restore original physical MIDI ports.
+    Remove beta plugin and any permission added for testing if desired.
+
+If any step fails, record exact error and send partial results. No sudo, security bypass,
+third-party drivers, IAC setup, auto-upload or startup changes required.

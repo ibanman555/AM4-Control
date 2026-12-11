@@ -1,0 +1,82 @@
+AM4 CONTROL MAC BETA 0.1.1 — TEST REPORT
+Fill in PASS / FAIL / NOT TESTED and notes. Never mark an untested item PASS.
+
+Test date:
+Mac model (no serial number):
+Processor (Intel / M1 / M2 / etc.):
+macOS version and build:
+Stream Deck software version:
+Stream Deck+ firmware version (if known):
+AM4 firmware version:
+AM4-Edit version:
+Physical USB (direct / hub / adapter):
+Physical Stream Deck+ (yes/no):
+
+A. Build and ordinary direct connection
+A1. AM4-Edit connected directly before testing:
+A2. Both helper programs compiled:
+A3. Router detected correct physical AM4 source/destination:
+A4. Router created two virtual MIDI endpoints:
+
+B. Pass-through routing (NO test plugin parameter control)
+B1. Edit connects through virtual ports and shows correct preset:
+B2. Edit Gain adjustment updates physical AM4:
+B3. Hardware Gain adjustment updates Edit:
+B4. Hardware channel/scene changes update Edit:
+B5. Hardware bypass change updates Edit:
+B6. Change preset (scratch preset only) and Edit follows:
+B7. Minimize Edit, change hardware Gain, restore Edit — value correct:
+B8. Rapid back-and-forth changes — no visible lag or continued changes:
+B9. Close and reopen Edit while router running — reconnects:
+B10. Five minutes of idle use — no disconnection or uncontrolled changes:
+B11. USB removal (stop playback first) — router waits, virtual ports remain, no replay:
+B12. Reconnect USB without manual restart; note if saved IDs or Edit settings changed:
+
+C. Physical Stream Deck + smoke test (no hardware writes)
+C1. Beta plugin installs and appears in action list:
+C2. Monitor key shows ROUTER / BOTH WAYS after traffic:
+C3. Dial title/value appears and clockwise increases tick count:
+C4. Counterclockwise decreases tick count:
+C5. Encoder push resets displayed ticks:
+C6. Tap touch strip — event appears in plugin log:
+C7. Move away from profile and return — action still responds:
+C8. Quit Stream Deck fully — Edit/AM4 still connected:
+C9. Reopen Stream Deck — monitor resumes:
+
+D. Read-only accessibility inventory
+D1. Permission granted for Terminal/helper only:
+D2. AMP Amp tab inventory saved:
+D3. AMP GEQ inventory saved:
+D4. AMP Cab inventory saved:
+D5. AMP Extras inventory saved:
+D6. Delay Config inventory saved:
+D7. Delay Mod/EQ inventory saved:
+D8. Other effect Config inventory saved (list files/types):
+D9. Minimized AMP inventory saved (if attempted):
+D10. Unexpected focus, popup, incomplete tree or scan timeout:
+
+E. Optional persistent router and encoder diagnostic
+E1. LaunchAgent install and correct saved ports (after foreground tests pass):
+E2. Single instance / duplicate launch guard:
+E3. Quit Stream Deck and Edit still communicates:
+E4. Restart Edit without Preferences change:
+E5. Logout/login or reboot with AM4 connected:
+E6. Login without AM4, connect later, route recovers:
+E7. Unplug/replug USB while agent runs (stop playback first):
+E8. Agent removal and restored direct physical MIDI:
+E9. Encoder isolated clicks, slow/fast CW and CCW, reversals, abrupt stop:
+E10. Repeat while read-only AX capture runs; no delayed count changes:
+E11. Encoder trace included (not hardware timing):
+
+F. Cleanup
+F1. Router stopped, virtual endpoints disappear:
+F2. Edit restored to physical AM4 ports and works normally:
+F3. Beta plugin removed if desired:
+F4. Accessibility authorization removed if desired:
+
+Any errors (copy exact text):
+What was happening immediately before the error:
+Did you have to restart/replug anything?
+Did any preset or parameter change unexpectedly?
+Approximate latency (instant / noticeable / seconds; not measured):
+Additional notes:

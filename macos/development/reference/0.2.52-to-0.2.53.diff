@@ -1,0 +1,112 @@
+--- 0.2.52/com.ibanman555.am4-control-response-test.sdPlugin/blocks.js
++++ 0.2.53/com.ibanman555.am4-control-response-test.sdPlugin/blocks.js
+@@ -10,6 +10,14 @@
+ const profile = 'am4-control-layout-3';
+ const pushLabels = ['Channel (-)', 'Channel (+)', 'Scene (-)', 'Scene (+)'];
+ const pageCount = 32;
++// Always retain the live Active-Layout checks for each turn and visible sample.
++// Only the expensive unsolicited full layout discovery is deferred by movement.
++const idleLayoutMs=900, motionQuietMs=400;
++function idleScanDecision({now,nextLayout,lastMotion,hasFeedback,needsRecovery}) {
++  if(needsRecovery || !hasFeedback) return now>=nextLayout?'read':'wait';
++  if(now>=nextLayout && now-lastMotion>=motionQuietMs)return 'read';
++  return 'feedback';
++}
+ 
+ // The native profile has 32 pages, but only some contain parameters.
+ // Stop at the populated boundaries, including native profile wrap events.
+@@ -30,7 +38,7 @@
+   const blockHoldMs = 1000;
+   const typeHoldMs = 1000;
+   const monotonic = () => require('node:perf_hooks').performance.now();
+-  let viewToken=0, latencyTurnId=0, latencyWorkerId=0;
++  let viewToken=0, latencyTurnId=0, latencyWorkerId=0, lastMotion=-Infinity, deferLogged=false;
+   const tunerSaveHoldMs = 1000;
+   const tunerImage = 'data:image/png;base64,' + require('node:fs').readFileSync(path.join(__dirname,'tuner-save.png')).toString('base64');
+   const migratedDevices = new Set();
+@@ -43,7 +51,7 @@
+   function trace(line){
+     if(line.startsWith('typeStep') || line.startsWith('diagnostic ') || logged++<500)fs.appendFile(logPath,new Date().toISOString()+' '+line+'\n',()=>{});
+   }
+-  trace('diagnostic AM4 Control 0.2.52 latency trace started');
++  trace('diagnostic AM4 Control 0.2.53 encoder priority trace started');
+   function stopFeedback(){
+     clearTimeout(peekTimer);
+     pendingFeedback=undefined;
+@@ -249,7 +257,10 @@
+               }
+               if(availabilityChanged)locateControls();
+               observeFeedback(last);
+-              if(!state.samples?.length)feedbackView=undefined;
++              if((state.samples?.length||0)<running.controls.length){
++                latency.record('layout_recovery',{reason:'incomplete live feedback',received:state.samples?.length||0,expected:running.controls.length});
++                feedbackView=undefined;nextLayout=0;
++              }
+             }
+             busy=false;
+             if(queue.length)pump();
+@@ -337,8 +348,19 @@
+   let nextLayout=0;
+   const timer=setInterval(()=>{
+     if(!enabled || busy || !visible.size)return;
+-    if(Date.now()>=nextLayout){nextLayout=Date.now()+450;pump();}
+-    else if(feedbackView)pump(feedbackView);
++    if(queue.length){pump();return;}
++    const now=monotonic();
++    const hasFeedback=!!feedbackView;
++    const decision=idleScanDecision({now,nextLayout,lastMotion,hasFeedback,needsRecovery:!!readGap});
++    if(decision==='read'){
++      nextLayout=now+(hasFeedback&&!readGap?idleLayoutMs:450);
++      deferLogged=false;
++      latency.record('layout_scan',{reason:hasFeedback&&!readGap?'idle':'recovery-or-discovery',quietMs:Number.isFinite(lastMotion)?now-lastMotion:null});
++      pump({op:'read'});
++    } else if(decision==='feedback'){
++      if(now>=nextLayout&&!deferLogged){deferLogged=true;latency.record('layout_deferred',{quietMs:now-lastMotion});}
++      pump(feedbackView);
++    }
+   },16);
+   let typeGesture=0;
+   function clearTypePress(context){
+@@ -535,6 +557,7 @@
+       const index=4*v.page+v.col,p=last.params[index];
+       if (p && p.enabled!==false) {
+         const ticks=payload.ticks, now=Date.now(), tail=queue.at(-1), eventMs=latency.now();
++        lastMotion=monotonic();
+         latency.record('turn_eligible',{context,name:p.name,index,ticks,value:p.value,preset:last.preset,identity:last.identity,model:last.model,section:last.section,queue:queue.length,busy,busyOp:busy?running?.op:null});
+         // While Edit validates a turn, combine contiguous motion on the same knob.
+         // Send immediately when idle. Keep reversals and navigation in wire order.
+@@ -563,8 +586,10 @@
+     for(const p of blockPresses.values())clearTimeout(p.timer);blockPresses.clear();
+     for(const c of typePresses.keys())clearTypePress(c);typeExitDown.clear();
+     if(!enabled){gainBridge?.watch(false);last=undefined;signature=undefined;readGap=undefined;worker?.kill();}
+-    else{signature=undefined;nextLayout=0;pump();}
++    else{signature=undefined;nextLayout=0;lastMotion=-Infinity;deferLogged=false;pump();}
+   }
+   return {handle,setEnabled,close(){clearInterval(timer);clearTimeout(peekTimer);for(const press of tunerPresses.values())clearTimeout(press.timer);tunerPresses.clear();for(const press of blockPresses.values())clearTimeout(press.timer);blockPresses.clear();for(const context of typePresses.keys())clearTypePress(context);visible.clear();worker?.kill();}};
+ }
+ module.exports = {blockView};
++
++module.exports.idleScanDecision=idleScanDecision;
+--- 0.2.52/com.ibanman555.am4-control-response-test.sdPlugin/latency.js
++++ 0.2.53/com.ibanman555.am4-control-response-test.sdPlugin/latency.js
+@@ -18,5 +18,5 @@
+ const timer=setInterval(flush,500);timer.unref();
+ process.on('exit',()=>{try{if(buffer.length||dropped)fs.appendFileSync(file,buffer.join('\n')+'\n'+(dropped?JSON.stringify({event:'trace_dropped',count:dropped})+'\n':''));}catch{}});
+ function withTurn(cmd,fn){const previous=scope;scope=cmd?.traceId??null;try{return fn();}finally{scope=previous;}}
+-record('start',{version:'0.2.52.0',baseline:'0.2.51.0',pid:process.pid});
++record('start',{version:'0.2.53.0',baseline:'0.2.51.0',pid:process.pid});
+ module.exports={record,flush,withTurn,currentTurn:()=>scope,now:()=>performance.now()};
+--- 0.2.52/com.ibanman555.am4-control-response-test.sdPlugin/manifest.json
++++ 0.2.53/com.ibanman555.am4-control-response-test.sdPlugin/manifest.json
+@@ -1,9 +1,9 @@
+ {
+   "UUID": "com.ibanman555.am4-control-response-test",
+   "Name": "AM4 Control",
+-  "Description": "Latency diagnostic based on 0.2.51; requires existing persistent router setup.",
++  "Description": "Encoder priority latency test based on 0.2.51; requires existing persistent router setup.",
+   "Author": "AM4 Control",
+-  "Version": "0.2.52.0",
++  "Version": "0.2.53.0",
+   "Category": "AM4 Control",
+   "CategoryIcon": "gain",
+   "Icon": "gain",

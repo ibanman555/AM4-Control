@@ -1,0 +1,237 @@
+--- 0.2.51/com.ibanman555.am4-control-response-test.sdPlugin/blocks.js
++++ 0.2.53/com.ibanman555.am4-control-response-test.sdPlugin/blocks.js
+@@ -1,4 +1,5 @@
+ const {spawn} = require('node:child_process');
++const latency=require('./latency');
+ const path = require('node:path');
+ const readline = require('node:readline');
+ 
+@@ -9,6 +10,14 @@
+ const profile = 'am4-control-layout-3';
+ const pushLabels = ['Channel (-)', 'Channel (+)', 'Scene (-)', 'Scene (+)'];
+ const pageCount = 32;
++// Always retain the live Active-Layout checks for each turn and visible sample.
++// Only the expensive unsolicited full layout discovery is deferred by movement.
++const idleLayoutMs=900, motionQuietMs=400;
++function idleScanDecision({now,nextLayout,lastMotion,hasFeedback,needsRecovery}) {
++  if(needsRecovery || !hasFeedback) return now>=nextLayout?'read':'wait';
++  if(now>=nextLayout && now-lastMotion>=motionQuietMs)return 'read';
++  return 'feedback';
++}
+ 
+ // The native profile has 32 pages, but only some contain parameters.
+ // Stop at the populated boundaries, including native profile wrap events.
+@@ -29,7 +38,7 @@
+   const blockHoldMs = 1000;
+   const typeHoldMs = 1000;
+   const monotonic = () => require('node:perf_hooks').performance.now();
+-  let viewToken=0;
++  let viewToken=0, latencyTurnId=0, latencyWorkerId=0, lastMotion=-Infinity, deferLogged=false;
+   const tunerSaveHoldMs = 1000;
+   const tunerImage = 'data:image/png;base64,' + require('node:fs').readFileSync(path.join(__dirname,'tuner-save.png')).toString('base64');
+   const migratedDevices = new Set();
+@@ -42,7 +51,7 @@
+   function trace(line){
+     if(line.startsWith('typeStep') || line.startsWith('diagnostic ') || logged++<500)fs.appendFile(logPath,new Date().toISOString()+' '+line+'\n',()=>{});
+   }
+-  trace('diagnostic AM4 Control 0.2.51 started');
++  trace('diagnostic AM4 Control 0.2.53 encoder priority trace started');
+   function stopFeedback(){
+     clearTimeout(peekTimer);
+     pendingFeedback=undefined;
+@@ -165,7 +174,7 @@
+         else feedback.value=view.problem.text;
+       }
+       const encoded=JSON.stringify(feedback);
+-      if(encoded!==view.feedback){send('setFeedback',device,c,feedback);view.feedback=encoded;}
++      if(encoded!==view.feedback){send('setFeedback',device,c,feedback);view.feedback=encoded;latency.record('display_send',{context:c,name:p?.name,value:feedback.value,rawValue:p?.value,preset:s?.preset,identity:s?.identity,model:s?.model,section:s?.section,index:4*page+col,meter:feedback.indicator?.value});}
+     }
+   }
+   function refresh(s) {
+@@ -234,6 +243,7 @@
+         try {
+           if(!enabled){busy=false;return;}
+           const state = JSON.parse(line);
++          latency.record('worker_reply',{workerId:running?.traceWorkerId,op:running?.op,turnId:running?.traceId,elapsedMs:latency.now()-running?.traceStart,queue:queue.length,fast:state.fastRead,validated:!!state.turnTicks,samples:state.samples?.map(p=>({index:p.index,value:p.value,enabled:p.enabled})),value:state.params?.[running?.index]?.value,hint:state.hint});
+           if(running?.op==='visibleFeedback'){
+             if(feedbackView && running.generation===generation){
+               let availabilityChanged=false;
+@@ -247,7 +257,10 @@
+               }
+               if(availabilityChanged)locateControls();
+               observeFeedback(last);
+-              if(!state.samples?.length)feedbackView=undefined;
++              if((state.samples?.length||0)<running.controls.length){
++                latency.record('layout_recovery',{reason:'incomplete live feedback',received:state.samples?.length||0,expected:running.controls.length});
++                feedbackView=undefined;nextLayout=0;
++              }
+             }
+             busy=false;
+             if(queue.length)pump();
+@@ -286,7 +299,8 @@
+           }
+           if (state.turnTicks && state.params[state.turnIndex]?.enabled!==false && state.params[state.turnIndex] && visible.get(running?.context)?.token===running?.token && !activeTypePress(visible.get(running.context))) {
+             const param=state.params[state.turnIndex];
+-            const result=dials?.turn(state,param,state.turnTicks);
++            const result=latency.withTurn(running,()=>dials?.turn(state,param,state.turnTicks));
++            latency.record('turn_result',{turnId:running.traceId,result,name:param.name,ticks:state.turnTicks,valueBefore:param.value,firstEventMs:running.traceFirstMs,lastEventMs:running.traceLastMs,eventCount:running.traceCount});
+             const view=visible.get(running?.context);
+             if(view){
+               const pipe=gainBridge.status();
+@@ -326,13 +340,27 @@
+     }
+     busy=true;
+     running=queue.shift() || idleCommand || {op:'read'}; running.started=Date.now();
+-    worker.stdin.write(JSON.stringify(running)+'\n');
++    running.traceWorkerId=++latencyWorkerId;running.traceStart=latency.now();
++    latency.record('worker_start',{workerId:running.traceWorkerId,op:running.op,turnId:running.traceId,name:running.name,ticks:running.ticks,queue:queue.length,firstEventMs:running.traceFirstMs,lastEventMs:running.traceLastMs});
++    const {traceWorkerId,traceStart,traceId,traceFirstMs,traceLastMs,traceCount,...wireCommand}=running;
++    worker.stdin.write(JSON.stringify(wireCommand)+'\n');
+   }
+   let nextLayout=0;
+   const timer=setInterval(()=>{
+     if(!enabled || busy || !visible.size)return;
+-    if(Date.now()>=nextLayout){nextLayout=Date.now()+450;pump();}
+-    else if(feedbackView)pump(feedbackView);
++    if(queue.length){pump();return;}
++    const now=monotonic();
++    const hasFeedback=!!feedbackView;
++    const decision=idleScanDecision({now,nextLayout,lastMotion,hasFeedback,needsRecovery:!!readGap});
++    if(decision==='read'){
++      nextLayout=now+(hasFeedback&&!readGap?idleLayoutMs:450);
++      deferLogged=false;
++      latency.record('layout_scan',{reason:hasFeedback&&!readGap?'idle':'recovery-or-discovery',quietMs:Number.isFinite(lastMotion)?now-lastMotion:null});
++      pump({op:'read'});
++    } else if(decision==='feedback'){
++      if(now>=nextLayout&&!deferLogged){deferLogged=true;latency.record('layout_deferred',{quietMs:now-lastMotion});}
++      pump(feedbackView);
++    }
+   },16);
+   let typeGesture=0;
+   function clearTypePress(context){
+@@ -528,7 +556,9 @@
+     if (event==='dialRotate' && role==='param' && Number.isInteger(payload.ticks) && payload.ticks) {
+       const index=4*v.page+v.col,p=last.params[index];
+       if (p && p.enabled!==false) {
+-        const ticks=payload.ticks, now=Date.now(), tail=queue.at(-1);
++        const ticks=payload.ticks, now=Date.now(), tail=queue.at(-1), eventMs=latency.now();
++        lastMotion=monotonic();
++        latency.record('turn_eligible',{context,name:p.name,index,ticks,value:p.value,preset:last.preset,identity:last.identity,model:last.model,section:last.section,queue:queue.length,busy,busyOp:busy?running?.op:null});
+         // While Edit validates a turn, combine contiguous motion on the same knob.
+         // Send immediately when idle. Keep reversals and navigation in wire order.
+         const sameTurn=tail?.op==='turn' && tail.context===context && tail.index===index &&
+@@ -537,11 +567,13 @@
+           tail.section===last.section && tail.token===v.token;
+         if (sameTurn && p.kind==='knob' && Math.sign(tail.ticks)===Math.sign(ticks) &&
+             now-tail.at<100 && Math.abs(tail.ticks+ticks)<=127) {
+-          tail.ticks+=ticks;
++          tail.ticks+=ticks;tail.traceLastMs=eventMs;tail.traceCount++;
++          latency.record('turn_merge',{turnId:tail.traceId,ticks,combined:tail.ticks,queue:queue.length});
+         } else if (queue.length<128) {
+           queue.push({op:'turn',context,token:v.token,at:now,preset:last.preset,slot:last.selected,
+-            model:last.model,identity:last.identity,section:last.section,index,id:p.id,name:p.name,ticks});
+-        }
++            model:last.model,identity:last.identity,section:last.section,index,id:p.id,name:p.name,ticks,traceId:++latencyTurnId,traceFirstMs:eventMs,traceLastMs:eventMs,traceCount:1});
++          latency.record('turn_enqueue',{turnId:latencyTurnId,ticks,queue:queue.length});
++        }else latency.record('turn_queue_full',{context,ticks,queue:queue.length});
+         pump();
+       }
+     }
+@@ -554,8 +586,10 @@
+     for(const p of blockPresses.values())clearTimeout(p.timer);blockPresses.clear();
+     for(const c of typePresses.keys())clearTypePress(c);typeExitDown.clear();
+     if(!enabled){gainBridge?.watch(false);last=undefined;signature=undefined;readGap=undefined;worker?.kill();}
+-    else{signature=undefined;nextLayout=0;pump();}
++    else{signature=undefined;nextLayout=0;lastMotion=-Infinity;deferLogged=false;pump();}
+   }
+   return {handle,setEnabled,close(){clearInterval(timer);clearTimeout(peekTimer);for(const press of tunerPresses.values())clearTimeout(press.timer);tunerPresses.clear();for(const press of blockPresses.values())clearTimeout(press.timer);blockPresses.clear();for(const context of typePresses.keys())clearTypePress(context);visible.clear();worker?.kill();}};
+ }
+ module.exports = {blockView};
++
++module.exports.idleScanDecision=idleScanDecision;
+--- 0.2.51/com.ibanman555.am4-control-response-test.sdPlugin/latency.js
++++ 0.2.53/com.ibanman555.am4-control-response-test.sdPlugin/latency.js
+@@ -0,0 +1,22 @@
++// Observation only. No timers or commands are used to change control behavior.
++const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
++const {performance}=require('node:perf_hooks');
++const file=path.join(os.tmpdir(),'AM4-Latency-'+process.pid+'.jsonl');
++let buffer=[],writing=false,seq=0,scope=null,dropped=0,total=0;
++function record(event,fields={}){
++  try{
++    if(total>=60000 || buffer.length>=4096){dropped++;return;}
++    buffer.push(JSON.stringify({seq:++seq,utc:new Date().toISOString(),ms:performance.now(),event,...fields}));total++;
++  }catch{}
++}
++function flush(){
++  if(writing||(!buffer.length&&!dropped))return;
++  const rows=buffer;buffer=[];
++  if(dropped){rows.push(JSON.stringify({event:'trace_dropped',count:dropped,utc:new Date().toISOString()}));dropped=0;}
++  writing=true;fs.appendFile(file,rows.join('\n')+'\n',err=>{writing=false;if(err)process.stderr.write('Latency log write failed: '+err.message+'\n');});
++}
++const timer=setInterval(flush,500);timer.unref();
++process.on('exit',()=>{try{if(buffer.length||dropped)fs.appendFileSync(file,buffer.join('\n')+'\n'+(dropped?JSON.stringify({event:'trace_dropped',count:dropped})+'\n':''));}catch{}});
++function withTurn(cmd,fn){const previous=scope;scope=cmd?.traceId??null;try{return fn();}finally{scope=previous;}}
++record('start',{version:'0.2.53.0',baseline:'0.2.51.0',pid:process.pid});
++module.exports={record,flush,withTurn,currentTurn:()=>scope,now:()=>performance.now()};
+--- 0.2.51/com.ibanman555.am4-control-response-test.sdPlugin/manifest.json
++++ 0.2.53/com.ibanman555.am4-control-response-test.sdPlugin/manifest.json
+@@ -1,9 +1,9 @@
+ {
+   "UUID": "com.ibanman555.am4-control-response-test",
+   "Name": "AM4 Control",
+-  "Description": "Persistent router test: independent Windows logon task, no MIDI preference switching. Requires one-time router setup.",
++  "Description": "Encoder priority latency test based on 0.2.51; requires existing persistent router setup.",
+   "Author": "AM4 Control",
+-  "Version": "0.2.51.0",
++  "Version": "0.2.53.0",
+   "Category": "AM4 Control",
+   "CategoryIcon": "gain",
+   "Icon": "gain",
+--- 0.2.51/com.ibanman555.am4-control-response-test.sdPlugin/plugin.js
++++ 0.2.53/com.ibanman555.am4-control-response-test.sdPlugin/plugin.js
+@@ -1,4 +1,6 @@
+ const net = require('node:net');
++const latency=require('./latency');
++let pipeSequence=0;
+ const readline = require('node:readline');
+ const args = process.argv.slice(2);
+ function argument(name) { return args[args.indexOf(name) + 1]; }
+@@ -8,8 +10,11 @@
+ const replies=[];
+ let replyLogCount=0;
+ function writeCommand(command){
+-  replies.push(command);
+-  bridge.write(command+'\n');
++  const item={command,pipeId:++pipeSequence,turnId:latency.currentTurn(),sentMs:latency.now()};
++  replies.push(item);
++  latency.record('pipe_send',{...item,pending:replies.length,bufferedBytes:bridge.writableLength});
++  const accepted=bridge.write(command+'\n');
++  if(!accepted)latency.record('pipe_backpressure',{pipeId:item.pipeId,bufferedBytes:bridge.writableLength});
+ }
+ let blockGainVisible = false;
+ const blocks = require('./blocks').blockView(host,argument('-pluginUUID'), {
+@@ -61,7 +66,8 @@
+   // readline also emits a socket connection error on the interface.
+   lines.on('error', () => socket.destroy());
+   lines.on('line', line => {
+-    const command=replies.shift();
++    const item=replies.shift(), command=item?.command;
++    latency.record('pipe_reply',{pipeId:item?.pipeId,turnId:item?.turnId,command,line,elapsedMs:item?latency.now()-item.sentMs:null,pending:replies.length});
+     if(command && command!=='GET' && replyLogCount++<500){
+       const path=require('node:path').join(require('node:os').tmpdir(),'AM4-Response-Test.log');
+       require('node:fs').appendFile(path,new Date().toISOString()+' command='+command+' bridgeReply='+line+'\n',()=>{});
+@@ -83,6 +89,7 @@
+ })); managed.startRouter(); };
+ host.onmessage = ({data}) => {
+   const msg = JSON.parse(data);
++  if(msg.event==='dialRotate')latency.record('encoder_event',{context:msg.context,action:msg.action,ticks:msg.payload?.ticks,pressed:msg.payload?.pressed});
+   if (managed.handle(msg)) return;
+   const {event, action, context, payload} = msg;
+   if (action !== 'com.ibanman555.am4-control-response-test.gain') return;
+@@ -101,4 +108,4 @@
+   }
+ };
+ const timer = setInterval(poll, 300);
+-host.onclose = () => { clearInterval(timer); managed.close(); blocks.close(); contexts.clear(); bridge?.destroy(); };
++host.onclose = () => { clearInterval(timer); managed.close(); blocks.close(); contexts.clear(); bridge?.destroy(); latency.flush(); };

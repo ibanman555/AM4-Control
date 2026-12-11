@@ -1,0 +1,69 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "Author": "AM4 Control",
+  "Name": "AM4 Control Mac Beta",
+  "Category": "AM4 Control Mac Beta",
+  "CategoryIcon": "imgs/category",
+  "Description": "Read-only MIDI router status and Stream Deck + dial diagnostics. No AM4 parameter writes.",
+  "Icon": "imgs/plugin",
+  "UUID": "com.ibanman555.am4-control-mac-beta",
+  "Version": "0.1.0.0",
+  "CodePath": "plugin.js",
+  "Nodejs": {
+    "Version": "24"
+  },
+  "OS": [
+    {
+      "Platform": "mac",
+      "MinimumVersion": "13"
+    }
+  ],
+  "Software": {
+    "MinimumVersion": "7.1"
+  },
+  "SDKVersion": 2,
+  "Actions": [
+    {
+      "UUID": "com.ibanman555.am4-control-mac-beta.route",
+      "Name": "MIDI Route Monitor",
+      "Icon": "imgs/action",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/key",
+          "TitleAlignment": "middle",
+          "FontSize": 12,
+          "ShowTitle": true
+        }
+      ],
+      "Tooltip": "Show router status only. Does not send MIDI.",
+      "UserTitleEnabled": false
+    },
+    {
+      "UUID": "com.ibanman555.am4-control-mac-beta.dial",
+      "Name": "SD+ Dial Test",
+      "Icon": "imgs/action",
+      "Controllers": [
+        "Encoder"
+      ],
+      "Encoder": {
+        "layout": "$A1",
+        "Icon": "imgs/encoder",
+        "TriggerDescription": {
+          "Rotate": "Count ticks only",
+          "Push": "Reset tick count",
+          "Touch": "Record touch event"
+        }
+      },
+      "States": [
+        {
+          "Image": "imgs/key"
+        }
+      ],
+      "Tooltip": "Tests rotary events without controlling the AM4.",
+      "UserTitleEnabled": false
+    }
+  ]
+}

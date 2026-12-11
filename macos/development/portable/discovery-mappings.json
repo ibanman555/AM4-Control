@@ -1,0 +1,1068 @@
+{
+  "aliases": {
+    "CHO": {
+      "Japan CH-1": {
+        "EQ": [
+          34,
+          "chorus.high"
+        ]
+      },
+      "Digital Stereo": {
+        "Time": [
+          16,
+          "chorus.delay_time"
+        ]
+      },
+      "Dual Chorus": {
+        "Rate Left": [
+          12,
+          "chorus.rate"
+        ],
+        "Depth Left": [
+          28,
+          "chorus.left_depth"
+        ],
+        "Depth Right": [
+          30,
+          "chorus.right_depth"
+        ]
+      },
+      "Tape Chorus": {
+        "Time": [
+          16,
+          "chorus.delay_time"
+        ]
+      },
+      "Tape Flanger": {
+        "Time": [
+          16,
+          "chorus.delay_time"
+        ]
+      }
+    },
+    "CMP": {
+      "Citrus Juicer": {
+        "Release": [
+          13,
+          "compressor.release_time"
+        ]
+      },
+      "Dynamics Processor": {
+        "Release": [
+          13,
+          "compressor.release_time"
+        ]
+      },
+      "JFET Pedal Compressor": {
+        "Release": [
+          13,
+          "compressor.release_time"
+        ]
+      },
+      "JFET Studio Compressor": {
+        "Release": [
+          13,
+          "compressor.release_time"
+        ]
+      },
+      "Optical Compressor": {
+        "Release": [
+          13,
+          "compressor.release_time"
+        ]
+      },
+      "Rockguy Compressor": {
+        "Release": [
+          13,
+          "compressor.release_time"
+        ]
+      },
+      "Vari-Mu Tube Compressor": {
+        "Release": [
+          13,
+          "compressor.release_time"
+        ]
+      },
+      "VCA Bus Compressor": {
+        "Release": [
+          13,
+          "compressor.release_time"
+        ]
+      },
+      "VCA Classic Compressor": {
+        "Ratio/Comp": [
+          36,
+          "compressor.ratio_compansion"
+        ],
+        "Release": [
+          13,
+          "compressor.release_time"
+        ]
+      },
+      "VCA FB Sustainer": {
+        "Release": [
+          13,
+          "compressor.release_time"
+        ]
+      },
+      "VCA FF Sustainer": {
+        "Ratio/Comp": [
+          36,
+          "compressor.ratio_compansion"
+        ],
+        "Release": [
+          13,
+          "compressor.release_time"
+        ]
+      },
+      "VCA Modern Compressor": {
+        "Ratio/Comp": [
+          36,
+          "compressor.ratio_compansion"
+        ],
+        "Release": [
+          13,
+          "compressor.release_time"
+        ]
+      }
+    },
+    "DLY": {
+      "2290 w/ Modulation": {
+        "Time": [
+          12,
+          "delay.time"
+        ],
+        "Modulation Rate": [
+          22,
+          "delay.mod_rate"
+        ],
+        "Low Cut Frequency": [
+          20,
+          "delay.low_cut"
+        ],
+        "High Cut Frequency": [
+          21,
+          "delay.high_cut"
+        ]
+      },
+      "Ambient Stereo": {
+        "Time": [
+          12,
+          "delay.time"
+        ],
+        "Feedback  L": [
+          14,
+          "delay.feedback"
+        ],
+        "Modulation Rate": [
+          22,
+          "delay.mod_rate"
+        ],
+        "Low Cut Frequency": [
+          20,
+          "delay.low_cut"
+        ],
+        "High Cut Frequency": [
+          21,
+          "delay.high_cut"
+        ]
+      },
+      "Analog Mono": {
+        "Time": [
+          12,
+          "delay.time"
+        ],
+        "Modulation Rate": [
+          22,
+          "delay.mod_rate"
+        ],
+        "Low Cut Frequency": [
+          20,
+          "delay.low_cut"
+        ],
+        "High Cut Frequency": [
+          21,
+          "delay.high_cut"
+        ]
+      },
+      "Analog Stereo": {
+        "Time": [
+          12,
+          "delay.time"
+        ],
+        "Feedback  L": [
+          14,
+          "delay.feedback"
+        ],
+        "Modulation Rate": [
+          22,
+          "delay.mod_rate"
+        ],
+        "Low Cut Frequency": [
+          20,
+          "delay.low_cut"
+        ],
+        "High Cut Frequency": [
+          21,
+          "delay.high_cut"
+        ]
+      },
+      "Deluxe Mind Guy": {
+        "Time": [
+          12,
+          "delay.time"
+        ],
+        "Modulation Rate": [
+          22,
+          "delay.mod_rate"
+        ],
+        "Low Cut Frequency": [
+          20,
+          "delay.low_cut"
+        ],
+        "High Cut Frequency": [
+          21,
+          "delay.high_cut"
+        ]
+      },
+      "Diffused Delay": {
+        "Time": [
+          12,
+          "delay.time"
+        ],
+        "Modulation Rate": [
+          22,
+          "delay.mod_rate"
+        ],
+        "Low Cut Frequency": [
+          20,
+          "delay.low_cut"
+        ],
+        "High Cut Frequency": [
+          21,
+          "delay.high_cut"
+        ]
+      },
+      "Digital Mono": {
+        "Modulation Rate": [
+          22,
+          "delay.mod_rate"
+        ],
+        "Low Cut Frequency": [
+          20,
+          "delay.low_cut"
+        ],
+        "High Cut Frequency": [
+          21,
+          "delay.high_cut"
+        ]
+      },
+      "Digital Stereo": {
+        "Time": [
+          12,
+          "delay.time"
+        ],
+        "Feedback  L": [
+          14,
+          "delay.feedback"
+        ],
+        "Modulation Rate": [
+          22,
+          "delay.mod_rate"
+        ],
+        "Low Cut Frequency": [
+          20,
+          "delay.low_cut"
+        ],
+        "High Cut Frequency": [
+          21,
+          "delay.high_cut"
+        ]
+      },
+      "DM-Two Delay": {
+        "Time": [
+          12,
+          "delay.time"
+        ],
+        "Modulation Rate": [
+          22,
+          "delay.mod_rate"
+        ],
+        "Low Cut Frequency": [
+          20,
+          "delay.low_cut"
+        ],
+        "High Cut Frequency": [
+          21,
+          "delay.high_cut"
+        ]
+      },
+      "Dual Delay": {
+        "Time L": [
+          12,
+          "delay.time"
+        ],
+        "Feedback L": [
+          14,
+          "delay.feedback"
+        ],
+        "Modulation Rate": [
+          22,
+          "delay.mod_rate"
+        ],
+        "Low Cut Frequency": [
+          20,
+          "delay.low_cut"
+        ],
+        "High Cut Frequency": [
+          21,
+          "delay.high_cut"
+        ]
+      },
+      "Dual Head Tape": {
+        "Time": [
+          12,
+          "delay.time"
+        ]
+      },
+      "Ducking Delay": {
+        "Time": [
+          12,
+          "delay.time"
+        ],
+        "Feedback  L": [
+          14,
+          "delay.feedback"
+        ],
+        "Modulation Rate": [
+          22,
+          "delay.mod_rate"
+        ],
+        "Low Cut Frequency": [
+          20,
+          "delay.low_cut"
+        ],
+        "High Cut Frequency": [
+          21,
+          "delay.high_cut"
+        ]
+      },
+      "Graphite Copy Delay": {
+        "Time": [
+          12,
+          "delay.time"
+        ],
+        "Modulation Rate": [
+          22,
+          "delay.mod_rate"
+        ],
+        "Low Cut Frequency": [
+          20,
+          "delay.low_cut"
+        ],
+        "High Cut Frequency": [
+          21,
+          "delay.high_cut"
+        ]
+      },
+      "Lo-Fi Tape": {
+        "Time": [
+          12,
+          "delay.time"
+        ]
+      },
+      "Mono BBD": {
+        "Time": [
+          12,
+          "delay.time"
+        ],
+        "Modulation Rate": [
+          22,
+          "delay.mod_rate"
+        ],
+        "Low Cut Frequency": [
+          20,
+          "delay.low_cut"
+        ],
+        "High Cut Frequency": [
+          21,
+          "delay.high_cut"
+        ]
+      },
+      "Mono Tape": {
+        "Time": [
+          12,
+          "delay.time"
+        ]
+      },
+      "Pan Delay": {
+        "Time": [
+          12,
+          "delay.time"
+        ],
+        "Modulation Rate": [
+          22,
+          "delay.mod_rate"
+        ],
+        "Low Cut Frequency": [
+          20,
+          "delay.low_cut"
+        ],
+        "High Cut Frequency": [
+          21,
+          "delay.high_cut"
+        ]
+      },
+      "Ping-Pong": {
+        "Time": [
+          12,
+          "delay.time"
+        ],
+        "Modulation Rate": [
+          22,
+          "delay.mod_rate"
+        ],
+        "Low Cut Frequency": [
+          20,
+          "delay.low_cut"
+        ],
+        "High Cut Frequency": [
+          21,
+          "delay.high_cut"
+        ]
+      },
+      "Reverse Delay": {
+        "Time": [
+          12,
+          "delay.time"
+        ],
+        "Modulation Rate": [
+          22,
+          "delay.mod_rate"
+        ],
+        "Low Cut Frequency": [
+          20,
+          "delay.low_cut"
+        ],
+        "High Cut Frequency": [
+          21,
+          "delay.high_cut"
+        ]
+      },
+      "Stereo BBD": {
+        "Time": [
+          12,
+          "delay.time"
+        ],
+        "Feedback  L": [
+          14,
+          "delay.feedback"
+        ],
+        "Modulation Rate": [
+          22,
+          "delay.mod_rate"
+        ],
+        "Low Cut Frequency": [
+          20,
+          "delay.low_cut"
+        ],
+        "High Cut Frequency": [
+          21,
+          "delay.high_cut"
+        ]
+      },
+      "Stereo Mind Guy": {
+        "Time": [
+          12,
+          "delay.time"
+        ],
+        "Feedback  L": [
+          14,
+          "delay.feedback"
+        ],
+        "Modulation Rate": [
+          22,
+          "delay.mod_rate"
+        ],
+        "Low Cut Frequency": [
+          20,
+          "delay.low_cut"
+        ],
+        "High Cut Frequency": [
+          21,
+          "delay.high_cut"
+        ]
+      },
+      "Stereo Tape": {
+        "Time": [
+          12,
+          "delay.time"
+        ],
+        "Feedback  L": [
+          14,
+          "delay.feedback"
+        ],
+        "Modulation Rate": [
+          22,
+          "delay.mod_rate"
+        ],
+        "Low Cut Frequency": [
+          20,
+          "delay.low_cut"
+        ],
+        "High Cut Frequency": [
+          21,
+          "delay.high_cut"
+        ]
+      },
+      "Stereo Trem Delay": {
+        "Time": [
+          12,
+          "delay.time"
+        ],
+        "Feedback  L": [
+          14,
+          "delay.feedback"
+        ],
+        "Modulation Rate": [
+          22,
+          "delay.mod_rate"
+        ],
+        "Low Cut Frequency": [
+          20,
+          "delay.low_cut"
+        ],
+        "High Cut Frequency": [
+          21,
+          "delay.high_cut"
+        ]
+      },
+      "Surround Delay": {
+        "Time": [
+          12,
+          "delay.time"
+        ],
+        "Modulation Rate": [
+          22,
+          "delay.mod_rate"
+        ],
+        "Low Cut Frequency": [
+          20,
+          "delay.low_cut"
+        ],
+        "High Cut Frequency": [
+          21,
+          "delay.high_cut"
+        ]
+      },
+      "Sweep Delay": {
+        "Time": [
+          12,
+          "delay.time"
+        ],
+        "Modulation Rate": [
+          22,
+          "delay.mod_rate"
+        ],
+        "Low Cut Frequency": [
+          20,
+          "delay.low_cut"
+        ],
+        "High Cut Frequency": [
+          21,
+          "delay.high_cut"
+        ]
+      },
+      "Vintage Digital": {
+        "Time": [
+          12,
+          "delay.time"
+        ],
+        "Modulation Rate": [
+          22,
+          "delay.mod_rate"
+        ],
+        "Low Cut Frequency": [
+          20,
+          "delay.low_cut"
+        ],
+        "High Cut Frequency": [
+          21,
+          "delay.high_cut"
+        ]
+      },
+      "Wandering Delays": {
+        "Time L": [
+          12,
+          "delay.time"
+        ],
+        "Feedback L": [
+          14,
+          "delay.feedback"
+        ],
+        "Modulation Rate": [
+          22,
+          "delay.mod_rate"
+        ],
+        "Low Cut Frequency": [
+          20,
+          "delay.low_cut"
+        ],
+        "High Cut Frequency": [
+          21,
+          "delay.high_cut"
+        ]
+      },
+      "Worn Tape": {
+        "Time": [
+          12,
+          "delay.time"
+        ]
+      },
+      "Zephyr": {
+        "Time": [
+          12,
+          "delay.time"
+        ],
+        "Feedback  L": [
+          14,
+          "delay.feedback"
+        ],
+        "Modulation Rate": [
+          22,
+          "delay.mod_rate"
+        ],
+        "Low Cut Frequency": [
+          20,
+          "delay.low_cut"
+        ],
+        "High Cut Frequency": [
+          21,
+          "delay.high_cut"
+        ]
+      }
+    },
+    "DRV": {
+      "77 Custom OD": {
+        "Gain": [
+          11,
+          "drive.drive"
+        ],
+        "Output": [
+          13,
+          "drive.level"
+        ]
+      },
+      "BB Pre": {
+        "Gain": [
+          11,
+          "drive.drive"
+        ]
+      },
+      "BB Pre AT": {
+        "Gain": [
+          11,
+          "drive.drive"
+        ]
+      },
+      "Blues OD": {
+        "Gain": [
+          11,
+          "drive.drive"
+        ],
+        "Volume": [
+          13,
+          "drive.level"
+        ]
+      },
+      "Box o' Crunch": {
+        "Distortion": [
+          11,
+          "drive.drive"
+        ]
+      },
+      "DS1 Distortion": {
+        "Distortion": [
+          11,
+          "drive.drive"
+        ]
+      },
+      "DS1 Distortion Mod": {
+        "Distortion": [
+          11,
+          "drive.drive"
+        ]
+      },
+      "Esoteric ACB": {
+        "Gain": [
+          11,
+          "drive.drive"
+        ]
+      },
+      "Esoteric Bass RCB": {
+        "Gain": [
+          11,
+          "drive.drive"
+        ]
+      },
+      "Esoteric RCB": {
+        "Gain": [
+          11,
+          "drive.drive"
+        ]
+      },
+      "Fat Rat": {
+        "Distortion": [
+          11,
+          "drive.drive"
+        ]
+      },
+      "Gauss Drive": {
+        "Gain": [
+          11,
+          "drive.drive"
+        ]
+      },
+      "Hoodoo Drive": {
+        "Gain": [
+          11,
+          "drive.drive"
+        ],
+        "Volume": [
+          13,
+          "drive.level"
+        ]
+      },
+      "Integral Pre": {
+        "Volume": [
+          13,
+          "drive.level"
+        ]
+      },
+      "Jam Ray": {
+        "Gain": [
+          11,
+          "drive.drive"
+        ]
+      },
+      "Klone Chiron": {
+        "Gain": [
+          11,
+          "drive.drive"
+        ]
+      },
+      "M-Zone Distortion": {
+        "Distortion": [
+          11,
+          "drive.drive"
+        ]
+      },
+      "MOSFET Distortion": {
+        "Distortion": [
+          11,
+          "drive.drive"
+        ]
+      },
+      "OD-One Overdrive": {
+        "Overdrive": [
+          11,
+          "drive.drive"
+        ]
+      },
+      "Paradigm Shifter": {
+        "Gain": [
+          11,
+          "drive.drive"
+        ],
+        "Volume": [
+          13,
+          "drive.level"
+        ]
+      },
+      "PI Fuzz": {
+        "Sustain": [
+          11,
+          "drive.drive"
+        ],
+        "Volume": [
+          13,
+          "drive.level"
+        ]
+      },
+      "PI Fuzz - Bass": {
+        "Sustain": [
+          11,
+          "drive.drive"
+        ],
+        "Volume": [
+          13,
+          "drive.level"
+        ]
+      },
+      "Plus Distortion": {
+        "Distortion": [
+          11,
+          "drive.drive"
+        ]
+      },
+      "Rat Distortion": {
+        "Distortion": [
+          11,
+          "drive.drive"
+        ]
+      },
+      "Royal Bass DI": {
+        "Volume": [
+          13,
+          "drive.level"
+        ]
+      },
+      "Shred Distortion": {
+        "Gain": [
+          11,
+          "drive.drive"
+        ]
+      },
+      "Sonic Drive": {
+        "Distortion": [
+          11,
+          "drive.drive"
+        ]
+      },
+      "Suhr Riot": {
+        "Distortion": [
+          11,
+          "drive.drive"
+        ]
+      },
+      "Sunrise Splendor": {
+        "Gain": [
+          11,
+          "drive.drive"
+        ]
+      },
+      "Super Fuzz": {
+        "Bias": [
+          19,
+          "drive.bias_bias"
+        ]
+      },
+      "Swedish Metal": {
+        "Distortion": [
+          11,
+          "drive.drive"
+        ]
+      },
+      "Timothy": {
+        "Gain": [
+          11,
+          "drive.drive"
+        ]
+      },
+      "Tube Drive 4-Knob": {
+        "Gain": [
+          11,
+          "drive.drive"
+        ]
+      }
+    },
+    "REV": {
+      "Echo, Hall": {
+        "Verb Time": [
+          11,
+          "reverb.time"
+        ],
+        "Verb Size": [
+          15,
+          "reverb.size"
+        ]
+      },
+      "Echo, Pitch Plate": {
+        "Verb Time": [
+          11,
+          "reverb.time"
+        ],
+        "Verb Size": [
+          15,
+          "reverb.size"
+        ]
+      },
+      "Echo, Plate": {
+        "Verb Time": [
+          11,
+          "reverb.time"
+        ],
+        "Verb Size": [
+          15,
+          "reverb.size"
+        ]
+      },
+      "Echo, Room": {
+        "Verb Time": [
+          11,
+          "reverb.time"
+        ],
+        "Verb Size": [
+          15,
+          "reverb.size"
+        ]
+      }
+    }
+  },
+  "geq": {
+    "10 Band 2/3 Oct Const Q": [
+      "100",
+      "160",
+      "250",
+      "400",
+      "640",
+      "1000",
+      "1600",
+      "2500",
+      "4000",
+      "6400"
+    ],
+    "10 Band 2/3 Oct Var Q": [
+      "100",
+      "160",
+      "250",
+      "400",
+      "640",
+      "1000",
+      "1600",
+      "2500",
+      "4000",
+      "6400"
+    ],
+    "10 Band Constant Q": [
+      "31",
+      "63",
+      "125",
+      "250",
+      "500",
+      "1k",
+      "2k",
+      "4k",
+      "8k",
+      "16k"
+    ],
+    "10 Band Variable Q": [
+      "31",
+      "63",
+      "125",
+      "250",
+      "500",
+      "1k",
+      "2k",
+      "4k",
+      "8k",
+      "16k"
+    ],
+    "3 Band Console": [
+      "Low",
+      "Mid",
+      "High"
+    ],
+    "3 Band Passive": [
+      "Low",
+      "Mid",
+      "High"
+    ],
+    "4 Band JMPRE-1": [
+      "Bass",
+      "Mid",
+      "Treble",
+      "Presence"
+    ],
+    "4 Band Passive": [
+      "Low",
+      "Low Mid",
+      "High Mid",
+      "High"
+    ],
+    "5 Band Constant Q": [
+      "200",
+      "400",
+      "800",
+      "1600",
+      "3200"
+    ],
+    "5 Band Mark": [
+      "80",
+      "240",
+      "750",
+      "2200",
+      "6600"
+    ],
+    "5 Band Passive": [
+      "Low",
+      "Low Mid",
+      "Mid",
+      "High Mid",
+      "High"
+    ],
+    "5 Band Variable Q": [
+      "200",
+      "400",
+      "800",
+      "1600",
+      "3200"
+    ],
+    "7 Band Bass Pedal": [
+      "62",
+      "125",
+      "250",
+      "500",
+      "1K",
+      "2K",
+      "4K"
+    ],
+    "7 Band Constant Q": [
+      "100",
+      "200",
+      "400",
+      "800",
+      "1600",
+      "3200",
+      "6400"
+    ],
+    "7 Band Pedal": [
+      "100",
+      "200",
+      "400",
+      "800",
+      "1.6K",
+      "3.2K",
+      "6.4K"
+    ],
+    "7 Band Variable Q": [
+      "100",
+      "200",
+      "400",
+      "800",
+      "1600",
+      "3200",
+      "6400"
+    ],
+    "8 Band Constant Q": [
+      "80",
+      "160",
+      "320",
+      "640",
+      "1250",
+      "2500",
+      "5000",
+      "10k"
+    ],
+    "8 Band Variable Q": [
+      "80",
+      "160",
+      "320",
+      "640",
+      "1250",
+      "2500",
+      "5000",
+      "10k"
+    ]
+  }
+}

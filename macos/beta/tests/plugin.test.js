@@ -1,0 +1,5 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');const {routeState,updateDial}=require('../src/com.ibanman555.am4-control-mac-beta.sdPlugin/plugin.js');
+const t=100000,base={version:'0.1.0',state:'connected',time:t/1000,sendError:0,editorLists:0,hardwareLists:0};
+test('invalid/stale status never reports ready',()=>{assert.equal(routeState(null,t),'OFFLINE');assert.equal(routeState({...base,time:1},t),'OFFLINE');assert.equal(routeState({...base,state:'failed'},t),'OFFLINE');assert.equal(routeState({...base,sendError:-1},t),'OFFLINE');});
+test('route only shows BOTH WAYS after forwarding in both directions',()=>{assert.equal(routeState(base,t),'WAIT MIDI');assert.equal(routeState({...base,editorLists:2},t),'WAIT MIDI');assert.equal(routeState({...base,editorLists:2,hardwareLists:1},t),'BOTH WAYS');});
+test('rotary counter and reset without MIDI',()=>{const v={ticks:0};updateDial(v,'dialRotate',{ticks:4});updateDial(v,'dialRotate',{ticks:-2});assert.equal(v.ticks,2);updateDial(v,'dialRotate',{ticks:100000});assert.equal(v.ticks,2);updateDial(v,'touchTap');assert.equal(v.ticks,2);updateDial(v,'dialDown');assert.equal(v.ticks,0);});

@@ -1,0 +1,296 @@
+[
+  {
+    "file": "AM4-Amp-Discovery-251-models.csv",
+    "rows": 11027,
+    "blocks": {
+      "AMP": 11027
+    },
+    "distinct_model_labels": 251,
+    "status_counts": {
+      "Mapped (not hardware verified)": 8266,
+      "Unmapped": 753,
+      "Hidden by plugin duplicate filter: Unmapped": 1757,
+      "Hidden by plugin duplicate filter: Mapped (not hardware verified)": 251
+    }
+  },
+  {
+    "file": "AM4-first-scan-corrected-audit.csv",
+    "rows": 78,
+    "blocks": {
+      "AMP": 45,
+      "DLY": 13,
+      "DRV": 9,
+      "REV": 11
+    },
+    "distinct_model_labels": 4,
+    "status_counts": {
+      "Mapped (not hardware verified)": 62,
+      "Unmapped": 8,
+      "Hidden by plugin duplicate filter: Unmapped": 7,
+      "Hidden by plugin duplicate filter: Mapped (not hardware verified)": 1
+    }
+  },
+  {
+    "file": "mapping-audit(1).csv",
+    "rows": 466,
+    "blocks": {
+      "DLY": 466
+    },
+    "distinct_model_labels": 29,
+    "status_counts": {
+      "Mapped (not hardware verified)": 310,
+      "Unmapped": 156
+    }
+  },
+  {
+    "file": "mapping-audit(10).csv",
+    "rows": 192,
+    "blocks": {
+      "PIT": 192
+    },
+    "distinct_model_labels": 18,
+    "status_counts": {
+      "Unmapped": 192
+    }
+  },
+  {
+    "file": "mapping-audit(2).csv",
+    "rows": 134,
+    "blocks": {
+      "AMP": 134
+    },
+    "distinct_model_labels": 3,
+    "status_counts": {
+      "Mapped (not hardware verified)": 101,
+      "Unmapped": 9,
+      "Hidden by plugin duplicate filter: Unmapped": 21,
+      "Hidden by plugin duplicate filter: Mapped (not hardware verified)": 3
+    }
+  },
+  {
+    "file": "mapping-audit(20261207-161313).csv",
+    "rows": 43,
+    "blocks": {
+      "TRM": 43
+    },
+    "distinct_model_labels": 7,
+    "status_counts": {
+      "Mapped (not hardware verified)": 43
+    }
+  },
+  {
+    "file": "mapping-audit(20261207-161409).csv",
+    "rows": 7,
+    "blocks": {
+      "VOL": 7
+    },
+    "distinct_model_labels": 2,
+    "status_counts": {
+      "Mapped (not hardware verified)": 7
+    }
+  },
+  {
+    "file": "mapping-audit(20261207-161455).csv",
+    "rows": 54,
+    "blocks": {
+      "WAH": 54
+    },
+    "distinct_model_labels": 9,
+    "status_counts": {
+      "Mapped (not hardware verified)": 54
+    }
+  },
+  {
+    "file": "mapping-audit(20261207-161604).csv",
+    "rows": 9,
+    "blocks": {
+      "ROT": 9
+    },
+    "distinct_model_labels": 0,
+    "status_counts": {
+      "Mapped (not hardware verified)": 9
+    }
+  },
+  {
+    "file": "mapping-audit(20261207-161715).csv",
+    "rows": 135,
+    "blocks": {
+      "PHR": 135
+    },
+    "distinct_model_labels": 18,
+    "status_counts": {
+      "Mapped (not hardware verified)": 135
+    }
+  },
+  {
+    "file": "mapping-audit(20261207-161955).csv",
+    "rows": 178,
+    "blocks": {
+      "CHO": 178
+    },
+    "distinct_model_labels": 27,
+    "status_counts": {
+      "Mapped (not hardware verified)": 169,
+      "Unmapped": 9
+    }
+  },
+  {
+    "file": "mapping-audit(20261207-162124).csv",
+    "rows": 144,
+    "blocks": {
+      "CMP": 144
+    },
+    "distinct_model_labels": 19,
+    "status_counts": {
+      "Mapped (not hardware verified)": 110,
+      "Unmapped": 34
+    }
+  },
+  {
+    "file": "mapping-audit(20261207-162209).csv",
+    "rows": 17,
+    "blocks": {
+      "ENH": 17
+    },
+    "distinct_model_labels": 3,
+    "status_counts": {
+      "Mapped (not hardware verified)": 17
+    }
+  },
+  {
+    "file": "mapping-audit(20261207-162338).csv",
+    "rows": 221,
+    "blocks": {
+      "FIL": 221
+    },
+    "distinct_model_labels": 20,
+    "status_counts": {
+      "Mapped (not hardware verified)": 219,
+      "Unmapped": 2
+    }
+  },
+  {
+    "file": "mapping-audit(20261207-162539).csv",
+    "rows": 250,
+    "blocks": {
+      "FLG": 250
+    },
+    "distinct_model_labels": 32,
+    "status_counts": {
+      "Mapped (not hardware verified)": 250
+    }
+  },
+  {
+    "file": "mapping-audit(20261207-162755).csv",
+    "rows": 26,
+    "blocks": {
+      "GTE": 26
+    },
+    "distinct_model_labels": 4,
+    "status_counts": {
+      "Mapped (not hardware verified)": 26
+    }
+  },
+  {
+    "file": "mapping-audit(20261207-162915).csv",
+    "rows": 172,
+    "blocks": {
+      "GEQ": 172
+    },
+    "distinct_model_labels": 18,
+    "status_counts": {
+      "Mapped (not hardware verified)": 104,
+      "Unmapped": 68
+    }
+  },
+  {
+    "file": "mapping-audit(3).csv",
+    "rows": 2275,
+    "blocks": {
+      "AMP": 2275
+    },
+    "distinct_model_labels": 52,
+    "status_counts": {
+      "Mapped (not hardware verified)": 1703,
+      "Unmapped": 156,
+      "Hidden by plugin duplicate filter: Unmapped": 364,
+      "Hidden by plugin duplicate filter: Mapped (not hardware verified)": 52
+    }
+  },
+  {
+    "file": "mapping-audit(4).csv",
+    "rows": 8790,
+    "blocks": {
+      "AMP": 8790
+    },
+    "distinct_model_labels": 200,
+    "status_counts": {
+      "Mapped (not hardware verified)": 6590,
+      "Unmapped": 600,
+      "Hidden by plugin duplicate filter: Unmapped": 1400,
+      "Hidden by plugin duplicate filter: Mapped (not hardware verified)": 200
+    }
+  },
+  {
+    "file": "mapping-audit(5).csv",
+    "rows": 19,
+    "blocks": {
+      "DRV": 19
+    },
+    "distinct_model_labels": 3,
+    "status_counts": {
+      "Unmapped": 4,
+      "Mapped (not hardware verified)": 15
+    }
+  },
+  {
+    "file": "mapping-audit(6).csv",
+    "rows": 368,
+    "blocks": {
+      "DRV": 368
+    },
+    "distinct_model_labels": 78,
+    "status_counts": {
+      "Unmapped": 64,
+      "Mapped (not hardware verified)": 301,
+      "Hidden by plugin duplicate filter: Mapped (not hardware verified)": 3
+    }
+  },
+  {
+    "file": "mapping-audit(7).csv",
+    "rows": 893,
+    "blocks": {
+      "REV": 893
+    },
+    "distinct_model_labels": 79,
+    "status_counts": {
+      "Mapped (not hardware verified)": 878,
+      "Unmapped": 15
+    }
+  },
+  {
+    "file": "mapping-audit(9).csv",
+    "rows": 18,
+    "blocks": {
+      "PEQ": 18
+    },
+    "distinct_model_labels": 1,
+    "status_counts": {
+      "Mapped (not hardware verified)": 18
+    }
+  },
+  {
+    "file": "mapping-audit.csv",
+    "rows": 8,
+    "blocks": {
+      "AMP": 4,
+      "DLY": 2,
+      "DRV": 1,
+      "REV": 1
+    },
+    "distinct_model_labels": 4,
+    "status_counts": {
+      "System.Object[]": 8
+    }
+  }
+]
