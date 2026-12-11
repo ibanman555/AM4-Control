@@ -16,23 +16,7 @@ Hold encoder 1 for one second to enter full-screen TYPE selection. Release the e
 
 The developer confirmed immediate hardware response with the 0.2.53 encoder-priority build. The persistent router and mappings are unchanged from 0.2.51. This is development/prerelease software, not certification of every parameter. macOS development is separate and untested.
 
-**Publication in progress:** the exact 0.2.53 installer and 0.2.51 bootstrap assets have been verified locally, but are not yet hosted in a GitHub release. The [exact 0.2.53 plugin source snapshot](streamdeck/com.ibanman555.am4-control-response-test.sdPlugin) is now committed, excluding the embedded executable. The older plugin directory, Bridge source and downloads are historical; the exact installer is still pending upload. Do not use a separately built Bridge as a replacement for the embedded SD+ executable.
-
-[0.2.53 release and installation notes](docs/release-0.2.53.md) · [Mapping provenance and current audit workbook](docs/mappings/windows-0.2.53.md) · [Existing releases (historical)](https://github.com/ibanman555/AM4-Control/releases)
-
-### Existing 0.2.51 persistent-router users
-
-Install the exact 0.2.53 plugin over 0.2.51 when available. Do not rerun setup, recreate the MIDI loopback, delete the task, replace the Bridge or change Edit ports. The router stays running independently of Stream Deck.
-
-### First-time installation (0.2.51 bootstrap required)
-
-1. Use Windows 11, Stream Deck 7.1 or later and a USB-connected AM4. Create the persistent Windows MIDI Services A/B loopback as described below.
-2. Install the exact 0.2.51 plugin first. Set both AM4-Edit MIDI ports to **AM4 Control (A)**.
-3. Close any standalone Bridge, remove only its obsolete startup shortcut if present, then run the original 0.2.51 `AM4-Control-Router-Setup.ps1` in PowerShell. The script checks the installed manifest and embedded executable hash before installing the per-user `AM4 Control Router` logon task.
-4. Confirm the task is running (`.\AM4-Control-Router-Setup.ps1 -Mode Status`) and that Edit and hardware communicate. The router's editor ports use B and its hardware ports use the physical AM4.
-5. Install the exact 0.2.53 plugin over 0.2.51. Add **Open AM4 Control** to a Stream Deck + key. Back, profile switching and Stream Deck exit do not stop the router.
-
-**Important:** the original setup script refuses an installed version other than 0.2.51.0. The bootstrap follows the confirmed 0.2.51 setup and 0.2.53 upgrade; a new clean-machine end-to-end test remains pending. Do not bypass the version check.
+[Download the Windows 0.2.53 beta kit](https://github.com/ibanman555/AM4-Control/releases/download/v0.2.53-beta.1/AM4-Control-0.2.53-Windows-Beta-Quick-Start.zip). Extract the entire ZIP and follow **START-HERE.txt**. The kit includes the Stream Deck plugin, AM4-Bridge-SDPlus.exe and Windows router setup. For an existing router installation, follow the upgrade instructions in **DETAILED-INSTRUCTIONS.txt**.
 
 Enable Receive MIDI PC on the AM4 for preset stepping. Hold Tuner to invoke SAVE; press to toggle the tuner. Accessibility-dependent discovery/navigation may require a restored AM4-Edit window.
 
