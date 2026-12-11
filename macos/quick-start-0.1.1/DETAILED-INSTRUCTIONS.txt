@@ -1,0 +1,119 @@
+AM4 Control for Stream Deck + | macOS Diagnostic 0.1.1
+Installation, operation, troubleshooting and removal
+
+Requirements
+  Use a Mac with AM4-Edit, a USB-connected AM4, Stream Deck + and compatible
+  Stream Deck software. The plugin manifest targets macOS 13+ and Stream
+  Deck 7.1+. Apple's Command Line Tools compile the router for the Mac
+  running the build. The kit includes the Stream Deck plugin installer,
+  both native helper sources, scripts and the volunteer test checklist.
+
+  AM4-Edit for Mac      https://www.fractalaudio.com/am4-edit/
+  Elgato Stream Deck    https://www.elgato.com/downloads
+
+First installation
+  1. Check that Edit can already control the AM4 directly. Note its physical
+     MIDI input and output names. Test on a spare preset, then quit Edit.
+  2. Extract the ZIP in Finder. In Terminal type cd and a space, drag in the
+     folder containing START-HERE.txt and press Return. Use that directory
+     for all the commands in this guide.
+  3. To verify the kit before building, run:
+
+         shasum -a 256 -c SHA256SUMS.txt
+
+     Every listed file should say OK. To build, run:
+
+         bash Build.sh
+
+     If asked, run xcode-select --install, complete Apple's installer and
+     repeat the build. BUILD COMPLETE and Results/build.log identify a
+     successful build of build/am4-beta-router and build/am4-beta-ax-probe.
+  4. Run bash Run-Router.sh. Select the physical AM4 source and destination
+     when prompted. The router saves the selected device IDs. Wait for
+     CONNECTED before reopening Edit. Keep this Terminal open.
+  5. Set Edit's MIDI Input to AM4 Beta From Hardware and MIDI Output to
+     AM4 Beta To Hardware. The router creates both endpoints. On a spare
+     preset, move Gain in Edit and check the AM4. Then turn Gain on the AM4
+     and check Edit. The Terminal shows EDIT>HW and HW>EDIT traffic totals.
+  6. With Stream Deck open, double-click the supplied .streamDeckPlugin.
+     Under AM4 Control Mac Beta, add MIDI Route Monitor to a key and
+     SD+ Dial Test to a dial on a test Stream Deck + profile.
+
+Using the diagnostic actions
+  The key displays the router's status. BOTH WAYS means it has seen traffic
+  in each direction this session. Confirm the values with the Gain check.
+  WAIT MIDI means traffic is still needed. WAIT USB means the router is
+  waiting for the selected physical device. For OFFLINE, check whether
+  the foreground router or your installed login service is running.
+
+  Turn the dial slowly and quickly, reverse direction, then stop. Check
+  that its signed tick count follows and settles. Press the dial to reset
+  to zero. Tapping its touch segment records a touch event. The Mac dial
+  changes a local count only. Use Edit or the physical AM4 for Gain.
+
+Next session or optional login startup
+  For manual startup, quit Edit, run bash Run-Router.sh in the kit folder,
+  wait for the saved AM4 and reopen Edit. If the same 0.1.1 router is
+  already running, use it for this test.
+
+  To start at sign-in, first confirm that both directions work manually.
+  Quit Edit and press Control-C in the foreground router Terminal. Then run:
+
+      bash Router-Service.sh install
+
+  Type INSTALL at the prompt. The per-user LaunchAgent starts the router
+  independently of Stream Deck. Check its state with:
+
+      bash Router-Service.sh status
+
+  Reopen Edit, check its two virtual ports and repeat the Gain checks.
+  Repeat after signing out and back in. Record whether Edit retained the
+  port selections. Run only one instance of the router.
+
+If something goes wrong
+  Build.sh cannot be found: run ls. If Build.sh is absent, repeat the
+  folder drag with the extracted folder containing START-HERE.txt.
+  No physical AM4 ports: check USB, power and Audio MIDI Setup. Confirm
+  the physical connection works in Edit and quit Edit before retrying.
+  Wrong saved device or changed ports: quit Edit and stop the foreground
+  router (or remove the login service as described below). Reselect with
+  bash Run-Router.sh --configure and retest in the foreground.
+  A lock or duplicate endpoint: check the existing router Terminal and
+  bash Router-Service.sh status before starting another instance.
+  Counters move in just one direction: recheck the two different port
+  names in Edit, then change Gain on each side.
+  Can't drop the dial action: select the Stream Deck +, switch to Dials,
+  and drop SD+ Dial Test on a dial position. Use Keys for the monitor.
+
+Optional test results
+  Use Test-Report-Template.txt to record PASS, FAIL or NOT TESTED.
+  To capture the controls exposed by Edit, select AMP > Amp in Edit. In
+  a second Terminal tab in the kit folder, run:
+
+      bash Capture-AX.sh AMP-Amp
+
+  If you choose to allow this read-only capture, use System Settings >
+  Privacy & Security > Accessibility for the requesting Terminal or helper.
+  The ordinary routing and dial tests can run independently of this step.
+
+  To prepare a report, run bash Collect-Results.sh. Finder opens Results.
+  Complete Results/Test-Report.txt. Review the logs and remove anything
+  private, including personal preset names, before typing ZIP at the
+  Terminal prompt. The script creates a local ZIP you can share privately.
+
+Restore direct MIDI and remove
+  1. Quit AM4-Edit. Stop the foreground router with Control-C. If using
+     the login service instead, run bash Router-Service.sh remove and type
+     REMOVE. Check bash Router-Service.sh status for the unloaded service.
+  2. Reopen Edit. Restore the original physical MIDI input and output you
+     recorded during setup. Check Gain from both Edit and the hardware.
+  3. Remove the two diagnostic actions and uninstall AM4 Control Mac Beta
+     using Stream Deck's plugin controls. Revoke any Accessibility
+     permission you added solely for the optional capture.
+  4. After service removal, keep any test reports you want. Trash the
+     extracted kit and, for full cleanup, remove the beta's saved ports,
+     service copy and logs via Finder > Go > Go to Folder:
+
+         ~/Library/Application Support/AM4-Control-Mac-Beta
+
+  Uninstalling the plugin alone leaves the optional login service installed.

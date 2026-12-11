@@ -1,0 +1,60 @@
+AM4 Control for Stream Deck + | macOS Diagnostic 0.1.1
+Quick start
+
+Use this kit to check two connections. First, turn Gain in AM4-Edit and
+on the AM4 to check that each display follows the other. Then turn a
+Stream Deck + dial and watch its local tick count on the touch strip.
+Editing AM4 parameters from the Mac deck is still in development.
+
+1. Get ready
+   Connect a Fractal AM4 and Stream Deck + by USB. The plugin targets
+   macOS 13 or later and requires Stream Deck software 7.1 or later.
+   Open AM4-Edit with its usual physical MIDI ports. On a spare preset,
+   check Gain in both directions. Write down Edit's MIDI Input and MIDI
+   Output names so you can restore them later. Quit AM4-Edit.
+
+2. Extract and build
+   Double-click the ZIP in Finder. In Terminal, type cd followed by a space,
+   drag in the EXTRACTED folder containing Build.sh, then press Return.
+   Run this command once to build both native helpers on your Mac:
+
+       bash Build.sh
+
+   If the script asks for Apple's Command Line Tools, run this command,
+   finish Apple's installation, then run bash Build.sh again:
+
+       xcode-select --install
+
+3. Start the router
+   After BUILD COMPLETE, run:
+
+       bash Run-Router.sh
+
+   Press Return at the prompt. Select the source (from the physical AM4)
+   and destination (to the same AM4). Leave this Terminal open.
+   Look for CONNECTED.
+
+4. Connect AM4-Edit
+   Open Edit's MIDI preferences and select these ports exactly:
+
+       MIDI Input     AM4 Beta From Hardware
+       MIDI Output    AM4 Beta To Hardware
+
+   Change Gain slightly in Edit, then on the AM4. Check the other display
+   each time.
+
+5. Install the plugin
+   With Stream Deck open, double-click the included
+   AM4-Control-Mac-Beta-0.1.1.streamDeckPlugin in Finder and accept.
+   On a test profile for your Stream Deck +, find AM4 Control Mac Beta:
+
+       Keys   Drag MIDI Route Monitor to a key. Look for BOTH WAYS after
+              MIDI traffic in both directions.
+       Dials  Drag SD+ Dial Test to a dial. Turn it both ways to count
+              ticks on the strip. Press the dial to reset the count.
+
+When you're done, quit Edit and press Control-C in the router Terminal.
+Reopen Edit, restore its two original physical ports and repeat the direct
+Gain check. For optional login startup, troubleshooting, reports or full
+removal, open DETAILED-INSTRUCTIONS.txt. The included Mac checklist is
+Test-Report-Template.txt.

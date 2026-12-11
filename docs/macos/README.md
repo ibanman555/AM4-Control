@@ -2,6 +2,10 @@
 
 Windows 0.2.53 is the user-confirmed baseline. GitHub Actions compiled the 0.1.1 diagnostic router and AX probe with the Apple SDK. Physical USB routing, AX discovery in AM4-Edit, Stream Deck input and hardware latency await volunteer testing. This is not a full controller or a compatibility announcement.
 
+## Public quick-start package
+
+[Download macOS diagnostic 0.1.1](https://ibanman555.github.io/AM4-Control/downloads/AM4-Control-0.1.1-macOS-Diagnostic-Quick-Start.zip). Extract the ZIP, then open **START-HERE.txt**. The [detailed guide](../../macos/quick-start-0.1.1/DETAILED-INSTRUCTIONS.txt) covers routing, deck actions, login startup and complete removal. Run `python3 macos/quick-start-0.1.1/package.py` from the repo root to reproduce the public ZIP in `macos/kits/` from the verified volunteer kit.
+
 ## Layout
 
 - `macos/beta/`: original 0.1.0 diagnostic source, scripts, images, tests and instructions preserved byte-for-byte. The original packaged diagnostic plugin is intentionally release-only; its hash remains in the original SHA256SUMS. Use the original volunteer ZIP to validate all 26 kit files, including the packaged plugin.
