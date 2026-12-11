@@ -40,8 +40,7 @@ internal static partial class Program
                 capture.Packet(false, new byte[]{0xf0,0xf7});
                 if (!capture.Summary().StartsWith("EDIT>HW 1 ")) throw new Exception("Capture cap interrupted counters");
             }
-            using var liveReader = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-                if (liveReader.Length != 0) throw new Exception("Capture cap failed");
+            if (new FileInfo(path).Length != 0) throw new Exception("Capture cap failed");
             using (File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
             using (var capture = new Capture(path))
                 capture.Packet(true, new byte[]{0xf0,0xf7});
