@@ -1,8 +1,17 @@
-# AM4 Control for Stream Deck +
+# AM4 Control for Stream Deck + on Windows and macOS
 
-[Plugin website, downloads, and setup](https://ibanman555.github.io/AM4-Control/)
+Use a Stream Deck + with a Fractal AM4 and AM4-Edit. Choose a kit for your computer.
 
-Control a Fractal Audio AM4 from one Stream Deck + key on Windows. Press **Open AM4 Control** to see the preset’s four blocks on the top row, in the same order as AM4-Edit.
+| Platform | What you can do | Download |
+| --- | --- | --- |
+| Windows 11 x64 PC | Select preset blocks, turn dials to edit mapped parameters and see their values on the touch strip. | [Windows controller beta 0.2.53](https://github.com/ibanman555/AM4-Control/releases/download/v0.2.53-beta.1/AM4-Control-0.2.53-Windows-Beta-Quick-Start.zip) |
+| Mac (macOS 13+ target) | Monitor MIDI traffic between AM4-Edit and the AM4. Test encoder input with a local tick counter. AM4 parameter editing from the Mac deck is in development. | [macOS diagnostic quick start 0.1.1](https://ibanman555.github.io/AM4-Control/downloads/AM4-Control-0.1.1-macOS-Diagnostic-Quick-Start.zip) |
+
+Extract the complete ZIP and open **START-HERE.txt**. Each kit includes its Stream Deck plugin installer, router setup, testing instructions and removal steps. [Windows setup](https://ibanman555.github.io/AM4-Control/#setup) · [Mac setup](https://ibanman555.github.io/AM4-Control/#mac-setup)
+
+## Using the Windows controller
+
+Press **Open AM4 Control** to see the preset’s four blocks on the top row, in the same order as AM4-Edit.
 
 Select a block and turn its four encoders. The touchscreen shows each parameter’s name, current value and meter above its encoder. Swipe left for the next four parameters, swipe right to go back, or press **Back** to return to your usual profile. Controls follow the selected amp model or effect automatically. Pitch (PIT) now has 38 addresses confirmed from actual editor writes, including voice controls, harmony, tempo, key, scale and tracking. NAM and some Pitch, Cab and other model-specific parameters remain unmapped or unverified.
 
@@ -14,7 +23,7 @@ Hold encoder 1 for one second to enter full-screen TYPE selection. Release the e
 
 ## Current Windows development baseline — 0.2.53
 
-The developer confirmed immediate hardware response with the 0.2.53 encoder-priority build. The persistent router and mappings are unchanged from 0.2.51. This is development/prerelease software, not certification of every parameter. macOS development is separate and untested.
+The developer confirmed immediate hardware response with the 0.2.53 encoder-priority build. The persistent router and mappings are unchanged from 0.2.51. This is development/prerelease software, not certification of every parameter. The public Windows beta installs version 0.2.53.1 with diagnostic logging disabled.
 
 [Download the Windows 0.2.53 beta kit](https://github.com/ibanman555/AM4-Control/releases/download/v0.2.53-beta.1/AM4-Control-0.2.53-Windows-Beta-Quick-Start.zip). Extract the entire ZIP and follow **START-HERE.txt**. The kit includes the Stream Deck plugin, AM4-Bridge-SDPlus.exe and Windows router setup. For an existing router installation, follow the upgrade instructions in **DETAILED-INSTRUCTIONS.txt**.
 
