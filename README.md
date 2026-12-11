@@ -4,7 +4,7 @@ Use a Stream Deck + with a Fractal AM4 and AM4-Edit. Choose a kit for your compu
 
 | Platform | What you can do | Download |
 | --- | --- | --- |
-| Windows 11 x64 PC | Select preset blocks, turn dials to edit mapped parameters and see their values on the touch strip. | [Windows controller beta 0.2.53](https://github.com/ibanman555/AM4-Control/releases/download/v0.2.53-beta.1/AM4-Control-0.2.53-Windows-Beta-Quick-Start.zip) |
+| Windows 11 x64 PC | Select preset blocks, turn dials to edit mapped parameters and see their values on the touch strip. | [Windows controller beta 2](https://github.com/ibanman555/AM4-Control/releases/download/v0.2.53-beta.2/AM4-Control-0.2.53-Windows-Beta-2.zip) |
 | Mac (macOS 13+ target) | Monitor MIDI traffic between AM4-Edit and the AM4. Test encoder input with a local tick counter. AM4 parameter editing from the Mac deck is in development. | [macOS diagnostic quick start 0.1.1](https://ibanman555.github.io/AM4-Control/downloads/AM4-Control-0.1.1-macOS-Diagnostic-Quick-Start.zip) |
 
 Extract the complete ZIP and open **START-HERE.txt**. Each kit includes its Stream Deck plugin installer, router setup, testing instructions and removal steps. [Windows setup](https://ibanman555.github.io/AM4-Control/#setup) · [Mac setup](https://ibanman555.github.io/AM4-Control/#mac-setup)
@@ -23,11 +23,11 @@ Hold encoder 1 for one second to enter full-screen TYPE selection. Release the e
 
 ## Current Windows development baseline — 0.2.53
 
-The developer confirmed immediate hardware response with the 0.2.53 encoder-priority build. The persistent router and mappings are unchanged from 0.2.51. This is development/prerelease software, not certification of every parameter. The public Windows beta installs version 0.2.53.1 with diagnostic logging disabled.
+The developer confirmed immediate hardware response with the 0.2.53 encoder-priority build. The persistent router and mappings are unchanged from 0.2.51. This is development/prerelease software, not certification of every parameter. Windows beta 2 includes plugin 0.2.53.1 and an updated SD+ Bridge. At the start of each session, the Bridge replaces `%LOCALAPPDATA%\AM4-Control\Bridge-SDPlus\Bridge.log`. It records up to 500,000,000 bytes, then continues routing MIDI. Copy the log before restarting the Bridge if you want to keep it.
 
-[Download the Windows 0.2.53 beta kit](https://github.com/ibanman555/AM4-Control/releases/download/v0.2.53-beta.1/AM4-Control-0.2.53-Windows-Beta-Quick-Start.zip). Extract the entire ZIP and follow **START-HERE.txt**. The kit includes the Stream Deck plugin, AM4-Bridge-SDPlus.exe and Windows router setup. For an existing router installation, follow the upgrade instructions in **DETAILED-INSTRUCTIONS.txt**.
+[Download the Windows 0.2.53 beta kit](https://github.com/ibanman555/AM4-Control/releases/download/v0.2.53-beta.2/AM4-Control-0.2.53-Windows-Beta-2.zip). Extract the entire ZIP and follow **START-HERE.txt**. The kit includes the Stream Deck plugin, AM4-Bridge-SDPlus.exe and Windows router setup. For a router installed from public beta 1, quit Edit and Stream Deck, run **Update-Router.cmd**, and type **UPDATE** to keep the existing port settings. Use **Install-Router.cmd** for a fresh installation.
 
-[Windows beta controls and lifecycle checklist](docs/AM4-Control-0.2.53-BETA-TEST-CHECKLIST.txt)
+[Windows beta controls and lifecycle checklist](windows/bridge-log/package/BETA-TEST-CHECKLIST.txt)
 
 Enable Receive MIDI PC on the AM4 for preset stepping. Hold Tuner to invoke SAVE; press to toggle the tuner. Accessibility-dependent discovery/navigation may require a restored AM4-Edit window.
 

@@ -1,5 +1,7 @@
 # Windows 0.2.53 — confirmed development baseline
 
+[Current Windows beta 2 with capped Bridge logging](https://github.com/ibanman555/AM4-Control/releases/download/v0.2.53-beta.2/AM4-Control-0.2.53-Windows-Beta-2.zip). Existing public beta 1 routers can use Update-Router.cmd. The original development and beta 1 records follow.
+
 [Download the Windows 0.2.53 beta kit](https://github.com/ibanman555/AM4-Control/releases/download/v0.2.53-beta.1/AM4-Control-0.2.53-Windows-Beta-Quick-Start.zip). Extract the entire ZIP and follow **START-HERE.txt**. The kit includes the Stream Deck plugin, AM4-Bridge-SDPlus.exe and Windows router setup. For an existing router installation, follow the upgrade instructions in **DETAILED-INSTRUCTIONS.txt**.
 
 [Download the expanded Windows beta test checklist](AM4-Control-0.2.53-BETA-TEST-CHECKLIST.txt). It adds 20 control checks for the published no-file-log beta, including encoder pushes, TYPE selection, bypass, preset stepping and tuner/save. The timings and diagnostic log paths below apply to the original instrumented development build.
