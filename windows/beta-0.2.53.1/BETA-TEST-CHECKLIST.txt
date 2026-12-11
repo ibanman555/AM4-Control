@@ -1,0 +1,42 @@
+AM4 CONTROL 0.2.53 WINDOWS BETA (.53.1 no-file-log build)
+Return this checklist to the developer. Do not attach MIDI or latency logs.
+
+Tester:
+Windows edition/version/build:
+CPU architecture (Intel/AMD x64):
+Stream Deck software version:
+Stream Deck + firmware:
+AM4 firmware:
+AM4-Edit version:
+Windows MIDI Services tools version (if known):
+
+Mark PASS, FAIL or NOT TESTED for each item. Include short observations.
+[ ] Fresh installation, persistent A/B loopback created successfully
+[ ] Router installer SHA-256 and built-in self-test passed
+[ ] All four ports selected correctly; task and single process running
+[ ] AM4-Edit on side A and hardware synchronize before plugin installation
+[ ] Plugin installed and Open AM4 Control launches correct profile
+[ ] AMP Gain adjusts instantly on hardware in both directions
+[ ] Slow/fast encoder turns, direction reversal and abrupt stop work correctly
+[ ] Bass and an effect parameter adjust correctly
+[ ] Edit/hardware changes update Stream Deck values (note perceived delay)
+[ ] Gain adjustments work with Edit minimized; restore to verify value
+[ ] Parameter groups, section taps, channel/scene buttons work as expected
+[ ] Preset navigation, bypass hold, tuner, TYPE and SAVE (test preset only)
+[ ] Back returns to normal profile without interrupting Edit and hardware
+[ ] Reopen AM4 Control with no Preferences popup
+[ ] Quit Stream Deck completely; Edit still controls hardware
+[ ] Reopen Edit; hardware and plugin synchronize
+[ ] Reconnect AM4 USB; router recovers without manual start
+[ ] Restart PC/sign in; router starts automatically and A/B remain available
+[ ] After 10-15 minutes, Router-Status.cmd shows no new/growing AM4 logs
+[ ] (End of testing only) Uninstall plugin, restore Edit physical ports,
+    remove router; task/exe/settings absent; direct Edit works again
+
+Any mapping issues (block, model, section, parameter name):
+
+Any setup/operation error (exact on-screen message):
+
+Responsiveness vs AM4 physical knob:
+
+Other notes:

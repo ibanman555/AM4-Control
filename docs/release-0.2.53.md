@@ -4,6 +4,8 @@
 
 [Download the expanded Windows beta test checklist](AM4-Control-0.2.53-BETA-TEST-CHECKLIST.txt). It adds 20 control checks for the published no-file-log beta, including encoder pushes, TYPE selection, bypass, preset stepping and tuner/save. The timings and diagnostic log paths below apply to the original instrumented development build.
 
+The [published beta source and installer scripts](../windows/beta-0.2.53.1/) correspond to manifest 0.2.53.1. The [build notes](../windows/beta-0.2.53.1/Developer-Notes.txt) identify the Bridge source revision embedded in the original executable and document the beta logging changes. Use the complete release ZIP for installation.
+
 The hashes and bootstrap procedure below document the earlier development package. The published beta kit has its own SHA256SUMS.txt and installation procedure.
 
 ## Exact artifacts (SHA-256)

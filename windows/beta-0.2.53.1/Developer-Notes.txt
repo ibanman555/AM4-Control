@@ -1,0 +1,79 @@
+AM4 Control Windows beta 0.2.53.1 - build and validation notes
+===========================================================
+
+Baseline: developer-confirmed 0.2.53 Encoder Priority Test, manifest 0.2.53.0.
+Original plugin SHA-256:
+e1aa03752ae730dd23afc6b632fae77dddbadb93dfff478bb97cca8e8f7a253e
+This package is a logging-disabled derivative, not the original tested binary.
+No GitHub or current installed configuration was changed in creating it.
+
+Plugin UUID com.ibanman555.am4-control-response-test and profile
+am4-control-layout-3 are unchanged. All action IDs, profile entries, graphics,
+UIA worker, direct MIDI mappings, resolver and scheduler are retained.
+Changed JS: blocks.js trace function becomes no-op; managed.js trace becomes
+no-op; plugin.js reply file append removed; latency.js retains timing/scope API
+but no trace buffer, timer, disk writer or exit flush. Manifest description
+and fourth component of version changed to distinguish the beta. Embedded
+old setup and Bridge removed; this distribution installs the Bridge separately.
+Original 0.2.53 900 ms layout interval / 400 ms motion quiet policy retained.
+Original Bridge setup was locked to 0.2.51; new standalone setup avoids this.
+
+Bridge baseline SHA-256:
+b2012bf7530d3110d6216bc201e738be47999aae4513fb559ed5407b9ae1fb86
+Product version of embedded assembly:
+0.3.5+187c26ed13329935ccb1476239ab0dde4a299652
+Source commit retrieved and verified to exist in repository:
+https://github.com/ibanman555/AM4-Control/commit/187c26ed13329935ccb1476239ab0dde4a299652
+Program.cs Capture class at this commit calls File.CreateText unconditionally.
+There is no implemented --no-log switch in that source. The original unsigned
+self-contained executable was modified directly rather than substituting a
+newly built router of unknown behavior. The matching source commit is an
+important new provenance finding, not proof that the original binary was
+built from a clean tree. For a future formal release, rebuild from this source
+with the equivalent logging changes and perform hardware regression tests.
+
+Binary patch: original uncompressed main assembly begins at byte 9646080,
+size 50688 within .NET bundle v6. PE metadata identified type Capture, method
+rows 85 (.ctor), 86 (Event), 87 (Packet), 89 (Dispose). Original assembly is
+IL-only, no strong name, no native ReadyToRun header. Outer apphost unsigned.
+Only those four methods' IL code size fields and code bytes were changed;
+all other bytes of the 92,966,499-byte EXE verified unchanged. No MIDI/pipe/
+route/gain/direct-dial/reconnect or port-selection code was changed.
+- .ctor: call the original System.Object base constructor, then return. No
+  BlockingCollection, background writer or File.CreateText.
+- Event: return immediately.
+- Packet: retain all four in-memory packet/SysEx counter increments and their
+  branch targets, return at the former start of formatting/recording.
+- Dispose: return immediately (no file, writer or queue exists).
+- Summary: unchanged. Console status still exists; startup hides console
+  without redirecting output to a file. The inherited 'Session log:' path
+  message is only displayed in interactive setup; no file is created there
+  by Capture. The original self-test creates a temporary empty filename;
+  installer runs it with isolated temporary directory and removes it.
+
+No-log EXE SHA-256:
+896c94a87c55058d429c4a3cac70dc2cdb494035cb16cd7e187e2d876bd46fa3
+
+Validation performed here (Linux container):
+- Exact original input hash and assembly/bundle structure verified.
+- Patched IL method headers, branch targets and preserved bytes checked.
+- Plugin ZIP integrity, identical mappings and all unchanged entries checked.
+- All JS source syntax checks and 7 encoder idle scheduling assertions passed.
+- No-log latency module exercised with disk write functions trapped.
+- Mocked launcher/Back/close lifecycle checks passed; only startup task
+  requests were made; disconnect remained client-only.
+- Static review of setup/task/removal guards and no diagnostic file writes.
+- Windows execution, PowerShell runtime, modified EXE self-test, real MIDI,
+  installation/reboot and uninstall have NOT been verified here. The setup
+  runs the original --self-test first and refuses registration on failure.
+  The modified beta needs a Windows hardware smoke test before wider sharing.
+
+Task design: per-user interactive logon, hidden PowerShell supervisor with
+mutex and process duplicate guard, launches standalone EXE --streamdeck,
+no output redirection, no log. Registered task is idempotently requested by
+plugin (same tested lifecycle). Back/quit never stops the router. Setup
+uses exact hash, fresh ownership marker, existing task/config/process guards,
+interactive port selection and checks on the resulting device IDs. Removal
+requires explicit confirmation, removes owned router files, task, config
+and HKCU uninstall entry; Stream Deck plugin and manually created MIDI
+loopback are removed by the documented UI steps, not automatically.

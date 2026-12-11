@@ -1,0 +1,365 @@
+AM4 CONTROL FOR STREAM DECK +
+WINDOWS BETA | 0.2.53 (installed version 0.2.53.1)
+Fresh installation, operation, troubleshooting and complete removal
+==================================================================
+
+IMPORTANT: This is a private beta derived from the developer's working
+0.2.53 configuration. The original 0.2.53 performance improvements and
+parameter mappings are retained. The .1 suffix identifies the no-file-log
+variant and avoids confusion with the instrumented 0.2.53 build.
+
+The beta's plugin and router do not intentionally write MIDI capture,
+latency, or lifecycle log files. The router still saves four MIDI device IDs
+in a small settings file. Windows, Stream Deck and AM4-Edit may maintain
+their own normal system/application logs; this package does not disable them.
+The modified executable and new setup/removal utilities have not yet been
+run on Windows by the packager. A built-in executable self-test is required
+before startup registration. Live operation must be beta-tested.
+
+READ THIS BEFORE STARTING
+------------------------
+Use a Windows 11 x64 (Intel/AMD) PC; current supported Windows 11 25H2 or
+later with Windows MIDI Services enabled is recommended. Windows on ARM,
+Windows 10 and macOS are not supported by this package. Use current AM4-Edit
+and Stream Deck software (7.1 or later, as required by the plugin manifest).
+A physical Elgato Stream Deck + and a USB-connected Fractal Audio AM4 are
+required. The Bridge is a self-contained Windows x64 executable; no separate
+.NET SDK, Bome, loopMIDI, MIDI Patchbay routing or MidiFire is needed.
+
+The package is intended for a fresh installation. Do not run this installer
+on an already working AM4 Control router installation. It deliberately
+refuses to overwrite an existing router, saved ports, or startup task.
+
+Before testing: save/back up your important AM4 presets, and keep monitoring
+volume low. Encoder and type changes are real hardware changes. Do not use
+this beta for a critical live performance until you have verified it.
+
+CONTENTS
+--------
+AM4-Control-0.2.53-Windows-Beta.streamDeckPlugin  - plugin installer
+AM4-Bridge-SDPlus.exe                           - standalone no-file-log router
+Install-Router.cmd                             - first-time setup/startup
+Router-Status.cmd                              - status and no-log check
+Uninstall-Router.cmd                           - remove installed router
+Router-Setup.ps1                               - helper used by the three CMDs
+BETA-TEST-CHECKLIST.txt                        - report without diagnostic logs
+Developer-Notes.txt                            - build changes/limitations
+SHA256SUMS.txt                                 - package file integrity
+
+1. PREPARE WINDOWS, AM4-EDIT AND STREAM DECK
+--------------------------------------------
+1. Download and save the ZIP. In File Explorer, right-click it, choose
+   Extract All, and extract it to a normal folder (e.g. Downloads\AM4 Beta).
+   Do not launch files while browsing inside the ZIP. Keep all files together.
+2. Install/update Stream Deck from https://www.elgato.com/downloads.
+   Install the official Fractal AM4/VP4 Windows USB driver from
+   https://www.fractalaudio.com/am4-downloads/ if not already installed.
+   AM4-Edit requires this driver on Windows. Then install AM4-Edit from
+   https://www.fractalaudio.com/am4-edit/. Follow Fractal's driver and editor
+   installation instructions.
+3. Connect and power on the AM4 over USB. Connect Stream Deck + directly to
+   the computer if possible. Launch AM4-Edit with the original physical MIDI
+   ports to confirm that the hardware and Edit already communicate.
+   Save any wanted changes and completely close AM4-Edit.
+4. Install the official Windows MIDI Services tools if not present:
+   https://aka.ms/midireleases
+   Current supported Windows builds include the MIDI service itself;
+   the tools provide the Settings and Loopback Setup interfaces. Follow
+   Microsoft's installation/update/restart instructions for your build.
+   Do not install unofficial MIDI drivers or change global MIDI registry
+   settings for this beta. More information:
+   https://microsoft.github.io/MIDI/
+5. Open Windows MIDI Settings. If the service is not running, follow the
+   official Settings/troubleshooter instructions to enable it. On systems
+   with a service mode selector, use full Windows MIDI Services, not legacy
+   mode. Reboot if Windows requests it. Check with PowerShell:
+       midi service status
+   State should be Running. If 'midi' is not recognized, install the console
+   tool from the official tools package, reopen PowerShell, or use Settings.
+6. If you have previously installed any AM4 router, stop and remove that
+   version using its own instructions before starting a fresh beta install.
+   Preserve copies of your original installer and configuration as desired.
+   Check Win+R > shell:startup and shell:common startup for OLD AM4 Bridge
+   shortcuts; remove only old AM4 Control Bridge/Router shortcuts that you
+   own. Do not remove other startup items. The beta does not need a shortcut.
+
+2. CREATE A PERSISTENT MIDI LOOPBACK PAIR (ONE TIME)
+---------------------------------------------------
+This is required even when AM4-Edit can already connect directly by USB.
+The router is the only path between Edit and the physical AM4 during beta use.
+
+1. Close AM4-Edit, older Bridge processes and any other MIDI applications
+   that would be affected by a MIDI service restart. Do not restart the
+   MIDI service during a performance or recording session.
+2. Open Windows MIDI Settings. Under Configurations (older tools: Global
+   MIDI Settings > Configuration file), check whether an active configuration
+   is already selected. If so, keep it. Do not overwrite your other MIDI
+   settings or choose a blank config unnecessarily.
+3. If no configuration is active, create a new configuration called AM4
+   Control, select Use this one (older tools: Use this file), and restart
+   the MIDI service as prompted. Use the standard admin approval if needed.
+4. Open Windows MIDI Loopback Setup (older tools: MIDI 2.0 Loopback Endpoints).
+   Create a MIDI 2.0 bidirectional loopback pair with the base name:
+       AM4 Control
+   Leave the unique identifier automatically generated and the A and B
+   custom names blank. Do not create a MIDI 1.0 basic/single loopback.
+5. Ensure Keep this loopback after a restart (older wording: Retain this
+   loopback pair across service restarts/reboots) is checked, then create it.
+   If it is unavailable, make sure a configuration is active. Do not create
+   a second copy of an existing AM4 Control pair. If an existing correct
+   persistent pair is present, reuse it instead.
+6. Verify that these two endpoints are present:
+       AM4 Control (A)
+       AM4 Control (B)
+   They should both appear as input and output ports to legacy MIDI apps.
+   Optional read-only PowerShell checks:
+       midi enumerate endpoints
+       midi enumerate legacy
+   You should also see physical AM4 MIDI In and AM4 MIDI Out. If Windows
+   does not show the physical AM4 under the service, stop and troubleshoot
+   USB/MIDI before proceeding. The beta installer expects the tested KSA
+   physical device and MIDI 2.0 loopback B IDs.
+7. Restart Windows once if you want to verify persistence before installing.
+   The same pair must still be present after restart. Do not recreate it
+   each boot; the saved Windows device identifiers are used by the router.
+
+Official Microsoft setup references:
+https://microsoft.github.io/MIDI/tools/settings/
+https://microsoft.github.io/MIDI/tools/midiloopbacksetup/
+
+3. INSTALL AND CONFIGURE THE BRIDGE
+-----------------------------------
+The Bridge will be installed as a standalone executable for your Windows
+user, not in Stream Deck's plugin folder. Its startup task is named
+AM4 Control Router. It starts at Windows sign-in and runs independently.
+
+1. Keep AM4-Edit CLOSED during setup, keep the AM4 powered on and connected,
+   and make sure MIDI Services is running. Quit Stream Deck from the system
+   tray if an older AM4 Control plugin is present.
+2. From the extracted folder, double-click Install-Router.cmd. Run normally
+   as the same Windows user who will run Stream Deck and Edit. Do not run as
+   a different administrator account. If your organization's policies prevent
+   PowerShell or scheduled tasks, contact the administrator; do not bypass
+   enterprise security controls. The CMD uses a process-local execution policy
+   setting only, not a permanent system policy change.
+3. Type INSTALL when asked. The installer verifies the supplied executable's
+   SHA-256 hash and runs its built-in self-test with a temporary scratch folder.
+   The test checks internal pipe/control logic; it does not connect to MIDI
+   hardware. If it fails, stop and report the on-screen error. No startup
+   task should be registered in that case.
+4. A second console window opens for the Bridge's first-time port selection.
+   The four selections MUST be, in this order:
+
+       FROM hardware (physical AM4 input)  : AM4 MIDI In
+       TO hardware   (physical AM4 output) : AM4 MIDI Out
+       FROM editor   (bridge side B input) : AM4 Control (B)
+       TO editor     (bridge side B output): AM4 Control (B)
+
+   When the correct port is shown in the prompt's brackets, press Enter to
+   accept that default. Otherwise type the number beside the exact correct
+   port name. Numbers differ from PC to PC. Do not select AM4 Control (A)
+   for the Bridge, and do not choose another MIDI interface.
+5. Wait for the Bridge console to say Connected. Open AM4-Edit on side A.
+   Ctrl+C to finish. (This message is from the original Bridge.) The
+   console may also display a proposed 'Session log:' path: it is inherited
+   console text only; file capture has been disabled in this beta.
+6. Press Ctrl+C in the BRIDGE console, not the original setup window.
+   The Bridge should exit normally after saving the selected port IDs.
+   Return to the setup window. The setup verifies the port layout and
+   registers the hidden, per-user scheduled task, then starts it.
+7. Confirm the setup reports that the Bridge is running. Double-click
+   Router-Status.cmd if needed. It should report the expected executable
+   hash, a Running task, one installed Bridge process, and a port settings
+   file. If a test fails, read section 8. Do not repeatedly run the installer
+   over an incomplete or existing installation; use the removal procedure.
+
+Installed paths (for the current Windows user):
+  %LOCALAPPDATA%\AM4-Control\PersistentRouter\AM4-Bridge-SDPlus.exe
+  %LOCALAPPDATA%\AM4-Control\PersistentRouter\Run-Router.ps1
+  %LOCALAPPDATA%\AM4-Control\PersistentRouter\Router-Setup.ps1
+  %LOCALAPPDATA%\AM4-Control\Bridge-SDPlus\ports.txt
+  Startup task: \AM4 Control Router
+  Installed apps entry: AM4 Control Router (Windows beta)
+
+Do not launch the executable again manually while the task is running.
+
+4. CONNECT AM4-EDIT TO THE ROUTER (ONE TIME)
+--------------------------------------------
+1. Launch AM4-Edit. Open Settings > Preferences > General (the MIDI input
+   and output selectors). If the hardware is not detected at first, that is
+   expected until you select the correct virtual ports.
+2. Select AM4 Control (A) for BOTH the MIDI input and MIDI output.
+   Close Preferences. If necessary close and reopen Edit to apply the choice.
+3. Confirm that Edit now reads the AM4 preset. Change Gain a small amount in
+   Edit; check that the hardware follows. Then change Gain on the hardware;
+   verify that Edit follows. Restore the original value or use a test preset.
+4. Leave the MIDI ports on AM4 Control (A) permanently while using the beta.
+   There is no need to switch ports each time you open the Stream Deck profile.
+
+Routing summary (both directions):
+
+   AM4-Edit -- AM4 Control (A) <==loopback==> AM4 Control (B)
+                                                        |
+                                          AM4 Bridge (persistent)
+                                             /             \
+                                  AM4 USB hardware     Stream Deck +
+
+The task uses the physical MIDI ports to communicate with the hardware,
+passes Edit traffic through B, and serves the plugin over a local named pipe.
+The router MUST remain running for Edit to communicate through A.
+
+5. INSTALL THE STREAM DECK + PLUGIN
+-----------------------------------
+1. Start the Stream Deck software and select the physical Stream Deck +.
+2. Double-click AM4-Control-0.2.53-Windows-Beta.streamDeckPlugin from the
+   extracted folder. Accept the installation confirmation. The plugin name
+   is AM4 Control; installed version is 0.2.53.1. The same plugin UUID and
+   layout used by the working build are retained. This is not a Marketplace
+   signed release; only install if you trust the source and the hash matches.
+3. In the action list, find the AM4 Control category. Drag Open AM4 Control
+   onto a free KEY (not an encoder) in your usual Stream Deck + profile.
+   The plugin's dedicated profile is installed automatically; there is no
+   need to manually import or recreate its layout.
+4. In AM4-Edit, open FX Edit and leave its window restored for initial
+   discovery. Press the Open AM4 Control key on Stream Deck +.
+5. The four top keys should show the preset's blocks in Edit order, with
+   their colors. Press AMP or another block. The four encoder displays should
+   show the parameter names, values and meters. Test a small Gain change.
+6. To leave, press Back. The plugin disconnects its active control client;
+   the persistent Bridge remains running, and Edit stays connected.
+   Closing the Stream Deck software also leaves the router running.
+
+6. USING THE CONTROLS
+---------------------
+- Top four keys: select the four preset blocks. Hold a block key for one
+  second to toggle bypass where supported.
+- Turn encoders: adjust the four displayed parameters. Swipe left/right on
+  the touchscreen for the next/previous group of four. Tap the left/right
+  part of the strip to change parameter section.
+- Press encoder 1 / 2: previous / next block channel.
+- Press encoder 3 / 4: previous / next scene.
+- Hold encoder 1 for one second to enter the latched TYPE screen; release,
+  turn to browse types, then press encoder 1 again to exit. Changing model
+  type can reset parameters; use a backed-up test preset.
+- Preset Down / Up: step within A1 through Z4. For MIDI preset stepping,
+  enable Receive MIDI PC on the AM4; the supplied router defaults to channel 1.
+- Tuner: press to toggle Edit's tuner, hold for one second to invoke SAVE.
+  Save only intentional changes. Some UI-dependent functions need Edit
+  restored and accessible; do not assume every function works minimized.
+- Disabled parameters retain their slots. Unmapped parameters are not
+  adjustable; not every NAM or model-specific parameter is verified.
+- Encoder command prioritization reduces waits behind routine layout scans.
+  Edit's periodic hardware feedback can still lag the physical knob. This
+  beta does not claim to eliminate AM4-Edit's own polling latency.
+
+7. CHECK STARTUP, BEHAVIOR AND NO-LOG OPERATION
+---------------------------------------------
+1. Use Router-Status.cmd once before testing. On a fresh installation,
+   there should be no AM4 diagnostic logs at the known locations.
+2. Complete BETA-TEST-CHECKLIST.txt. Test slow/fast encoder turns, direction
+   reversals and immediate stops. Try Gain with Edit minimized, and restore
+   Edit to check the displayed value. Use a restored Edit window when
+   discovering new blocks or changing types.
+3. Press Back, then reopen the profile. No Preferences window should open.
+   Check that Edit and hardware still communicate when you are back on your
+   ordinary Stream Deck profile.
+4. Quit Stream Deck entirely. Edit and hardware should still communicate.
+5. Restart the PC, sign into the same Windows user, and verify the loopbacks
+   and router task return. Check Edit/hardware first, then Stream Deck.
+6. During beta testing, test USB disconnection/reconnection and independent
+   close/reopen of Edit. Allow a few seconds for device rediscovery. Do not
+   claim these pass before trying them on your system.
+7. After 10-15 minutes of active use, run Router-Status.cmd again. The known
+   AM4 diagnostic directories should contain no new growing logs. If old log
+   files exist from a previous version, compare lengths/last write times;
+   they are NOT erased automatically by this installer. Do not collect or
+   send machine logs; report only the checklist, Windows/firmware/software
+   versions, and a short description of any fault.
+
+8. TROUBLESHOOTING
+------------------
+Router not running: use Router-Status.cmd. Open Task Scheduler and inspect
+AM4 Control Router. If the task exists but is stopped, right-click > Run,
+or from PowerShell run:
+    schtasks /Run /TN "AM4 Control Router"
+Do not start a second executable. If the task continually fails, check the
+AM4 and both saved loopback sides exist. Remove/reinstall if the initial
+configuration was wrong. Report any visible error.
+
+Edit not connected: both Edit ports MUST be A; both Bridge editor ports B.
+The physical AM4 ports belong to the router. Check the USB connection and
+power, and ensure another MIDI app is not routing the same traffic. Do not
+configure Windows MIDI Patchbay routes for the same pair. Open FX Edit in a
+restored window and confirm Edit itself can see the preset before trying
+Stream Deck. If the AM4 does not return after USB reconnect, use the same USB
+port. A different device identifier may require reconfiguration (remove the
+beta router then reinstall with the correct ports).
+
+No actions / wrong profile: select the physical Stream Deck + device in the
+Stream Deck app; confirm AM4 Control is listed under Preferences > Plugins.
+If installation is blocked by trust policy, contact the developer or your
+administrator. Do not disable security protections globally. Ensure you
+opened the extracted .streamDeckPlugin file, not the ZIP itself.
+
+Setup says old startup/task/config found: this is an intentional safeguard.
+Use the prior version's own uninstall procedure if you have one. Do not
+blindly delete other MIDI profiles, devices or startup items. If beta setup
+was interrupted AFTER creating its ownership marker, run Uninstall-Router.cmd
+and follow the prompts before retrying. If the self-test failed before any
+install, do not retry repeatedly; report the error.
+
+Status shows unexpected log growth: verify Stream Deck Preferences shows
+0.2.53.1 and Router-Status.cmd reports the expected Bridge hash. If another
+AM4 Bridge is running, stop it safely using its own procedure. Do not delete
+active logs while an application is writing to them. Uninstall the beta if
+it fails the no-log requirement.
+
+9. COMPLETELY REMOVE THE BETA / RESTORE ORIGINAL AM4-EDIT BEHAVIOR
+----------------------------------------------------------------
+IMPORTANT: remove the plugin and restore Edit to its original physical MIDI
+ports BEFORE removing the router or deleting its virtual endpoints.
+
+1. Save wanted preset changes, press Back, and remove Open AM4 Control keys
+   from your ordinary profiles. In Stream Deck Preferences > Plugins, find
+   AM4 Control, right-click > Uninstall, confirm. Quit Stream Deck completely
+   using the system tray. If the installed plugin cannot be uninstalled via
+   the app, while Stream Deck is closed use Win+R and open:
+       %APPDATA%\Elgato\StreamDeck\Plugins
+   Delete ONLY the folder com.ibanman555.am4-control-response-test.sdPlugin
+   if it is the beta being removed. Do not remove other plugins. Reopen
+   Stream Deck later and check that AM4 Control no longer appears.
+   Remove the AM4 Control-specific profile in Stream Deck's profile manager
+   if it remains. Do not delete your own or other installed profiles.
+2. In AM4-Edit Preferences, restore:
+       MIDI In  = AM4 MIDI In
+       MIDI Out = AM4 MIDI Out
+   Close Preferences, then CLOSE Edit. This prevents competing MIDI traffic
+   while the Bridge is being removed. Direct Edit-to-hardware operation will
+   be tested after removal.
+3. Double-click Uninstall-Router.cmd in the extracted beta folder and type
+   REMOVE when prompted. Alternatively use Windows Settings > Apps >
+   Installed apps > AM4 Control Router (Windows beta) > Uninstall, and follow
+   the same console prompt. If Windows Settings does not open its console,
+   use the CMD. If you deleted the extracted ZIP, use Win+R and enter:
+       powershell -NoProfile -ExecutionPolicy Bypass -File "%LOCALAPPDATA%\AM4-Control\PersistentRouter\Router-Setup.ps1" -Mode Remove
+   The removal script verifies ownership, unregisters the startup task,
+   stops only its installed executable, deletes its executable, runner,
+   setup helper, port settings, marker and uninstall entry. It removes
+   empty owned folders. It does not delete unrelated user files or MIDI
+   configurations, or remove Windows MIDI Services itself.
+4. If you created AM4 Control A/B solely for this beta, open Windows MIDI
+   Loopback Setup and remove ONLY that pair including its saved configuration
+   entry. Confirm that the pair no longer returns after a service restart.
+   If other applications use it, leave it in place. Do not delete your whole
+   MIDI configuration or uninstall the shared Microsoft MIDI tools just to
+   remove this beta.
+5. Reopen AM4-Edit on the physical ports and verify direct hardware control.
+   Restart Windows if needed, then verify no AM4 Control Router task or
+   AM4-Bridge-SDPlus process remains (Router-Status.cmd reports not installed).
+   If you have no further need for the downloaded beta, delete the extracted
+   folder and ZIP. Other Windows/Elgato application settings are preserved.
+
+Official Elgato removal reference:
+https://help.elgato.com/hc/en-us/articles/11434818801293-Elgato-Stream-Deck-How-to-Uninstall-Stream-Deck-Plugins
+
+END OF GUIDE
