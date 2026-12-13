@@ -43,11 +43,11 @@ internal sealed class Engine
             Say("OFFLINE "+generation);
         }
     }
-    void Received(byte[] bytes,int epoch)
+    void Received(byte[] bytes,int epoch,long arrival,long? portTicks)
     {
         long index=Interlocked.Increment(ref rx);
         var frame=Wire.Decode(bytes);
-        if(log.Active)log.Log("rx",new{index,epoch,hex=Convert.ToHexString(bytes),frame});
+        if(log.Active)log.Log("rx",new{index,epoch,arrival,portTicks,hex=Convert.ToHexString(bytes),frame});
         if(frame!=null) {
             if(frame.address<1024 && Wire.Blocks.Contains(frame.block))
                 Say($"RX {epoch} {index} "+JsonSerializer.Serialize(frame));
@@ -134,7 +134,13 @@ internal sealed class Engine
         stop.Token.ThrowIfCancellationRequested();
         int epoch=generation+1;
         void Receive(MidiInPort _,MidiMessageReceivedEventArgs args){
-            try{Received(args.Message.RawData.ToArray(),epoch);}
+            try{
+                long arrival=Stopwatch.GetTimestamp();
+                var message=args.Message;
+                long? portTicks=null;
+                if(log.Active){try{portTicks=message.Timestamp.Ticks;}catch{}}
+                Received(message.RawData.ToArray(),epoch,arrival,portTicks);
+            }
             catch(Exception e){log.Log("rx_error",e.Message);}
         }
         input.MessageReceived+=Receive;
@@ -209,7 +215,7 @@ internal sealed class Engine
         } catch(OperationCanceledException) when(stop.IsCancellationRequested){}
         finally {Detach();}
     }
-    static async Task<int> Main(string[] args)
+    static int Main(string[] args)
     {
         Console.OutputEncoding=new UTF8Encoding(false);
         if(args.SequenceEqual(new[]{"--self-test"})){SelfTest.Run();return 0;}
@@ -220,6 +226,13 @@ internal sealed class Engine
         if(parent.HasExited || parent.StartTime>Process.GetCurrentProcess().StartTime)return 2;
         using var instance=new Mutex(false,@"Local\AM4.Direct.Test.054"+(fixture?".Fixture":""),out var created);
         if(!created){Say("BUSY");return 5;}
+        // Cooperate with the existing 0.2.53 supervisor without starting,
+        // disabling, renaming or otherwise editing the task. A mutex must be
+        // released by the thread that acquired it, hence the synchronous Main.
+        using var legacy=new Mutex(false,fixture?@"Local\AM4.Direct.Test.054.RouterFixture":@"Local\AM4-Control-Managed-Bridge");
+        try {
+            if(!legacy.WaitOne(0)){Say("WAIT standalone");return 5;}
+        } catch(AbandonedMutexException){}
         string dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AM4-Control","DirectTest");
         string path=null;
         if(!fixture && !File.Exists(Path.Combine(dir,"logging.off"))){
@@ -229,8 +242,8 @@ internal sealed class Engine
         log.Log("start",new{pid=Environment.ProcessId,owner=pid,frequency=Stopwatch.Frequency,version="0.2.54.0"});
         Say("START "+(log.Active?"log":"quiet"));
         var app=new Engine(log,fixture);
-        try { await app.Run(parent); }
-        finally { log.Dispose();app.finished.Set(); }
+        try { app.Run(parent).GetAwaiter().GetResult(); }
+        finally { log.Dispose();legacy.ReleaseMutex();app.finished.Set(); }
         return 0;
     }
 }

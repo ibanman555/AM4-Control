@@ -65,7 +65,7 @@ def stage_files(local):
                 if a['UUID'].endswith('.open'):
                     a.update(Name='Open AM4 Control Direct Test',Tooltip='Open Direct Test. Back releases the embedded engine.')
                 if a['UUID'].endswith('.gain'):
-                    a.update(Name='AMP Gain (Direct Test)',Tooltip='Only for the first Gain dial on the selected Amp page. Showing this action starts Direct Test.')
+                    a.update(Name='AMP Gain (Direct Test)',Tooltip='Companion dial for the selected Amp page. Open the Direct Test profile to start MIDI.')
             dest.write_text(json.dumps(m,indent=2)+'\n',encoding='utf8',newline='\n')
         elif rel.endswith('.streamDeckProfile'):pass
         else:dest.write_bytes(data)

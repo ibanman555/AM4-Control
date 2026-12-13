@@ -56,7 +56,7 @@ function embedded(onState,launch=spawn,fixture=false){
       log.record('engine_exit',{code});
       const reopen=stopping;
       stopping=false;
-      status(wanted?'disconnected':'inactive');
+      if(code!==5 || !wanted)status(wanted?'disconnected':'inactive');
       await log.end();closing=false;
       if(wanted)timer=setTimeout(start,reopen?0:1000);
     });
@@ -100,7 +100,7 @@ function manager(blocks,engine){
   let closed=false,timer,active=false;
   function sync(){
     clearTimeout(timer);
-    const next=!closed&&[...views.values()].some(v=>!leaving.has(v.device));
+    const next=!closed&&[...views.values()].some(v=>v.action!==prefix+'gain'&&!leaving.has(v.device));
     if(active===next)return;
     active=next;
     if(next)engine.start();else engine.stop();

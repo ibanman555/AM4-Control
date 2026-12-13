@@ -82,6 +82,7 @@ test('launcher is passive, one engine across swipes, Back, reopen and disconnect
   const events=[];
   const p=manager({handle:m=>events.push(m.event),close(){}},{start:()=>events.push('start'),stop:()=>events.push('stop'),status:()=>'connected',close:()=>events.push('close')});
   p.handle(ev('open','willAppear'));p.handle(ev('open','keyUp'));assert.deepEqual(events,['keyUp']);
+  p.handle(ev('gain','willAppear'));assert.ok(!events.includes('start'));p.handle(ev('gain','willDisappear'));
   p.handle(ev('param','willAppear'));p.handle(ev('param','willDisappear'));p.handle(ev('param','willAppear',0,1));
   p.handle(ev('back','willAppear'));p.handle(ev('back','keyUp'));p.handle(ev('param','willDisappear'));p.handle(ev('back','willDisappear'));
   assert.equal(events.filter(s=>s==='start').length,1);assert.equal(events.filter(s=>s==='stop').length,1);
@@ -140,4 +141,29 @@ test('asynchronous 18 MB log bound, overwrite, disabled leaves old data untouche
     log.start(true,tmp);await log.end();const saved=fs.readFileSync(file,'utf8');assert.ok(saved.length<1000);
     fs.writeFileSync(path.join(tmp,'logging.off'),'');log.start(true,tmp);log.record('wrong');await log.end();assert.equal(fs.readFileSync(file,'utf8'),saved);
   }finally{fs.rmSync(tmp,{recursive:true,force:true});}
+});
+test('idle policy boundary conditions and accessible target recovery',()=>{
+  const f=load('blocks').idleScanDecision;
+  const b={now:1000,nextLayout:900,lastMotion:995,hasFeedback:true,needsRecovery:false};
+  assert.equal(f(b),'feedback');
+  assert.equal(f({...b,lastMotion:601}),'feedback');
+  assert.equal(f({...b,lastMotion:600}),'read');
+  assert.equal(f({...b,hasFeedback:false}),'read');
+  assert.equal(f({...b,needsRecovery:true}),'read');
+  assert.equal(f({...b,nextLayout:1100,hasFeedback:false}),'wait');
+  assert.equal(f({...b,nextLayout:1100,lastMotion:0}),'feedback');
+});
+test('effect catalog parity, exact Pitch restrictions and disabled/empty safeguards',()=>{
+  const baseline=require('../../streamdeck/com.ibanman555.am4-control-response-test.sdPlugin/direct.js');
+  const effects=load('effect-controls.json');let pairs=0;
+  for(const [block,info] of Object.entries(effects)){
+    const s={slots:[block],selected:0,identity:block+' 1A',model:'Unknown',params:Object.keys(info.params).map(name=>({name,kind:'knob',value:'5.0'}))};
+    for(const p of s.params){
+      assert.deepEqual(resolve(s,p),baseline.resolve(s,p));pairs++;
+    }
+  }
+  console.log(Object.keys(effects).length,'effect catalogs,',pairs,'labels evaluated against 0.2.53');
+  assert.equal(Object.keys(effects.PIT.params).length,38);
+  assert.equal(resolve({slots:[''],selected:0,identity:''},{name:'Gain'}).address,undefined);
+  const s=state();s.identity='Amp 2A';assert.equal(resolve(s,s.params[0]).address,undefined);
 });

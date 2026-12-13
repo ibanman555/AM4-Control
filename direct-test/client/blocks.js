@@ -54,7 +54,7 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
     for(let i=queue.length-1;i>=0;i--)if(['turn','peek','toggleBypass'].includes(queue[i].op))queue.splice(i,1);
   }
   function connection(state){
-    if(state==='reset'){invalidate('program change');nextLayout=0;signature=undefined;last=undefined;return;}
+    if(state==='reset'){invalidate('program change');setEnabled(false);setEnabled(true);return;}
     status=state;
     setEnabled(state==='connected');
     for(const [c,v] of visible) paint(c,v);
@@ -292,6 +292,8 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
           }
           gainBridge?.watch(visible.size>0);
           if(running?.op!=='turn' && running?.op!=='peek')presetStep(state);
+          if(running?.op==='turn' && !state.turnTicks)
+            latency.record('rejected_turn',{turnId:running.traceId,reason:state.hint||'UIA identity, availability or layout'});
           if(running?.op==='turn' && state.turnTicks){
             const p=state.params?.[state.turnIndex],q=running;
             if(q.revision!==revision || pendingPreset || steps.length || q.traceFirstMs+100<latency.now() ||

@@ -23,7 +23,7 @@ def run(archive):
     with zipfile.ZipFile(archive) as z:
         p=read(z,'plugin.jsonl');h=read(z,'engine.jsonl')
     if not p or not h:raise ValueError('missing trace')
-    if h[0]['data']['pid']!=p[1].get('pid') or abs(utc(h[0])-utc(p[0]))>10000:
+    if len(p)<2 or h[0]['data']['pid']!=p[1].get('pid') or abs(utc(h[0])-utc(p[0]))>10000:
         raise ValueError('Unpaired sessions. Do not combine different profile launches.')
     hz=h[0]['data']['frequency']
     groups=defaultdict(list)
@@ -41,7 +41,8 @@ def run(archive):
     report('Dispatch to candidate input including IPC',[r['elapsedMs'] for r in groups['candidate_response']])
     tx={r['data']['id']:r for r in h if r['evt']=='tx'}
     rx={r['data']['index']:r for r in h if r['evt']=='rx'}
-    report('Last transmit to candidate input (native clock)',[(rx[r['index']]['qpc']-tx[r['id']]['data']['start'])*1000/hz for r in groups['candidate_response'] if r['index'] in rx and r['id'] in tx and rx[r['index']]['qpc']>=tx[r['id']]['data']['start']])
+    report('Receive callback through decode and log enqueue',[(r['qpc']-r['data']['arrival'])*1000/hz for r in rx.values() if 'arrival' in r['data']])
+    report('Last transmit to candidate input (native clock)',[(rx[r['index']]['data'].get('arrival',rx[r['index']]['qpc'])-tx[r['id']]['data']['start'])*1000/hz for r in groups['candidate_response'] if r['index'] in rx and r['id'] in tx and rx[r['index']]['qpc']>=tx[r['id']]['data']['start']])
     changes=defaultdict(list)
     for r in groups['edit_value']:changes[(r['block'],r['address'])].append(r)
     for k,rs in changes.items():
