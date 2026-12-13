@@ -60,12 +60,12 @@ jobs:
           set -eu
           test "$GITHUB_REF" = refs/heads/experimental/embedded-direct-midi
           (cd staging && head -1 CHECKSUMS.txt | sha256sum -c -)
-          dest=direct-builds/0.2.54
+          dest=direct-builds/0.2.54.1
           if [ -e "$dest" ]; then echo 'Existing test kit retained'; exit 0; fi
           mkdir -p "$dest"
-          cp staging/AM4-Control-Direct-Test-0.2.54-Windows-x64.zip staging/CHECKSUMS.txt "$dest/"
+          cp staging/AM4-Control-Direct-Test-0.2.54.1-Windows-x64.zip staging/CHECKSUMS.txt "$dest/"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add --sparse "$dest"
-          git commit -m 'Archive the Windows 0.2.54 Direct Test kit on the experimental branch'
+          git commit -m 'Archive the Windows 0.2.54.1 Direct Test kit on the experimental branch'
           git push origin HEAD:refs/heads/experimental/embedded-direct-midi

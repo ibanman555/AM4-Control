@@ -49,12 +49,18 @@ internal sealed class Engine
         var frame=Wire.Decode(bytes);
         if(log.Active)log.Log("rx",new{index,epoch,arrival,portTicks,hex=Convert.ToHexString(bytes),frame});
         if(frame!=null) {
+            // Forward just the timing markers for the client's optional wait.
+            // Neither the MIDI callback nor the transmit worker sleeps.
+            if (RefreshMarker(frame))
+                Say($"MARK {epoch} {index} {frame.block} {frame.address} {(long)Stopwatch.GetElapsedTime(0,arrival).TotalMicroseconds}");
             if(frame.address<1024 && Wire.Blocks.Contains(frame.block))
                 Say($"RX {epoch} {index} "+JsonSerializer.Serialize(frame));
         } else if(bytes.Length==2 && bytes[0]==0xC0) Say($"RESET {epoch}");
         else if(bytes.Length>=6 && bytes[0]==240 && bytes[4]==21 && bytes[5]==1 && !Wire.Frame(bytes))
             log.Log("rejected_frame",new{index,epoch});
     }
+    internal static bool RefreshMarker(Wire.Display f) => f?.action == 13 &&
+        ((f.address == 2022 && f.block is 2 or 206 or 62 or 1) || (f.block == 206 && f.address == 63));
     void ProcessLine(string line)
     {
         if(fixture && line=="UNPLUG"){Detach();return;}
@@ -239,7 +245,7 @@ internal sealed class Engine
             try{Directory.CreateDirectory(dir);path=Path.Combine(dir,"engine.jsonl");}catch(Exception){}
         }
         var log=new TraceLog(path);
-        log.Log("start",new{pid=Environment.ProcessId,owner=pid,frequency=Stopwatch.Frequency,version="0.2.54.0"});
+        log.Log("start",new{pid=Environment.ProcessId,owner=pid,frequency=Stopwatch.Frequency,version="0.2.54.1"});
         Say("START "+(log.Active?"log":"quiet"));
         var app=new Engine(log,fixture);
         try { app.Run(parent).GetAwaiter().GetResult(); }

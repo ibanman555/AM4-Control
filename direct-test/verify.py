@@ -4,8 +4,8 @@ from pathlib import Path
 from package import root,base,digest,exe,stage,dist,installer,zip_add,raw
 assert __debug__
 sys.stdout.reconfigure(encoding='utf-8',errors='replace')
-source='AM4-Control-Direct-Test-0.2.54-Source.zip'
-kit='AM4-Control-Direct-Test-0.2.54-Windows-x64.zip'
+source='AM4-Control-Direct-Test-0.2.54.1-Source.zip'
+kit='AM4-Control-Direct-Test-0.2.54.1-Windows-x64.zip'
 def checked(args):
     print('Running',args,flush=True)
     r=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
@@ -48,7 +48,7 @@ if __name__=='__main__':
     assert sys.platform=='win32'
     rev=os.getenv('GITHUB_SHA','local')
     job=os.getenv('GITHUB_RUN_ID','local')
-    report=f"""AM4 CONTROL DIRECT TEST 0.2.54.0  |  AUTOMATED VALIDATION
+    report=f"""AM4 CONTROL DIRECT TEST 0.2.54.1  |  AUTOMATED VALIDATION
 Source revision {rev}
 Windows job https://github.com/ibanman555/AM4-Control/actions/runs/{job}
 Environment {platform.platform()} / Python {platform.python_version()}
@@ -78,6 +78,12 @@ Its 717 eligible events (2 merged) replayed as 715 identical resolved input
 commands before adaptation for direct MIDI, with net signed ticks -23.
 Breakdown included 512 Gain, 64 Bass and 139 Delay Time. The handoff logs
 are intentionally excluded from the source package. See tests/replay.cjs.
+
+The prior Direct Test trace was also processed offline with the updated
+analyzer and the new timing rule. In the unchanged trace, 50 of 539 turns
+began inside qualifying display sweeps. Eight overlapped the sweeps preceding
+long display gaps. The trace is private and excluded. See TIMING.md for
+limitations. Those numbers do not measure this build on an AM4.
 
 PENDING ON WINDOWS 11 HARDWARE
 Real Stream Deck installation, profile import, page swipes and physical dials.

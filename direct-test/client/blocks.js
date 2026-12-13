@@ -44,7 +44,7 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
   const migratedDevices = new Set();
   const queue = [];
   const steps = [];
-  let pendingPreset, running, peekTimer, pendingFeedback;
+  let pendingPreset, running, peekTimer, pendingFeedback, waitingTurn;
   function trace(line){latency.record('detail',{line});}
   let status='starting',revision=0,workerTimeout;
   function invalidate(reason){
@@ -254,6 +254,7 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
     const hadQueued=queue.length>0;
     while(queue[0]?.op==='typeStep' && (visible.get(queue[0].context)?.token!==queue[0].token || typePresses.get(queue[0].context)?.gesture!==queue[0].gesture || !typePresses.get(queue[0].context)?.armed))queue.shift();
     if(hadQueued && !queue.length && !idleCommand)return;
+    if(waitingTurn && queue[0]===waitingTurn)return;
     if (!worker) {
       const exe = path.join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
       const child = spawn(exe, ['-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass',
@@ -304,6 +305,16 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
                 visible.get(q.context)?.token!==q.token || activeTypePress(visible.get(q.context))){
               latency.record('rejected_turn',{turnId:q.traceId,reason:'expired or changed panel'});
               delete state.turnIndex;delete state.turnTicks;
+            }else if(gainBridge.waitForRefresh?.(q.traceId,()=>{
+              if(waitingTurn!==q)return;
+              waitingTurn=undefined;
+              if(queue[0]===q)pump();
+            })){
+              // No MIDI was prepared. Recheck all identities against Edit after
+              // the marker, with the original event time and 100 ms deadline.
+              // Navigation and disconnect can still invalidate the queued turn.
+              waitingTurn=q;queue.unshift(q);busy=false;
+              return;
             }else{
               q.value=p.value;gainBridge.observe(state);
             }
@@ -611,7 +622,7 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
         latency.record('turn_eligible',{context,name:p.name,index,ticks,value:p.value,preset:last.preset,identity:last.identity,model:last.model,section:last.section,queue:queue.length,busy,busyOp:busy?running?.op:null});
         // While Edit validates a turn, combine contiguous motion on the same knob.
         // Send immediately when idle. Keep reversals and navigation in wire order.
-        const sameTurn=tail?.op==='turn' && tail.context===context && tail.index===index &&
+        const sameTurn=tail?.op==='turn' && tail!==waitingTurn && tail.context===context && tail.index===index &&
           tail.channel===last.channel && tail.scene===last.scene && tail.revision===revision && tail.id===p.id && tail.name===p.name && tail.preset===last.preset &&
           tail.slot===last.selected && tail.model===last.model && tail.identity===last.identity &&
           tail.section===last.section && tail.token===v.token;
@@ -631,7 +642,7 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
   }
   function setEnabled(value){
     if(enabled===value)return;
-    enabled=value;stopFeedback();feedbackView=undefined;queue.length=0;steps.length=0;pendingPreset=undefined;
+    enabled=value;stopFeedback();feedbackView=undefined;queue.length=0;steps.length=0;pendingPreset=waitingTurn=undefined;
     for(const p of tunerPresses.values())clearTimeout(p.timer);tunerPresses.clear();
     for(const p of blockPresses.values())clearTimeout(p.timer);blockPresses.clear();
     for(const c of typePresses.keys())clearTypePress(c);typeExitDown.clear();

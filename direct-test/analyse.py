@@ -1,6 +1,7 @@
 """Offline only. Summarize the two session streams without treating shared replies as ACKs."""
 import json,sys,zipfile,statistics,math
-from collections import Counter,defaultdict
+from collections import Counter,defaultdict,deque
+from bisect import bisect_right
 from datetime import datetime
 
 def read(z,path):
@@ -19,6 +20,27 @@ def report(label,x):
 
 def utc(r):return datetime.fromisoformat(r['utc'].replace('Z','+00:00')).timestamp()*1000
 def norm(s):return ''.join(str(s).lower().split()).replace(',','.').replace('−','-')
+def sweeps(rx,hz):
+    # Use native callback time for both delimiters. Never infer undocumented
+    # writes from these observed markers. Ignore the later 206/2022 duplicate.
+    arm=opened=epoch=None
+    for row in sorted(rx.values(),key=arrival):
+        d=row['data'];t=arrival(row);f=d.get('frame')
+        if d.get('epoch')!=epoch:
+            arm=opened=None;epoch=d.get('epoch')
+        if not f or f.get('action')!=13:continue
+        k=f['block'],f['address']
+        if k==(2,2022):
+            arm=t;opened=None
+        elif k==(206,2022):
+            if arm is not None and 0<=(t-arm)*1000/hz<=12:opened=t
+            arm=None
+        elif opened is not None and k in ((62,2022),(1,2022),(206,63)):
+            yield opened,min(t,opened+hz*.024)
+            opened=None
+
+def arrival(r):return r['data'].get('arrival',r['qpc'])
+
 def run(archive):
     with zipfile.ZipFile(archive) as z:
         p=read(z,'plugin.jsonl');h=read(z,'engine.jsonl')
@@ -33,32 +55,72 @@ def run(archive):
     print('Engine events',dict(Counter(r['evt'] for r in h)))
     print('Motion modes',dict(Counter(r['mode'] for r in groups['motion'])))
     print('Dropped lines',groups['stop'][-1].get('dropped') if groups['stop'] else '?',h[-1]['data']['dropped'] if h[-1]['evt']=='stop' else '?')
-    report('Queue',[r['queueWaitMs'] for r in groups['worker_start'] if r['op']=='turn' and r['queueWaitMs'] is not None])
+    # Rechecks use the same turn ID. Keep the original queue metric distinct.
+    first={}
+    for r in groups['worker_start']:
+        if r['op']=='turn' and r.get('queueWaitMs') is not None:first.setdefault(r.get('turnId',r['ms']),r['queueWaitMs'])
+    report('Queue',list(first.values()))
+    if groups['refresh_release']:
+        print('Refresh releases',dict(Counter(r['reason'] for r in groups['refresh_release'])))
+        report('Refresh wait',[r['waitMs'] for r in groups['refresh_release']])
     report('UIA turn validation',[r['validationMs'] for r in groups['worker_reply'] if r['op']=='turn' and r.get('validationMs') is not None])
     report('First eligible event to engine dispatch',[r['sentMs']-r['firstEventMs'] for r in groups['pipe_send'] if r.get('firstEventMs') is not None])
     report('Engine reply (send result only)',[r['elapsedMs'] for r in groups['pipe_reply']])
     report('WinRT send call',[(r['data']['end']-r['data']['start'])*1000/hz for r in h if r['evt']=='tx'])
     report('Dispatch to candidate input including IPC',[r['elapsedMs'] for r in groups['candidate_response']])
-    tx={r['data']['id']:r for r in h if r['evt']=='tx'}
+    tx=defaultdict(deque)
+    for r in h:
+        if r['evt']=='tx':tx[r['data']['id']].append(r['data']['start'])
     rx={r['data']['index']:r for r in h if r['evt']=='rx'}
-    report('Receive callback through decode and log enqueue',[(r['qpc']-r['data']['arrival'])*1000/hz for r in rx.values() if 'arrival' in r['data']])
-    report('Last transmit to candidate input (native clock)',[(rx[r['index']]['data'].get('arrival',rx[r['index']]['qpc'])-tx[r['id']]['data']['start'])*1000/hz for r in groups['candidate_response'] if r['index'] in rx and r['id'] in tx and rx[r['index']]['qpc']>=tx[r['id']]['data']['start']])
-    changes=defaultdict(list)
-    for r in groups['edit_value']:changes[(r['block'],r['address'])].append(r)
+    report('Receive callback through decode and log enqueue',[(r['qpc']-arrival(r))*1000/hz for r in rx.values() if 'arrival' in r['data']])
+    boundaries=list(sweeps(rx,hz));starts=[a for a,b in boundaries]
+    def sweep(t):
+        i=bisect_right(starts,t)-1
+        if i>=0 and t<boundaries[i][1]:return i
+    hits=defaultdict(list)
+    for r in groups['pipe_send']:
+        if r.get('turnId') is None or not tx.get(r.get('id')):continue
+        i=sweep(tx[r['id']][0])
+        if i is not None:hits[i].append(r['id'])
+    print('Native sweep windows',len(starts),'encoder commands beginning inside',sum(map(len,hits.values())))
+    pairs=[];last={}
+    for c in groups['candidate_response']:
+        last[c['id']]=c
+        if c['index'] not in rx or not tx.get(c['id']):continue
+        t=tx[c['id']].popleft()
+        delay=arrival(rx[c['index']])-t
+        if delay>=0:pairs.append(delay*1000/hz)
+    report('Transmit to candidate input by frame order (native clock)',pairs)
+    print('Unpaired transmit frames',sum(map(len,tx.values())))
+    changes=defaultdict(list);missing=0
+    for r in groups['edit_value']:
+        k=r.get('block'),r.get('address')
+        if not all(type(v)==int for v in k):missing+=1;continue
+        changes[k].append(r)
+    print('Edit observations without a resolved address',missing)
+    # Use UTC for cross-process reset exclusion only. Durations stay monotonic.
+    resets=sorted(utc(r) for r in groups['cache_reset'])
+    base=utc(h[0])
+    def segment(t):return bisect_right(resets,base+(t-h[0]['qpc'])*1000/hz)
     for k,rs in changes.items():
-        if None in k:continue
         name=rs[0]['name']
         candidates=[r for r in groups['candidate_response'] if r['k']=='%d/%d'%k and r['inRange']]
         if not candidates:continue
-        polls=[r['qpc'] for r in rx.values() if (f:=r['data']['frame']) and f['action']==13 and (f['block'],f['address'])==k]
+        polls=sorted(arrival(r) for r in rx.values() if (f:=r['data'].get('frame')) and f['action']==13 and (f['block'],f['address'])==k)
         print('\n',name,k,'same-action candidates',len(candidates),'display reads',len(polls))
-        report('Observed display response interval',[(b-a)*1000/hz for a,b in zip(polls,polls[1:])])
+        gaps=[(a,(b-a)*1000/hz) for a,b in zip(polls,polls[1:]) if segment(a)==segment(b)]
+        report('Display response interval within same view',[dt for a,dt in gaps])
+        long=[(a,dt) for a,dt in gaps if dt>=3000]
+        print('Gaps >=3s',len(long),'starting in a sweep with encoder TX',sum(sweep(a) in hits for a,dt in long))
+        for a,dt in long:print('  Gap at %.3f s, %.2f ms, same-sweep command IDs'%((a-h[0]['qpc'])/hz,dt),hits.get(sweep(a),[]))
         # Only compare isolated changes. A subsequent detent, reset or navigation
         # closes the window so a different preset cannot appear to confirm one.
         windows=[];render=[];unmatched=0
         barriers=sorted([r['ms'] for r in p if r['event'] in ('cache_reset','encoder_event')])
         for c in candidates:
-            start=c['ms'];end=next((b for b in barriers if b>start),float('inf'))
+            if c is not last[c['id']]:continue
+            start=c['ms'];i=bisect_right(barriers,start)
+            end=barriers[i] if i<len(barriers) else float('inf')
             if end-start<350:continue
             end=min(end,start+3000)
             match=next((r for r in rs if start<=r['ms']<end and norm(r['value'])==norm(c['text']) and 'old' in r),None)

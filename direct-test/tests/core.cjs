@@ -167,3 +167,77 @@ test('effect catalog parity, exact Pitch restrictions and disabled/empty safegua
   assert.equal(resolve({slots:[''],selected:0,identity:''},{name:'Gain'}).address,undefined);
   const s=state();s.identity='Amp 2A';assert.equal(resolve(s,s.params[0]).address,undefined);
 });
+test('only first paired display markers gate a turn, missed end times out, reset cancels, stale events ignored',async()=>{
+  let t=0,n=0;
+  const log=[],w=load('refresh').refreshWindow(()=>t,(tag,r)=>log.push({tag,...r}));
+  const check=()=>w.wait(7,()=>n++);
+  w.mark(1,206,2022,1000);assert.equal(check(),false);
+  w.mark(2,2,2022,3000);w.mark(3,206,2022,16000);assert.equal(check(),false);
+  w.mark(4,2,2022,18000);w.mark(5,1,2022,19000);w.mark(6,206,2022,22000);
+  t=1;assert.ok(check());
+  w.mark(5,62,2022,23000);w.mark(7,62,11,24000);assert.equal(n,0);
+  t=7;w.mark(8,62,2022,29000);assert.equal(n,1);assert.equal(log.at(-1).waitMs,6);
+  w.mark(9,206,2022,30000);assert.equal(check(),false);
+  w.mark(10,2,2022,31000);w.mark(11,206,2022,35000);
+  assert.ok(check());w.reset();await sleep(40);assert.equal(n,1);
+  w.mark(1,2,2022,1000);w.mark(2,206,2022,2000);t+=24;assert.equal(check(),false);
+  w.mark(3,2,2022,30000);w.mark(4,206,2022,32000);
+  assert.ok(check());await sleep(45);assert.equal(n,2);assert.equal(log.at(-1).reason,'timeout');
+  w.mark(5,62,2022,60000);assert.equal(n,2);
+});
+test('deferred turn checks identity again, keeps direction order, cancels on navigation and USB removal',()=>{
+  process.env.SystemRoot||='Windows';
+  const writes=[],requests=[],child=new EventEmitter(),launch=cp.spawn;
+  child.stdout=new PassThrough();child.stdin=new EventEmitter();
+  child.stdin.write=x=>requests.push(JSON.parse(x));child.kill=()=>child.killed=true;
+  cp.spawn=()=>child;
+  delete require.cache[require.resolve(path.join(dir,'blocks.js'))];
+  const {blockView}=load('blocks');cp.spawn=launch;
+  let resume;
+  const b={send:c=>{writes.push(c);return true;},observe(){},reset(){},watch(){},status:()=>'connected',
+    waitForRefresh:(id,cb)=>{if(resume)return false;resume=cb;return true;}};
+  const v=blockView({send(){}},'test',b,directDials);
+  const send=(...args)=>v.handle(ev(...args));
+  const reply=(patch={})=>child.stdout.write(JSON.stringify({...state(),...patch})+'\n');
+  const turn=(t=1)=>reply({turnIndex:0,turnTicks:t,fastRead:true});
+  try{
+    send('param','willAppear');reply();
+    send('param','dialRotate');turn();assert.equal(writes.length,0);
+    const count=requests.length;
+    send('param','dialRotate',0,0,-1);assert.equal(requests.length,count);
+    resume();assert.equal(requests.length,count+1);assert.equal(requests.at(-1).ticks,1);
+    turn();assert.equal(requests.at(-1).ticks,-1);turn(-1);
+    assert.deepEqual(writes,['TURN 1','TURN -1']);
+    resume=null;send('param','dialRotate');turn();resume();
+    reply({turnIndex:0,turnTicks:1,channel:'B'});assert.equal(writes.length,2);
+    send('param','dialRotate');reply();
+    resume=null;send('param','dialRotate');turn();
+    send('param','dialDown');send('param','dialUp');assert.equal(requests.at(-1).op,'navigate');
+    resume();reply();assert.equal(writes.length,2);
+    resume=null;send('param','dialRotate');turn();
+    v.connection('reconnecting');resume();assert.equal(writes.length,2);
+  }finally{v.close();}
+});
+test('engine marker IPC rejects stale USB generations, reset and Back never release a waiting write',()=>{
+  const child=new EventEmitter();
+  child.stdout=new PassThrough();child.stdin=new PassThrough();child.pid=123;
+  const e=load('managed').embedded(()=>{},()=>child,true);
+  const line=s=>child.stdout.write(s+'\n');
+  function open(epoch=1){
+    line('MARK '+epoch+' 1 2 2022 3000');line('MARK '+epoch+' 2 206 2022 5500');
+  }
+  let n=0;
+  const wait=()=>e.waitForRefresh(1,()=>++n);
+  try{
+    e.start();line('ONLINE 1');
+    open(2);assert.equal(wait(),false);
+    open();assert.ok(wait());
+    line('MARK 2 3 62 2022 9700');assert.equal(n,0);
+    line('MARK 1 3 62 2022 9700');assert.equal(n,1);
+    line('RESET 1');open();assert.ok(wait());line('RESET 1');
+    line('MARK 1 3 62 2022 9700');assert.equal(n,1);assert.equal(wait(),false);
+    line('OFFLINE 1');line('ONLINE 2');open(2);assert.ok(wait());
+    assert.equal(child.stdin.readableLength,0);e.stop();line('MARK 2 3 62 2022 9700');
+    assert.equal(n,1);assert.equal(child.stdin.read().toString(),'STOP\n');
+  }finally{e.close();child.emit('close',0);}
+});

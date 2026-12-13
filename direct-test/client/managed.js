@@ -3,27 +3,29 @@ const {spawn}=require('node:child_process'), path=require('node:path');
 const readline=require('node:readline');
 const log=require('./latency');
 const {motion}=require('./motion');
+const {refreshWindow}=require('./refresh');
 const prefix='com.ibanman555.am4-control-direct-test.';
 const roles=new Set(['param','slot','back','preset-up','preset-down','tuner','gain']);
 function embedded(onState,launch=spawn,fixture=false){
   let wanted=false,child,stopping=false,epoch=0,sequence=0,state='inactive',timer,closing=false;
-  const pending=new Map(),cache=motion();
+  const pending=new Map(),cache=motion(),refresh=refreshWindow();
   function status(next){
     if(next===state)return;
     state=next;
     log.record('engine_state',{state,epoch});
-    cache.reset(next);pending.clear();
+    refresh.reset();cache.reset(next);pending.clear();
     onState(next);
   }
   function line(s){
     if(stopping)return;
-    const [tag,a,b,c,d]=s.split(' ');
+    const [tag,a,b,c,d,us]=s.split(' ');
     if(tag==='START'){log.start(a==='log');log.record('engine_start',{pid:child.pid});}
     if(tag==='BUSY')status('busy');
     if(tag==='WAIT')status(a==='standalone'?'router active':'waiting for AM4');
     if(tag==='ONLINE'){epoch=+a;status('connected');}
     if(tag==='OFFLINE' && epoch===+a){epoch=0;status('reconnecting');}
-    if(tag==='RESET'&&epoch===+a){cache.reset('physical preset');onState('reset');}
+    if(tag==='RESET'&&epoch===+a){refresh.reset();cache.reset('physical preset');onState('reset');}
+    if(tag==='MARK'&&epoch===+a&&epoch)refresh.mark(+b,+c,+d,+us);
     if(tag==='RX'&&epoch===+a && epoch){
       try{cache.receive(JSON.parse(s.slice(s.indexOf('{'))),+b);}
       catch{log.record('rejected_rx',{seq:b});}
@@ -92,7 +94,7 @@ function embedded(onState,launch=spawn,fixture=false){
       if(child&&!stopping)child.kill();
     }
   },60);watch.unref();
-  return {start,stop,status:()=>state,send,observe:cache.observe,reset:cache.reset,watch(){},
+  return {start,stop,status:()=>state,send,waitForRefresh:refresh.wait,observe:cache.observe,reset:cache.reset,watch(){},
     close(){clearInterval(watch);stop();}};
 }
 function manager(blocks,engine){

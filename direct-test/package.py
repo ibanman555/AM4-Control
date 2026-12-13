@@ -11,7 +11,7 @@ name='AM4 Control Direct Test'
 profile='am4-control-direct-054'
 stage=root/'build'/(new+'.sdPlugin')
 dist=root/'dist'
-installer='AM4-Control-Direct-Test-0.2.54.streamDeckPlugin'
+installer='AM4-Control-Direct-Test-0.2.54.1.streamDeckPlugin'
 exe='AM4-Direct-Engine.exe'
 def digest(data):return hashlib.sha256(data).hexdigest()
 def raw(f):return Path(f).read_bytes()
@@ -59,7 +59,7 @@ def stage_files(local):
         dest.parent.mkdir(parents=True,exist_ok=True)
         if rel=='manifest.json':
             m=json.loads(data.replace(old.encode(),new.encode()))
-            m.update(Name=name,Category=name,Version='0.2.54.0',Description='Experimental Windows profile with an embedded physical AM4 MIDI engine. Stop the standalone router first.')
+            m.update(Name=name,Category=name,Version='0.2.54.1',Description='Experimental Windows profile with an embedded physical AM4 MIDI engine. Stop the standalone router first.')
             m['Profiles'][0]['Name']=profile
             for a in m['Actions']:
                 if a['UUID'].endswith('.open'):
@@ -81,7 +81,7 @@ def stage_files(local):
     verify(ids,local)
 def verify(prior,local):
     m=json.loads(raw(stage/'manifest.json'))
-    assert m['UUID']==new and m['Name']==name and m['Version']=='0.2.54.0'
+    assert m['UUID']==new and m['Name']==name and m['Version']=='0.2.54.1'
     assert m['Nodejs']['Version']=='24' and (stage/m['CodePath']).is_file()
     assert m['Profiles']==[dict(Name=profile,DeviceType=7,Readonly=True,DontAutoSwitchWhenInstalled=True,AutoInstall=True)]
     roles={'open','gain','slot','back','param','tuner','preset-down','preset-up'}

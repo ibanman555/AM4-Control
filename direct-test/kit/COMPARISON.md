@@ -1,4 +1,4 @@
-# Direct Test 0.2.54.0 compared with Windows 0.2.53.0
+# Direct Test 0.2.54.1 compared with Windows 0.2.53.0
 
 The original encoder-priority plugin is the reference. Keep it installed for rollback. Direct Test is an instrumented experiment. Timing and control parity on a physical rig are open questions.
 
@@ -14,13 +14,17 @@ The original encoder-priority plugin is the reference. Keep it installed for rol
 | TYPE | Focus, cursor and keystrokes | Latched strip, UI Automation invocation and adjacent row selection. No global input fallback |
 | Logging | Development latency files | Two bounded per-session files, optional disable flag and local ZIP collector |
 
+## Update from 0.2.54.0
+
+[The timing report](TIMING.md) describes the previous session, the passive display sweep check, the extra identity validation for affected turns and the limits of the offline replay. The installer updates the experimental UUID only. Its profile and all 384 control identifiers are unchanged from 0.2.54.0.
+
 ## Reused work
 
 The client starts from the exact 0.2.53.0 handoff. Its resolver, Amp models and choices, effect addresses, display catalog, discovery aliases, tiles, type strip, graphics, dial layouts and notices are reused. The profile generator changes identifiers in a copy of the supplied 32-page layout. It preserves all 384 positions, controls and settings. Direct Test has its own launcher, category and profile. It does not run the previous setup script. Both old and new plugin records can exist at once.
 
 The 400 ms motion quiet period, 900 ms healthy and 450 ms recovery layout intervals, 16 ms idle loop, immediate work before idle scans, live identity checks, disabled positions and missing-sample recovery are retained. The client keeps the original control resolution, including 38 mapped Pitch labels and the existing restrictions for unknown Pitch, NAM, cabinet, GEQ and model-specific controls. This build adds no mappings. A block hold uses its slot's identity. Short Tuner uses the original process-scoped toolbar button-down/up messages or UIA window close. This does not move the pointer. SAVE remains an explicit hold and Invoke. Selection, scene, channel and section changes use the original accessibility path.
 
-The early Windows tests below are useful comparisons, not acceptance measurements for this release.
+The following measurements came from the earlier Windows tests.
 
 | Prior rig measurement | 0.2.53.0 |
 | --- | ---: |

@@ -41,6 +41,19 @@ internal static class SelfTest
             Check(!Wire.Frame(f) && Wire.Decode(f)==null,"bad XOR");
             Check(!Wire.Frame(f[..^1]),"truncation");
         }
+        foreach(var (block,address,action,expectedMarker) in new[]{
+            (2,2022,13,true),(206,2022,13,true),(62,2022,13,true),(1,2022,13,true),
+            (206,63,13,true),(58,2022,13,false),(206,2022,2,false),(58,11,13,false)}){
+            var f=Convert.FromHexString(frames[3]);
+            f[6]=(byte)(block&127);f[7]=(byte)(block>>7);
+            f[8]=(byte)(address&127);f[9]=(byte)(address>>7);f[10]=(byte)action;
+            f[^2]=0;
+            for(int i=0;i<f.Length-2;i++)f[^2]^=(byte)(f[i]&127);
+            Check(Wire.Frame(f) && Engine.RefreshMarker(Wire.Decode(f))==expectedMarker,"marker filter");
+            f[^2]^=1;
+            Check(!Engine.RefreshMarker(Wire.Decode(f)),"corrupt marker");
+        }
+        Console.WriteLine("PASS passive refresh marker filtering and bad checksum rejection");
         var devices=new[]{("AM4 Control (A)","x"),("AM4 MIDI In","1"),("AM4 Control (B)","y")};
         Check(Engine.Unique(devices,"AM4 MIDI In")=="1" && Engine.Unique(devices,"AM4 MIDI Out")==null &&
               Engine.Unique(devices.Concat(devices),"AM4 MIDI In")==null,"physical only");

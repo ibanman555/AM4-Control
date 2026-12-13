@@ -1,6 +1,12 @@
-# AM4 Control Direct Test 0.2.54.0
+# AM4 Control Direct Test 0.2.54.1
 
 This branch is a Windows 11 x64 experiment. Use [START-HERE.txt](kit/START-HERE.txt), the [test and rollback guide](kit/TEST-AND-RESTORE.txt), and the [comparison and measurement notes](kit/COMPARISON.md). Physical USB, Edit timing and real Stream Deck host acceptance remain pending. The normal installation remains 0.2.53.
+
+## Timing update
+
+See [the session analysis and test design](kit/TIMING.md). 0.2.54.1 can defer a turn during a detected panel refresh, then validate its target again. The 0.2.54.0 package remains archived on this branch. Only the experimental installation is updated.
+
+For a local comparison run `python analyse.py AM4-Direct-Test-Logs.zip`. To replay the timing rule on the complete 0.2.54.0 reference capture, extract engine.jsonl and run `node tests/window.cjs engine.jsonl`. That synchronous replay assumes complete marker pairs, one turn at a time and no IPC delay. It does not emulate the hardware. The source kit omits private logs.
 
 ## Reproduce the package
 
@@ -15,7 +21,7 @@ node --test --test-concurrency=1 tests/core.cjs tests/windows.cjs
 python tests/analysis.py
 ```
 
-The result is dist/AM4-Control-Direct-Test-0.2.54.streamDeckPlugin. The Windows self-test and child process tests run without a physical MIDI device. Run the worker test with Edit closed. The fixture transport never opens a MIDI port. For cross-platform source checks, use python package.py --local and node --test tests/core.cjs. These checks do not make an installer. To reproduce the private historical replay with the original handoff, pass Plugin-Latency.jsonl from the 172303 capture to node tests/replay.cjs as the first argument.
+The result is dist/AM4-Control-Direct-Test-0.2.54.1.streamDeckPlugin. The Windows self-test and child process tests run without a physical MIDI device. Run the worker test with Edit closed. The fixture transport never opens a MIDI port. For cross-platform source checks, use python package.py --local and node --test tests/core.cjs. These checks do not make an installer. To reproduce the private historical replay with the original handoff, pass Plugin-Latency.jsonl from the 172303 capture to node tests/replay.cjs as the first argument.
 
 The branch workflow records build tools, validates the extracted plugin, makes the source ZIP, hashes the files and creates the kit. Bundle timestamps and profile identifiers are reproducible. Compiler, framework-pack and compression revisions may change binary hashes. Verify a downloaded build against its published hashes.
 

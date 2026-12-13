@@ -1,5 +1,20 @@
-AM4 CONTROL DIRECT TEST 0.2.54.0
+AM4 CONTROL DIRECT TEST 0.2.54.1
 Windows 11 x64 / Stream Deck + / AM4-Edit / AM4 USB
+
+Updating Direct Test 0.2.54.0
+-----------------------------
+Press Back on all decks. Save the old log ZIP under another name. Check that
+AM4-Direct-Engine.exe exited and the router is still disabled and stopped.
+Double-click the new installer and allow the Direct Test update. Confirm
+0.2.54.1 and reopen the same test key. The test UUID and profile are unchanged.
+No reinstallation of 0.2.53 or port changes are needed for this update.
+
+For the timing comparison use the same preset as the last run. Turn Gain
+for 20 seconds with several changes of direction, stop for four seconds, do
+the same with Delay Mix, then repeat Gain. Include a few isolated clicks.
+Press Back and collect the ZIP before reopening. See TIMING.md for the
+comparison. To go back one test revision, remove only Direct Test and reinstall
+its archived 0.2.54.0 package. For the supported setup use the rollback below.
 
 Before you start
 ----------------
