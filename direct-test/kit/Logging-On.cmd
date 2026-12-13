@@ -1,0 +1,4 @@
+@echo off
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%~dp0Diagnostics.ps1" -Mode On
+if errorlevel 1 (pause & exit /b 1)
+pause

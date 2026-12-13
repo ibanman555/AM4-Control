@@ -38,5 +38,6 @@ jobs:
         shell: powershell
         run: ./tests/worker.ps1
       - name: Node runtime and actual Windows child process tests
+        if: always()
         working-directory: direct-test
         run: node --test --test-concurrency=1 tests/core.cjs tests/windows.cjs
