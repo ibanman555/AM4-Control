@@ -30,3 +30,13 @@ jobs:
           dotnet publish native/Direct.csproj -c Release -o build/engine
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           ./build/engine/AM4-Direct-Engine.exe --self-test
+      - name: Build and extract the isolated profile
+        working-directory: direct-test
+        run: python package.py
+      - name: Verify PowerShell discovery worker
+        working-directory: direct-test
+        shell: powershell
+        run: ./tests/worker.ps1
+      - name: Node runtime and actual Windows child process tests
+        working-directory: direct-test
+        run: node --test --test-concurrency=1 tests/core.cjs tests/windows.cjs

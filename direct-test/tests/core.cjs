@@ -1,0 +1,143 @@
+'use strict';
+const assert=require('node:assert/strict'),test=require('node:test');
+const path=require('node:path'),os=require('node:os'),fs=require('node:fs');
+const dir=path.resolve(__dirname,'../build/com.ibanman555.am4-control-direct-test.sdPlugin');
+const load=f=>require(path.join(dir,f));
+const {prefix,manager}=load('managed');
+const {motion,accelerate}=load('motion');
+const {resolve,directDials,blockBypassCommand}=load('direct');
+const log=load('latency');
+const {PassThrough}=require('node:stream');
+const {EventEmitter}=require('node:events');
+const cp=require('node:child_process');
+const sleep=n=>new Promise(r=>setTimeout(r,n));
+function state(){
+  return {model:'Shiver Clean',identity:'Amp 1A',slots:['AMP','CHO','DLY','REV'],selected:0,slotLabels:['Amp 1A, Active','Chorus 1A','Delay 1A','Reverb 1A'],channel:'A',scene:'S1',preset:95,section:'Amp',
+    params:['Gain','Bass','Treble','Presence','Depth','Master','Bright','Level'].map((name,i)=>({id:'x'+i,name,kind:'knob',enabled:true,value:'5.00'}))};
+}
+function ev(role,event,column=0,page=0,ticks=1){
+  return {action:prefix+role,event,device:'one',context:role+column,payload:{coordinates:{column},settings:{page,navigationLayout:3},ticks}};
+}
+test('all AMP models and addresses, current PIT safeguards, Cab sides, GEQ and meter direction',()=>{
+  const amps=load('amp-controls.json');let count=0;
+  for(const [model,map] of Object.entries(amps)){
+    const s={...state(),model,params:Object.keys(map).map(name=>({name}))};
+    for(const p of s.params){assert.equal(resolve(s,p).address,map[p.name],model+' '+p.name);count++;}
+  }
+  console.log(Object.keys(amps).length,'Amp models,',count,'address pairs');
+  const calls=[],d=directDials({send:c=>calls.push(c)});
+  let s=state();d.turn(s,s.params[0],2);d.turn(s,s.params[1],-1);
+  assert.deepEqual(calls,['TURN 2','BASS TURN -1']);
+  assert.equal(blockBypassCommand(s,{slot:1,block:'CHO',preset:95,identity:'Chorus 1A'}),'DIRECT 78 3 7 1');
+  assert.equal(blockBypassCommand(s,{slot:1,block:'CHO',preset:94,identity:'Chorus 1A'}),null);
+  s.slots[0]='PIT';s.identity='Pitch 1A';s.model='Intelligent';s.params=[{name:'Mix'},{name:'Shift 1'},{name:'Shift'}];
+  assert.equal(resolve(s,s.params[0]).address,1);
+  assert.equal(d.turn(s,s.params[1],1),'unmapped');assert.equal(d.turn(s,s.params[2],1),'unmapped');
+  s=state();s.ampSection='Cab';s.ampPage=false;
+  for(const cabSide of [1,2])assert.equal(resolve(s,{name:'Pan',cabSide}).address,15+cabSide);
+  assert.equal(resolve(s,{name:'Room Level'}).block,62);
+  assert.equal(resolve(s,{name:'Room Size'}).block,62);
+  assert.equal(resolve(s,{name:'Cab Master Level'}).address,0);
+  s.ampSection='GEQ';s.params=['Bass','Mid','Treble','Presence'].map(name=>({name,value:'-3 dB'}));
+  assert.equal(resolve(s,s.params[0]).address,62);assert.ok(d.feedback(s,s.params[0]).geqNegative.value<100);
+  s.params.pop();assert.equal(resolve(s,s.params[0]).address,undefined);
+  s=state();s.params[0].enabled=false;assert.equal(d.turn(s,s.params[0],3),'disabled');assert.equal(d.feedback(s,s.params[0]).indicator.enabled,false);
+  assert.equal(calls.length,2);
+});
+test('exact .53 burst curve per tick, split and grouped, 110 ms idle and direction reset',()=>{
+  for(let i=1;i<=127;i++){
+    let sum=0,p;
+    for(let j=0;j<i;j++){p=accelerate(p,1,j);sum+=p.delta;}
+    assert.equal(sum,accelerate(null,i,0).delta);
+    assert.equal(-sum,accelerate(null,-i,0).delta);
+    assert.equal(accelerate(p,-1,i).delta,-1);
+    assert.equal(accelerate(p,1,i+109).delta,1);
+  }
+  assert.equal(accelerate(null,12,1).delta,81);
+});
+test('passive samples cannot emit writes, reversals, no response, expired, mismatched or ambiguous seeds',()=>{
+  let t=0;const m=motion(()=>t),s=state(),turn={value:'5.00'};
+  const sample={block:58,address:11,action:13,value:500,caption:'5.00'};
+  m.observe(s);t=20;m.receive(sample,1);
+  assert.equal(m.prepare('TURN 2',1,turn),'SET 11 502');
+  t=22;m.receive({...sample,action:2,value:502,caption:'5.02'},2);
+  t=60;assert.equal(m.prepare('TURN 1',2,turn),'SET 11 504');
+  t=61;m.receive({...sample,action:2,value:504,caption:'5.04'},3);
+  t=70;assert.equal(m.prepare('TURN -1',3,turn),'SET 11 503');
+  t=72;assert.equal(m.prepare('TURN 1',4,turn),'DIRECT 58 11 3 1');
+  t=350;m.expire();m.receive({...sample,caption:'0.00',value:0},4);
+  assert.equal(m.prepare('TURN -2',5,turn),'DIRECT 58 11 5 2');
+  t=610;m.expire();m.receive(sample,5);t=861;
+  assert.equal(m.prepare('TURN 1',6,turn),'DIRECT 58 11 3 1');
+  m.reset('usb');assert.equal(m.prepare('TURN 1',7,turn),null);
+});
+test('sample invalidation on preset, block, channel, scene, model, section or control identity change',()=>{
+  for(const patch of [{model:'Other'},{selected:1},{scene:'S2'},{preset:94},{channel:'B'},{section:'Cab'},{identity:'Amp 1B'},{params:[{name:'Gain',id:'y'}]}]){
+    let t=0;const m=motion(()=>t);m.observe(state());t=20;
+    m.receive({block:58,address:11,action:13,value:500,caption:'5.00'},1);t++;
+    m.observe({...state(),...patch});assert.equal(m.prepare('TURN 1',1,{value:'5.00'}),'DIRECT 58 11 3 1');
+  }
+});
+test('launcher is passive, one engine across swipes, Back, reopen and disconnect',async()=>{
+  const events=[];
+  const p=manager({handle:m=>events.push(m.event),close(){}},{start:()=>events.push('start'),stop:()=>events.push('stop'),status:()=>'connected',close:()=>events.push('close')});
+  p.handle(ev('open','willAppear'));p.handle(ev('open','keyUp'));assert.deepEqual(events,['keyUp']);
+  p.handle(ev('param','willAppear'));p.handle(ev('param','willDisappear'));p.handle(ev('param','willAppear',0,1));
+  p.handle(ev('back','willAppear'));p.handle(ev('back','keyUp'));p.handle(ev('param','willDisappear'));p.handle(ev('back','willDisappear'));
+  assert.equal(events.filter(s=>s==='start').length,1);assert.equal(events.filter(s=>s==='stop').length,1);
+  p.handle(ev('open','keyUp'));p.handle(ev('slot','willAppear'));p.remove('one');p.close();
+  assert.deepEqual(events.filter(s=>['start','stop','close'].includes(s)),['start','stop','start','stop','close']);
+});
+test('production view with mocked UIA: navigation, stale turn guards, priority, TYPE, SAVE, tuner, bypass, Back',async()=>{
+  process.env.SystemRoot||='Windows';
+  const writes=[],requests=[],deck=[],child=new EventEmitter(),launch=cp.spawn;
+  child.stdout=new PassThrough();child.stdin=new EventEmitter();child.stdin.write=x=>requests.push(JSON.parse(x));child.kill=()=>child.killed=true;
+  cp.spawn=(file,args,opts)=>{assert.ok(opts.windowsHide);assert.ok(args.includes('-OwnerPid'));return child;};
+  delete require.cache[require.resolve(path.join(dir,'blocks.js'))];
+  const {blockView}=load('blocks');cp.spawn=launch;
+  const v=blockView({send:s=>deck.push(JSON.parse(s))},'test',{send:c=>{writes.push(c);return true;},observe(){},reset(){},watch(){},status:()=>'connected'},directDials);
+  const send=(...args)=>v.handle(ev(...args));
+  const reply=(patch={})=>child.stdout.write(JSON.stringify({...state(),samples:requests.at(-1)?.controls?.map(c=>({...c,enabled:true,value:'5.00'})),...patch})+'\n');
+  try{
+    send('open','keyUp');assert.equal(deck.at(-1).payload.profile,'am4-control-direct-054');
+    for(let i=0;i<4;i++){send('param','willAppear',i);send('slot','willAppear',i);}
+    send('back','willAppear');send('tuner','willAppear');reply();
+    assert.ok(deck.some(e=>e.payload?.caption==='Gain'&&e.payload?.value==='5.00'));
+    send('param','dialRotate',0,0,1);send('param','dialRotate',0,0,2);send('param','dialRotate',0,0,1);send('param','dialRotate',0,0,-1);
+    assert.equal(requests.at(-1).op,'turn');reply({turnIndex:0,turnTicks:1,fastRead:true});
+    assert.equal(requests.at(-1).ticks,3);reply({turnIndex:0,turnTicks:3,fastRead:true});reply({turnIndex:0,turnTicks:-1,fastRead:true});
+    assert.deepEqual(writes,['TURN 1','TURN 3','TURN -1']);
+    for(const patch of [{model:'Other'},{channel:'C'},{preset:96},{scene:'S3'},{identity:'Amp 1B'},{selected:1}]){
+      send('param','dialRotate');reply({turnIndex:0,turnTicks:1,...patch});
+      send('param','dialRotate');reply();
+    }
+    assert.equal(writes.length,3);
+    send('param','dialRotate');await sleep(115);reply({turnIndex:0,turnTicks:1});assert.equal(writes.length,3);
+    for(let col=0;col<4;col++){
+      send('param','dialDown',col);send('param','dialUp',col);
+      assert.equal(requests.at(-1).group,col<2?'channel':'scene');assert.equal(requests.at(-1).direction,col%2?1:-1);reply();
+    }
+    send('param','touchTap',3);assert.equal(requests.at(-1).group,'section');reply();
+    send('slot','keyDown',1);send('slot','keyUp',1);assert.equal(requests.at(-1).op,'select');reply();
+    send('tuner','keyDown');send('tuner','keyUp');assert.equal(requests.at(-1).op,'tuner');reply();
+    send('slot','keyDown',1);send('tuner','keyDown');send('param','dialDown',0);
+    await sleep(1050);
+    const drain=()=>{for(let n=0;n<10&&n<=requests.length;n++)reply({typeAvailable:true,typeResult:'changed'});};
+    drain();assert.ok(requests.some(q=>q.op==='save'));assert.ok(writes.includes('DIRECT 78 3 7 1'));
+    send('param','dialUp',0);send('param','dialRotate',0);assert.equal(requests.at(-1).op,'typeStep');reply({typeAvailable:true,typeResult:'changed'});
+    send('param','dialDown',0);send('param','dialUp',0);
+    send('preset-up','keyUp');reply();assert.equal(writes.at(-1),'PRESET 96');
+    send('back','keyUp');assert.deepEqual(deck.at(-1).payload,{});
+    v.connection('reconnecting');assert.ok(child.killed);
+  }finally{v.close();}
+});
+test('asynchronous 18 MB log bound, overwrite, disabled leaves old data untouched',async()=>{
+  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'am4-log-')),file=path.join(tmp,'plugin.jsonl');
+  try{
+    log.start(true,tmp);
+    for(let i=0;i<1000;i++)log.record('fill',{text:'x'.repeat(20000)});
+    await log.end();assert.ok(fs.statSync(file).size<=18000000 && fs.statSync(file).size>17900000);
+    log.start(true,tmp);await log.end();const saved=fs.readFileSync(file,'utf8');assert.ok(saved.length<1000);
+    fs.writeFileSync(path.join(tmp,'logging.off'),'');log.start(true,tmp);log.record('wrong');await log.end();assert.equal(fs.readFileSync(file,'utf8'),saved);
+  }finally{fs.rmSync(tmp,{recursive:true,force:true});}
+});

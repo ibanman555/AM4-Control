@@ -1,0 +1,21 @@
+'use strict';
+const {embedded,manager}=require('./managed');
+const {record}=require('./latency');
+const {blockView}=require('./blocks');
+const {directDials}=require('./direct');
+const args=process.argv.slice(2);
+const arg=k=>args[args.indexOf(k)+1];
+const host=new WebSocket('ws://127.0.0.1:'+Number(arg('-port')));
+const engine=embedded(state=>blocks.connection(state));
+const blocks=blockView(host,arg('-pluginUUID'),engine,directDials);
+blocks.setEnabled(false);
+const profile=manager(blocks,engine);
+host.onopen=()=>host.send(JSON.stringify({event:arg('-registerEvent'),uuid:arg('-pluginUUID')}));
+host.onmessage=({data})=>{
+  const msg=JSON.parse(data);
+  if(msg.event==='dialRotate')record('encoder_event',{context:msg.context,action:msg.action,ticks:msg.payload?.ticks,pressed:msg.payload?.pressed});
+  if(msg.event==='deviceDidDisconnect')profile.remove(msg.device);
+  else profile.handle(msg);
+};
+host.onclose=host.onerror=()=>profile.close();
+process.once('SIGTERM',()=>{profile.close();host.close();});
