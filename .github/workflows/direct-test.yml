@@ -1,0 +1,32 @@
+name: AM4 Control Direct Test
+on:
+  push:
+    branches: [experimental/embedded-direct-midi]
+    paths: ['direct-test/**', '.github/workflows/direct-test.yml']
+permissions:
+  contents: read
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/experimental/embedded-direct-midi'
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            direct-test
+            streamdeck/com.ibanman555.am4-control-response-test.sdPlugin
+            test
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Native build and Windows self-tests
+        working-directory: direct-test
+        run: |
+          dotnet publish native/Direct.csproj -c Release -o build/engine
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./build/engine/AM4-Direct-Engine.exe --self-test
