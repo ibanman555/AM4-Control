@@ -3,12 +3,15 @@ import os,platform,subprocess,sys,zipfile
 from pathlib import Path
 from package import root,base,digest,exe,stage,dist,installer,zip_add,raw
 assert __debug__
+sys.stdout.reconfigure(encoding='utf-8',errors='replace')
 source='AM4-Control-Direct-Test-0.2.54-Source.zip'
 kit='AM4-Control-Direct-Test-0.2.54-Windows-x64.zip'
 def checked(args):
     print('Running',args,flush=True)
     r=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     text=r.stdout.decode('utf8',errors='replace')
+    text=text.replace('\r\n','\n')
+    text=''.join('Saved isolated test archive\n' if line.startswith('Saved ') else line for line in text.splitlines(keepends=True))
     print(text,flush=True)
     if r.returncode:raise RuntimeError(args)
     return text

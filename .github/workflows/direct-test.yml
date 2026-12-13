@@ -17,7 +17,7 @@ jobs:
           sparse-checkout: |
             direct-test
             streamdeck/com.ibanman555.am4-control-response-test.sdPlugin
-            test
+            .github/workflows
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
