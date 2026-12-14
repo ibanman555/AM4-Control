@@ -61,6 +61,24 @@ static partial class Checks
         var scrolled=ListPicker.Match(shifted,"AMP",out _);
         Check(grid.SameLayout(scrolled) && scrolled.Visible[new(10,10)].Id=="peer250" &&
               !scrolled.Visible.ContainsKey(new(0,0)),"Scroll changed items.");
+        // An alternate arrangement has exactly the same size histogram and
+        // sample positions as the original report. A 21 px row pitch over
+        // a 508 px viewport used to miss the last row by more than 3 px.
+        int entry=0;
+        var compact=added.Select(p=>{
+            if(p.Kind!="ListItem")return p;
+            var r=p.Box;
+            r.Y=113+21*(entry++%24);
+            return p with{Box=r};
+        }).ToArray();
+        var packed=ListPicker.Match(compact,"AMP",out why);
+        Check(packed?.Count==251 && packed.Items[new(0,23)].Id=="peer23" &&
+            packed.All.Last()==new Cell(10,10),"Padded list rejected. "+why);
+        var sparse=compact.ToArray();
+        var last=sparse[^1];
+        sparse[^1]=last with{Box=new(last.Box.Left,last.Box.Top+42,last.Box.Width,last.Box.Height)};
+        var spaced=ListPicker.Match(sparse,"AMP",out why);
+        Check(spaced?.Count==251 && !packed.SameLayout(spaced),"Unexpected item drift was missed.");
         var duplicate=added.ToArray();
         duplicate[^1]=duplicate[^1] with{Box=duplicate[^2].Box};
         Check(ListPicker.Match(added.SkipLast(1).ToArray(),"AMP",out _)==null &&

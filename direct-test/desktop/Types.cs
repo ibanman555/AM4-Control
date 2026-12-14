@@ -24,6 +24,21 @@ partial class Editor
     static bool Marker(Peer p)=>p.Kind=="Button" && p.Name is "btnClose" or "Filter by Color";
     bool checking;
     string listReason;
+    int capturedItems;
+    void CaptureBounds(Peer[] added)
+    {
+        // The older summary kept one sample per item size and lost row spacing.
+        // Preserve actual bounds locally, with no names, IDs or text contents.
+        var items=added.Where(x=>x.Kind=="ListItem").Take(1024).ToArray();
+        if(items.Length<=capturedItems)return;
+        capturedItems=items.Length;
+        var groups=items.OrderBy(x=>x.Box.Left).ThenBy(x=>x.Box.Top).GroupBy(x=>x.Box.Left);
+        Trace($"TYPE item rectangles ({items.Length}) grouped by left edge. Each triple is top,width,height.");
+        foreach(var group in groups){
+            var entries=group.Select(x=>FormattableString.Invariant($"{x.Box.Top},{x.Box.Width},{x.Box.Height}"));
+            Trace(FormattableString.Invariant($"x={group.Key}  {string.Join("  ",entries)}"));
+        }
+    }
     static bool Owned(U.AutomationElement item,Peer list)
     {
         var parent=U.TreeWalker.RawViewWalker.GetParent(item);
@@ -36,6 +51,7 @@ partial class Editor
     GridShape ReadList(Surface before,Surface now,View source,bool verbose)
     {
         var added=now.Peers.Where(p=>!before.Nodes.ContainsKey(p.Id)).ToArray();
+        if(verbose)CaptureBounds(added);
         var grid=ListPicker.Match(added,source.Family,out listReason);
         if(grid==null)return null;
         if(verbose)Trace($"Reconstructed {grid.Count} actual TYPE items across {grid.Columns} columns with up to {grid.Rows} rows.");
@@ -48,12 +64,14 @@ partial class Editor
         // content when the provider exposes it, never clear or edit it.
         var query=Value(search)?.Current.Value ??
             Pattern<U.TextPattern>(search,U.TextPattern.Pattern)?.DocumentRange.GetText(100);
+        if(verbose)Trace($"Search value {(query==null?"unavailable":string.IsNullOrWhiteSpace(query)?"blank":"nonempty")}. No filter was changed.");
         Check(string.IsNullOrWhiteSpace(query),"TYPE search contains text. Clear the filter first.");
         var list=now.Get(grid.ListOwner);
         Check(list.Current.IsEnabled && !list.Current.IsOffscreen && list.Current.ProcessId==start.Pid,
             "Inactive TYPE list.");
         var members=list.FindAll(U.TreeScope.Descendants,new U.PropertyCondition(U.AutomationElement.ControlTypeProperty,
             U.ControlType.ListItem)).Cast<U.AutomationElement>().Select(Id).ToHashSet();
+        if(verbose)Trace($"List contains {members.Count} child item IDs. {grid.Items.Values.Count(p=>members.Contains(p.Id))} matching rectangles.");
         Check(members.Count==grid.Count && members.SetEquals(grid.Items.Values.Select(p=>p.Id)),
             $"List owns {members.Count} IDs. Expected the exact set of {grid.Count} entries.");
         if(verbose){
@@ -157,7 +175,7 @@ partial class Editor
         PickerUncertain=true;
         try {
             if(invoke!=null)invoke.Invoke();else expand.Expand();
-            listReason=null;
+            listReason=null;capturedItems=0;
             int newCount=0;
             bool appeared=false;
             Surface last=before;
@@ -201,7 +219,7 @@ partial class Editor
                     .GroupBy(p=>(p.Box.Width,p.Box.Height)).OrderByDescending(g=>g.Count()).Take(10)
                     .Select(g=>$"{g.Key.Width}x{g.Key.Height} ({g.Count()})");
                 Trace($"{source.Family} TYPE unrecognized. {newCount} named choices. Peers {before.Peers.Length} to {last.Peers.Length}. Headers {string.Join(", ",last.Peers.Where(Marker).Select(p=>p.Name))}. Cells {string.Join(", ",sizes)}. No selection attempted.");
-                throw new InvalidOperationException("No confirmed named list or model grid.");
+                throw new InvalidOperationException(listReason??"No confirmed named list or model grid.");
             }
             if(checking && popup.Grid!=null && popup.Grid.Items==null && popup.Grid.Canvas.Width>popup.Grid.Viewport.Width+3)
                 Trace(popup.Grid.Scroll==null?"No scroll control exposed. Some cells cannot be reached.":"Horizontal scroll control present. Scrolling remains untested.");

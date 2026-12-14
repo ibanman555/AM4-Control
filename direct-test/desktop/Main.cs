@@ -33,7 +33,7 @@ partial class Mapper
                     Task.Run(()=>Checks.Run(mapper)).GetAwaiter().GetResult();
                     return 0;
                 }
-                using var form=new Dashboard(mapper.Call,Path.Combine(Local,"Desktop-026"));
+                using var form=new Dashboard(mapper.Call,Path.Combine(Local,"Desktop-027"));
                 if(smoke)form.Shown+=(_,_)=>form.BeginInvoke((Action)form.Smoke);
                 Application.Run(form);
                 Check(!smoke || (form.SmokePassed && mapper.input==null && mapper.output==null),"Startup smoke failed.");
@@ -66,7 +66,7 @@ sealed class Dashboard : Form
     public Dashboard(Func<object,JsonElement> rpc,string directory)
     {
         call=rpc;reports=directory;
-        Text="AM4 Parameter Mapper    •    0.2.6    •    Development";
+        Text="AM4 Parameter Mapper    •    0.2.7    •    Development";
         StartPosition=FormStartPosition.CenterScreen;
         Font=new Font("Segoe UI",10);
         AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;
@@ -179,7 +179,7 @@ sealed class Dashboard : Form
             if(mode=="Check"){
                 exporting=true;
                 RefreshButtons();
-                var lines=new List<string>{"AM4 Parameter Mapper 0.2.6",DateTime.UtcNow.ToString("O")};
+                var lines=new List<string>{"AM4 Parameter Mapper 0.2.7",DateTime.UtcNow.ToString("O")};
                 string output=Path.Combine(reports,"picker-check.txt");
                 try {
                     Directory.CreateDirectory(reports);

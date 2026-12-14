@@ -1,4 +1,4 @@
-# AM4 Parameter Mapper 0.2.6 for Windows x64
+# AM4 Parameter Mapper 0.2.7 for Windows x64
 
 Private development review. Windows downloads remain on hold. This directory builds the standalone mapper. The Stream Deck plugin, editor worker, router, production downloads and website have no runtime dependency on it.
 
@@ -9,6 +9,10 @@ The 0.2.0 executable delegated its form to an unsigned PowerShell script. Its lo
 The shared Session.cs retains the port selection, USB guard, observation history, command lookup and async capture. Desktop uses ProbeTraffic for its probe state and Evidence.Authorize for writes from the existing 13,572-entry catalog. Desktop starts with both physical ports closed. The mute and scratch-preset acknowledgement and firmware field must be set before a scan. Stop does not interrupt a restoration in progress. The app cannot rebuild scratch preset contents after changing blocks. Always reload without saving. See START-HERE.txt.
 
 The checkpoint directory is separate from older builds. Resume and Retry validate the original scope including the model, page and channel. Review exports require a unique address and evidence of direct feedback and restoration. Missing controls, ambiguous menus or failed confirmation can stop discovery or leave gaps. No hardware acceptance is implied.
+
+## 0.2.7 TYPE list positions
+
+The 0.2.6 check confirmed the AMP item count but rejected the layout. A list can include space below the last item. Counting rows and dividing the viewport height by that count can shift a computed row away from its actual control. The mapper now enumerates the actual rectangles in each column and orders them by their centers. It does not use a uniform row pitch or require a full column. It uses the observed position for horizontal scrolling. The layout comparison checks relative positions after scrolling or reopening. Counts, ownership, distinct targets, correct page, channel, model readback and the existing MIDI checks remain mandatory. Check TYPE and switches includes all observed TYPE item rectangles in picker-check.txt. The report omits search contents and item labels.
 
 ## 0.2.6 accessible TYPE list
 
@@ -22,7 +26,7 @@ Start with Check TYPE and switches on the single AMP. Its worker cannot dispatch
 
 The 0.2.4 results showed raw 0 to 64 with identical 20.0 Hz captions on both individual 5F1 Cab Low Cuts. Only after that exact response, a matching Edit value, an earlier observed wheel step of 640 and a fresh identity check can one additional fine step be sent. It must reach raw 128 and produce a real caption change in both Edit and hardware to verify. The return to 64 is checked before the last inverse step. A conflict stops the run. A rounded change alone cannot pass. The step size beyond the first detent is a test hypothesis.
 
-Desktop-026 stores its own optional capture with its reports. Logged MIDI scans overwrite it. The picker check and unlogged runs do not refresh it. The default is capture enabled.
+Desktop-027 stores its own optional capture with its reports. Logged MIDI scans overwrite it. The picker check and unlogged runs do not refresh it. The default is capture enabled.
 
 ## Verification carried forward from 0.2.4
 
@@ -36,7 +40,7 @@ The independent test uses the catalog's original command. A confirmed fine deten
 
 The disabled, NA-valued Cab 1 Blend and Cab 2 Blend pair remains in reports and can be omitted from a Cab layout comparison only when both matching live placeholders are present. The active Blend controls are conditional observations. Their commands remain unapproved. A switch without a standard toggle action may use its own checked Edit control for AMP GEQ Off / On or Extras Out Boost only. The TYPE reader includes structural geometry separately from checks of each actionable cell. An unchanged panel can receive one checked local button activation. An unconfirmed picker closure still stops the scan.
 
-For the first MIDI test use Scan Selected Type on a single disposable model with physical outputs muted. This mode avoids the TYPE picker and block replacement. Keep results.json and summary.txt from Desktop-026. Optional capture.jsonl is capped at 500,000,000 bytes and is overwritten on a logged run. Conditional discoveries are excluded from verified.json. Never import an unreviewed result into a working catalog.
+For the first MIDI test use Scan Selected Type on a single disposable model with physical outputs muted. This mode avoids the TYPE picker and block replacement. Keep results.json and summary.txt from Desktop-027. Optional capture.jsonl is capped at 500,000,000 bytes and is overwritten on a logged run. Conditional discoveries are excluded from verified.json. Never import an unreviewed result into a working catalog.
 
 ## Verification and progress
 
