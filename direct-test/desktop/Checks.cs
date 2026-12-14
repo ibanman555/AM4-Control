@@ -3,14 +3,14 @@ using System.Text.Json.Nodes;
 using static Guard;
 
 // Explicit, offline tests. No selection of a live window and no MIDI open.
-static class Checks
+static partial class Checks
 {
     static void Reject(Action attempt)
     {
         try{attempt();}catch(InvalidOperationException){return;}
         throw new Exception("Guard accepted invalid state.");
     }
-    sealed class Fixture(Recipe recipe) : IProbeUI
+    sealed partial class Fixture(Recipe recipe) : IScanEditor
     {
         public bool FailRestore,NoReadback,StopAfterStep,Block,Stopped;
         public int Steps,Sent;
@@ -19,7 +19,7 @@ static class Checks
             Blocks=["AMP","","",""],Model="Shiver Clean",Page="Amp"};
         public void Set(string value)
         {
-            S.Items=recipe.layout.Select(k=>k=="Bypass#0"?P with{Value=value}:new Knob(k.Split('#')[0],"knob","5.00",k,true)).ToArray();
+            S.Items=recipe.layout.Select(k=>k=="Bypass#0"?P with{Value=value}:new Knob(k.Split('#')[0],"knob","5.00",k,false)).ToArray();
         }
         public View Locked(View reference) {Check(reference.Context==S.Context,"Context");return S;}
         public void Step(Knob p,int d,Knob restore)
@@ -33,6 +33,9 @@ static class Checks
         {
             var q=JsonSerializer.SerializeToElement(query);
             switch(q.GetProperty("op").GetString()){
+                case "lookup":return JsonSerializer.SerializeToElement(new{entry=q.GetProperty("key").GetString()==recipe.key?recipe:null});
+                case "open":return JsonSerializer.SerializeToElement(new{count=1});
+                case "close":Closed=true;return JsonSerializer.SerializeToElement(new{ok=true});
                 case "probe":
                     Check(q.GetProperty("key").GetString()==recipe.key && S.Find(P).Value=="Off","No premature send.");
                     var candidates=Block?new[]{"58/3","58/11"}:new[]{"58/3"};
@@ -67,6 +70,7 @@ static class Checks
         var recipe=mapper.Call(new{op="lookup",key}).GetProperty("entry").Deserialize<Recipe>();
         Check(recipe.target=="58/3" && recipe.layout.Length==9,"Unexpected W2 mapping.");
         Reject(()=>mapper.Call(new{op="probe"}));
+        NavigationTests(recipe);
         var f=new Fixture(recipe);
         var row=f.Test();
         Check(f.Sent==1 && f.Steps==3 && Results.Valid(row),"Reversible proof.");

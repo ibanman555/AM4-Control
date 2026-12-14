@@ -1,4 +1,4 @@
-AM4 Parameter Mapper 0.2.1    |    Windows 11 x64    |    Private development review
+AM4 Parameter Mapper 0.2.2    |    Windows 11 x64    |    Private development review
 
 SECURITY HOLD
 This is an unsigned test build. Wait for security clearance before running it.
@@ -17,22 +17,27 @@ AFTER CLEARANCE
    with AM4 MIDI In and AM4 MIDI Out. Show FX Edit and keep it unobstructed.
 2. Mute all physical outputs. Use a disposable, saved test preset with only one
    block or an empty grid. Do not use a preset you need for a show. The scan can
-   replace blocks, switch models and change levels. It never saves a preset.
-3. Open Mapper\AM4-Parameter-Mapper.exe. The title must show 0.2.1.
+   change models and levels. Full, Validate and their resumed scans can use
+   Delete Block on that single disposable slot before inserting another family.
+   They never save the preset. Type and Block scans never replace a block.
+3. Open Mapper\AM4-Parameter-Mapper.exe. The title must show 0.2.2.
    Opening the window alone does not open MIDI. Enter the firmware shown on
    the AM4 and confirm the safety checkbox. MIDI logging is optional.
 4. First try Scan Selected Type with Shiver Clean in the only occupied slot.
-   Check the results before considering a full scan. Full scan can take hours.
+   Full scan starts with the loaded block and writes the current panel to
+   disk before trying the TYPE picker. Check the summary after the run.
+   The window minimizes if it covers a target. Restore it from the taskbar
+   to pause or stop. A full scan can take hours.
    Keep the computer awake. Do not change controls while a scan is in progress.
 5. Pause and Stop and Restore act at restoration boundaries. Resume and Retry
    require the same initial firmware, Edit version, preset, scene, slot, type,
-   channel and page. They retain the original scan mode. Old 0.2.0 checkpoints
+   channel and page. They retain the original scan mode. Earlier checkpoints
    are separate. A failed restoration ends the scan.
 6. Always discard the scratch edits without saving. Reload the original preset
    and verify levels before unmuting. Reselecting a type cannot reconstruct an
    edited preset or return an empty slot. If interrupted or USB disconnects,
    keep outputs muted and reload the disposable preset without saving.
-7. Open Reports opens %LOCALAPPDATA%\AM4-Control\ParameterMapper\Desktop-021.
+7. Open Reports opens %LOCALAPPDATA%\AM4-Control\ParameterMapper\Desktop-022.
    Results and verified.json are for manual review only. No mapping is installed.
    Optional capture.jsonl in the parent ParameterMapper folder is overwritten
    on each logged run and capped at 500,000,000 bytes. Logging off leaves it alone.

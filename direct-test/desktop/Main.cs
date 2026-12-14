@@ -30,7 +30,7 @@ partial class Mapper
                     Task.Run(()=>Checks.Run(mapper)).GetAwaiter().GetResult();
                     return 0;
                 }
-                using var form=new Dashboard(mapper.Call,Path.Combine(Local,"Desktop-021"));
+                using var form=new Dashboard(mapper.Call,Path.Combine(Local,"Desktop-022"));
                 if(smoke)form.Shown+=(_,_)=>form.BeginInvoke((Action)form.Smoke);
                 Application.Run(form);
                 Check(!smoke || (form.SmokePassed && mapper.input==null && mapper.output==null),"Startup smoke failed.");
@@ -49,7 +49,7 @@ sealed class Dashboard : Form
     readonly Func<object,JsonElement> call;
     readonly string reports;
     readonly TextBox firmware=new(){MaxLength=60,PlaceholderText="e.g. 3.00 beta"};
-    readonly CheckBox muted=new(){Text="All outputs are muted and I have selected a disposable preset with zero or one block."};
+    readonly CheckBox muted=new(){Text="Muted, disposable preset (0 or 1 block). Full and Validate may delete and replace its block."};
     readonly CheckBox capture=new(){Text="Capture MIDI locally (500 MB maximum)"};
     readonly ProgressBar families=new(),models=new();
     readonly Label current=new(){Text="Idle. Keep AM4-Edit visible beside this window.",AutoEllipsis=true};
@@ -62,7 +62,7 @@ sealed class Dashboard : Form
     public Dashboard(Func<object,JsonElement> rpc,string directory)
     {
         call=rpc;reports=directory;
-        Text="AM4 Parameter Mapper    •    0.2.1    •    Development";
+        Text="AM4 Parameter Mapper    •    0.2.2    •    Development";
         StartPosition=FormStartPosition.CenterScreen;
         Font=new Font("Segoe UI",10);
         AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;
@@ -112,6 +112,15 @@ sealed class Dashboard : Form
             "Pause"=>active!=null && !active.Pause && !active.Stop,
             "Resume"=>ready || (active!=null && active.Pause && !active.Stop),_=>ready};
     }
+    // Only minimize if our own window obstructs an exact live Edit hit.
+    void Uncover()
+    {
+        if(InvokeRequired){Invoke((Action)Uncover);return;}
+        if(active!=null && WindowState!=FormWindowState.Minimized){
+            Note("Minimizing to uncover Edit. Restore this window for Pause or Stop.");
+            WindowState=FormWindowState.Minimized;
+        }
+    }
     void Note(string text)
     {
         if(activity.TextLength>24000)activity.Clear();
@@ -149,7 +158,7 @@ sealed class Dashboard : Form
             }
             Check(muted.Checked && firmware.Text.Trim()!="","Confirm the safety conditions.");
             var progress=new Progress<Update>(Display);
-            var run=new Scan(reports,firmware.Text.Trim(),mode,capture.Checked,call,((IProgress<Update>)progress).Report);
+            var run=new Scan(reports,firmware.Text.Trim(),mode,capture.Checked,call,((IProgress<Update>)progress).Report,Uncover);
             last=null;active=run;
             families.Value=models.Value=0;
             current.Text="Checking AM4-Edit and disposable preset…";
@@ -160,6 +169,7 @@ sealed class Dashboard : Form
             } finally {
                 active=null;
                 current.Text="Idle. Reload the disposable preset without saving.";
+                if(WindowState==FormWindowState.Minimized)WindowState=FormWindowState.Normal;
             }
         }catch(OperationCanceledException){Note("Stopped. Check reports and reload the scratch preset without saving.");}
         catch(Exception ex){Note("Stopped. "+ex.Message+" Keep outputs muted. Discard changes without saving.");}

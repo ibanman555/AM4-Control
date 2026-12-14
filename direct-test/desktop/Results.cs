@@ -42,7 +42,7 @@ sealed class Results(string dir, Scope scope)
     }
     public void Begin(string mode)
     {
-        string bucket=Path.Combine(dir,"scans-021",Digest(JsonSerializer.Serialize(scope)));
+        string bucket=Path.Combine(dir,"scans-022",Digest(JsonSerializer.Serialize(scope)));
         Directory.CreateDirectory(bucket);
         string current=Path.Combine(bucket,"current.json");
         bool resume=mode is "Resume" or "Retry";
@@ -96,6 +96,14 @@ sealed class Results(string dir, Scope scope)
         if(Regex.IsMatch(s,@"^\s*[=+@-]") && !decimal.TryParse(s,System.Globalization.NumberStyles.Float,Inv,out _))s="'"+s;
         return "\""+s.Replace("\"","\"\"")+"\"";
     }
+    readonly Queue<string> notes=new();
+    public void Note(string message)
+    {
+        if(notes.Count>=150)notes.Dequeue();
+        notes.Enqueue(DateTime.UtcNow.ToString("HH:mm:ss.fff",Inv)+"   "+message);
+    }
+    public bool Exists(string key)=>rows.ContainsKey(key);
+    public int Probed=>rows.Values.Count(x=>x["alternate"]!=null);
     public void Export()
     {
         var all=rows.OrderBy(r=>r.Key,StringComparer.Ordinal).Select(r=>r.Value).ToArray();
@@ -105,7 +113,7 @@ sealed class Results(string dir, Scope scope)
         string header="status,key,block,model,page,name,identifier,side,kind,channel,scene,value,min,max,units,conditional,expected,address,encoding,reason,firmware,editVersion,choices";
         var fields=header.Split(',');
         var csv=new StringBuilder().AppendLine(header);
-        var summary=new StringBuilder().AppendLine($"AM4 Parameter Mapper 0.2.1    AM4 {scope.firmware}    Edit {scope.editVersion}")
+        var summary=new StringBuilder().AppendLine($"AM4 Parameter Mapper 0.2.2    AM4 {scope.firmware}    Edit {scope.editVersion}")
             .AppendLine(Counts).AppendLine("Sampled directions only. No production changes. Review every gap.").AppendLine();
         foreach(var r in all){
             csv.AppendLine(string.Join(",",fields.Select(k=>Cell(k=="choices" && r[k] is JsonArray a ?
@@ -113,6 +121,8 @@ sealed class Results(string dir, Scope scope)
             summary.AppendLine($"{r["status"]}    {r["key"]}    {r["address"]}    {r["reason"]}");
         }
         Write(Path.Combine(dir,"results.csv"),csv.ToString());
+        summary.AppendLine().AppendLine("Last navigation events (UTC)");
+        foreach(var line in notes)summary.AppendLine(line);
         Write(Path.Combine(dir,"summary.txt"),summary.ToString());
     }
 }

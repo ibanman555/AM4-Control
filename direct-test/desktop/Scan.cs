@@ -4,14 +4,29 @@ using System.Text.RegularExpressions;
 using static Guard;
 
 record Update(string Message=null,string Current=null,string Counts=null,int? Blocks=null,int? Models=null);
-sealed class Scan(string directory,string firmware,string action,bool log,Func<object,JsonElement> rpc,Action<Update> show)
+interface IScanEditor : IProbeUI
+{
+    View Initial();
+    View Read(bool loose=false);
+    bool PickerUncertain {get;}
+    bool AllowReplacement {get;set;}
+    View Family(string key);
+    View Page(View original,string name);
+    TypePlan Types(View original);
+    View GridModel(View previous,GridShape board,Cell cell,string expected=null);
+    View Model(View family,string name);
+}
+partial class Editor : IScanEditor {}
+sealed class Scan(string directory,string firmware,string action,bool log,Func<object,JsonElement> rpc,Action<Update> show,
+    Action uncover=null,IScanEditor simulated=null,Action<int> clock=null)
 {
     public volatile bool Stop,Pause;
     Results results;
     Probe probe;
-    Editor editor;
+    IScanEditor editor;
+    void Note(string message){results?.Note(message);show(new(message));}
 
-    bool Halt => Stop || probe?.Unsafe==true;
+    bool Halt => Stop || probe?.Unsafe==true || editor?.PickerUncertain==true;
     void Boundary()
     {
         while(Pause && !Halt)Thread.Sleep(80);
@@ -24,7 +39,7 @@ sealed class Scan(string directory,string firmware,string action,bool log,Func<o
     }
     void Gap(string key,string why)
     {
-        show(new($"{key}    {why}"));
+        Note($"{key}    {why}");
         Save(new(){{"key","gap|"+key},{"status","unresolved"},{"reason",why}});
     }
     void Parameter(View s,Knob p,string condition="")
@@ -97,34 +112,98 @@ sealed class Scan(string directory,string firmware,string action,bool log,Func<o
                 if(!node.Current.IsEnabled){Gap(view.Family+" "+view.Model+" "+name,"Page disabled.");continue;}
                 if(!list.Contains(name))list.Add(name);
             }
+            Inventory(view);
+            Note($"{view.Family}   {view.Model}   {view.Page}   {view.Items.Length} controls.");
+            if(firstPanel && view.Items.Length>0){results.Export();firstPanel=false;}
             if(view.Items.Length==0)Gap(view.Context,"No accessible controls.");
             foreach(var q in view.Items)Parameter(view,q);
         }
         if(list.Count>64)Gap(s.Context,"More than 64 pages. Remaining pages untested.");
         editor.Page(s,s.Page);
     }
+    internal static string[] Order(string first,string mode)
+    {
+        if(mode is "Type" or "Block")return [first];
+        return (first==""?Editor.Families.Keys.AsEnumerable():Editor.Families.Keys.Prepend(first)).Distinct().ToArray();
+    }
+    // Write every live control to disk before probing the first one. A late
+    // navigation fault cannot turn a real panel into an empty scan.
+    void Inventory(View view)
+    {
+        foreach(var p in view.Items) {
+            var key=$"{view.Catalog(p)}|{view.Channel}|{view.Scene}|";
+            if(results.Exists(key) || action=="Retry")continue;
+            var recipe=rpc(new{op="lookup",key=view.Catalog(p)}).GetProperty("entry").Deserialize<Recipe>();
+            Save(new(){["key"]=key,["status"]=p.Enabled?"unresolved":"disabled",["block"]=view.Family,
+                ["model"]=view.Model,["page"]=view.Page,["name"]=p.Name,["identifier"]=p.Id,
+                ["kind"]=p.Kind,["side"]=p.Side,["channel"]=view.Channel,["scene"]=view.Scene,["value"]=p.Value,
+                ["min"]=p.Min,["max"]=p.Max,["expected"]=recipe?.target,["conditional"]="",
+                ["reason"]=p.Enabled?"Observed before probing. Verification pending.":"Inactive in this context."});
+        }
+    }
+    bool firstPanel=true;
     void Family(string key)
     {
         var initial=editor.Family(key);
-        string[] names=[initial.Model];
-        if(results.Mode!="Type"){
-            var choices=editor.Types(initial);
-            if(choices.Length>0)names=choices.Distinct().ToArray();
-            else Gap(key+" TYPE","No accessible type list. Scanning current view.");
+        Note($"{key}   {initial.Model}   Starting with the loaded panel.");
+        show(new(Models:0));
+        var visited=new HashSet<string>();
+        void Visit(View view)
+        {
+            Boundary();
+            if(!visited.Add(view.Model))return;
+            Pages(view);
         }
-        show(new($"{key}    {names.Length} visible type entries",Models:0));
+        // The selected type is useful even when Edit offers no picker at all.
+        Visit(initial);
+        if(results.Probed==0 && action is not ("Resume" or "Retry")){
+            Gap(key+" feedback","No confirmed Edit step on the starting model. No TYPE change attempted.");
+            return;
+        }
+        if(results.Mode=="Type"){show(new(Models:100));return;}
+        Boundary();
+        if(initial.Model==""){
+            if(initial.Family!="PEQ")Gap(key+" TYPE","No exposed TYPE selector. Only the loaded panel was scanned.");
+            show(new(Models:100));return;
+        }
+        TypePlan plan;
+        try {plan=editor.Types(initial);}
+        catch(Exception ex) when(!Halt) {
+            editor.Locked(initial);
+            Gap(key+" TYPE",ex.Message+" Loaded model retained.");
+            return;
+        }
+        if(plan.Count==0){Gap(key+" TYPE","No accessible alternatives.");return;}
+        var current=initial;
         try {
-            for(int i=0;i<names.Length;i++){
-                Boundary();
-                try { Pages(editor.Model(initial,names[i])); }
-                catch(Exception e) when(!Halt) {
-                    Gap($"{key} {names[i]}",e.Message);
-                    Check(editor.Read().Target==initial.Target,"Target changed. Aborting scan.");
+            int done=0,unchanged=0;
+            if(plan.IsGrid){
+                foreach(var cell in plan.Grid.All){
+                    Boundary();
+                    var next=editor.GridModel(current,plan.Grid,cell);
+                    Check(next.Target==initial.Target && next.Model!="","Unconfirmed grid target.");
+                    unchanged=next.Model==current.Model?unchanged+1:0;
+                    current=next;
+                    if(unchanged>=3) {
+                        Gap(key+" grid","Three successive cells did not change TYPE. No more cells attempted.");
+                        break;
+                    }
+                    Visit(current);
+                    show(new(Models:100*(++done)/plan.Count));
                 }
-                show(new(Models:100*(i+1)/names.Length));
+                Note($"{key}   {visited.Count} distinct models read from Edit. Blank or hidden cells are unverified.");
+            } else {
+                foreach(string name in plan.Names){
+                    Boundary();
+                    if(!visited.Contains(name)){
+                        current=editor.Model(initial,name);
+                        Visit(current);
+                    }
+                    show(new(Models:100*(++done)/plan.Count));
+                }
             }
-        } finally {
-            if(!probe.Unsafe) {
+        }finally{
+            if(!Halt){
                 var original=editor.Model(initial,initial.Model);
                 editor.Page(original,initial.Page);
             }
@@ -134,8 +213,8 @@ sealed class Scan(string directory,string firmware,string action,bool log,Func<o
     public void Run()
     {
         Check(!string.IsNullOrWhiteSpace(firmware),"Enter firmware.");
-        editor=new Editor(rpc);
-        probe=new Probe(editor,rpc,Thread.Sleep,()=>Stop);
+        editor=simulated??new Editor(rpc,Note,uncover,()=>Stop);
+        probe=new Probe(editor,rpc,clock??Thread.Sleep,()=>Stop);
         var start=editor.Initial();
         Check(start.Family!="" || action is not ("Type" or "Block"),"Selected scans require a block.");
         if(start.Family!="")start=editor.Family(start.Family);
@@ -145,32 +224,46 @@ sealed class Scan(string directory,string firmware,string action,bool log,Func<o
         Boundary();
         var opened=rpc(new{op="open",log});
         show(new($"Physical ports open. {opened.GetProperty("count")} eligible recipes."));
-        bool began=false;
+        bool began=false,familiesComplete=false;
         try {
             results.Begin(action);
             began=true;
-            string[] families=results.Mode is "Block" or "Type"?[start.Family]:Editor.Families.Keys.ToArray();
+            editor.AllowReplacement=results.Mode is "Full" or "Validate";
+            string[] families=Order(start.Family,results.Mode);
+            Note($"Starting {results.Mode} with {start.Family} {start.Model} in slot {start.Slot+1}.");
+            results.Export();
             for(int i=0;i<families.Length;i++){
                 Boundary();
                 string family=families[i];
                 try { Family(family); }
-                catch(Exception e) when(!Halt) {
+                catch(Exception e) when(e is not OperationCanceledException) {
                     Gap(family,e.Message);
+                    if(Halt)throw;
                     var check=editor.Read(true);
-                    Check(check.Family==family,"Block choice could not be confirmed. Stopped.");
+                    Check(check.Family==family && check.Selected==start.Slot,"Block choice could not be confirmed. Stopped.");
+                    check.CheckScratch(start,false);
                 }
+                if(i==0 && results.Probed==0 && action is not ("Resume" or "Retry"))
+                    throw new InvalidOperationException("No confirmed Edit step on the first block. Stopped before replacing it.");
+                Boundary();
                 show(new(Blocks:100*(i+1)/families.Length));
             }
+            familiesComplete=true;
             show(new("End of accessible list. Check gaps in the reports."));
+        } catch(Exception ex) {
+            if(began)Note(ex is OperationCanceledException?"Stopped at a restoration boundary.":"Stopped. "+ex.Message);
+            throw;
         } finally {
             try {
-                if(began && !probe.Unsafe && start.Family!="") {
+                if(began && !Halt && start.Family!="" && editor.Read(true).Family!="") {
+                    var actual=editor.Read();
+                    Check(actual.Family==start.Family || familiesComplete,"No block replacement after an interrupted scan.");
                     var chosen=editor.Family(start.Family);
                     Check(chosen.Target==start.Target,"Channel changed. Cannot reselect original type.");
                     var restored=editor.Model(chosen,start.Model);
                     editor.Page(restored,start.Page);
                 }
-            } catch(Exception ex){show(new("Could not reselect initial layout. "+ex.Message));}
+            } catch(Exception ex){Note("Could not reselect initial layout. "+ex.Message);}
             try { rpc(new{op="close"}); }
             finally { if(began){results.Export();show(new("Local reports written.",Counts:results.Counts));} }
         }

@@ -31,7 +31,7 @@ sealed class View
     public int Pid, Preset, Slot, Selected=-1;
     public string Scene="", Channel="", Identity="", Model="", Page="", EditVersion="";
     public string[] Blocks = {"","","",""};
-    public E Root, ModelButton;
+    public E Root, ModelButton, PresetPeer, ScenePeer, ChannelPeer;
     public E[] Tiles = new E[4];
     public R Anchor;
     public Dictionary<string,E> Pages = new();
@@ -60,7 +60,7 @@ sealed class View
 }
 
 // The UIA reader runs on one MTA worker. It never inspects or drives the mapper window.
-sealed partial class Editor(Func<object,JsonElement> rpc)
+sealed partial class Editor(Func<object,JsonElement> rpc,Action<string> report=null,Action uncover=null,Func<bool> stopped=null)
 {
     public static readonly Dictionary<string,string> Families = new(){
         ["AMP"]="Amp",["CHO"]="Chorus",["CMP"]="Compressor",["DLY"]="Delay",["DRV"]="Drive",
@@ -88,7 +88,7 @@ sealed partial class Editor(Func<object,JsonElement> rpc)
     static U.CacheRequest Request()
     {
         var cache=new U.CacheRequest();
-        foreach (var p in new[]{E.NameProperty,E.IsOffscreenProperty,E.ControlTypeProperty,E.IsEnabledProperty,
+        foreach (var p in new[]{E.NameProperty,E.IsOffscreenProperty,E.ControlTypeProperty,E.IsEnabledProperty,E.ProcessIdProperty,
                                E.BoundingRectangleProperty,E.LabeledByProperty}) cache.Add(p);
         return cache;
     }
@@ -129,6 +129,7 @@ sealed partial class Editor(Func<object,JsonElement> rpc)
     }
     public View Read(bool loose=false)
     {
+        Check(!PickerUncertain,"A picker did not close. Scan stopped before another operation.");
         var processes=EditNames.SelectMany(n=>Process.GetProcessesByName(n)).ToArray();
         var v=new View();
         try {
@@ -145,6 +146,8 @@ sealed partial class Editor(Func<object,JsonElement> rpc)
         } finally { foreach(var p in processes) p.Dispose(); }
         E[] nodes;
         using(Request().Activate()) nodes=Descendants(v.Root).Where(e=>!e.Cached.IsOffscreen).ToArray();
+        Check(!nodes.Any(e=>Name(e)=="btnClose" && IsButton(e)) || !nodes.Any(e=>Name(e)=="Filter by Color" && IsButton(e)),
+            "An Edit TYPE picker is still visible. No parameter changes attempted.");
         var buttons=nodes.Where(IsButton).ToArray();
         var fx=nodes.SingleOrDefault(e=>Name(e)=="FX Edit");
         Check(fx!=null && !Bounds(fx).IsEmpty,"Show FX Edit.");
@@ -152,10 +155,11 @@ sealed partial class Editor(Func<object,JsonElement> rpc)
         Check(Toggle(fx)?.Current.ToggleState!=U.ToggleState.Off,"Select FX Edit.");
         var presets=nodes.Where(e=>e.Cached.ControlType==T.Edit).Select(e=>Name(e)).Where(n=>Regex.IsMatch(n,@"^[A-Z][1-4]:$")).ToArray();
         Check(presets.Length==1,"No unique scratch preset.");
+        v.PresetPeer=nodes.Single(e=>e.Cached.ControlType==T.Edit && Name(e)==presets[0]);
         v.Preset=4*(presets[0][0]-'A')+presets[0][1]-'1';
         var scene=buttons.Where(e=>Regex.IsMatch(Name(e),"^S[1-4]$") && Bounds(e).Bottom<=v.Anchor.Top && On(e)).ToArray();
         Check(scene.Length==1,"No unique active scene.");
-        v.Scene=Name(scene[0]);
+        v.ScenePeer=scene[0];v.Scene=Name(scene[0]);
         foreach(var e in nodes.Where(e=>e.Cached.ControlType==T.RadioButton && Bounds(e).Bottom<=v.Anchor.Top)){
             var m=Regex.Match(Name(e),@"^Grid row 0 column ([0-3]):\s*(.*)$");
             if(!m.Success) continue;
@@ -178,7 +182,7 @@ sealed partial class Editor(Func<object,JsonElement> rpc)
         if(v.Selected>=0) {
             var channel=buttons.Where(e=>Regex.IsMatch(Name(e),"^[A-D]$") &&
                 Bounds(e).Top>=v.Anchor.Bottom && Bounds(e).Right<v.Anchor.Left && On(e)).ToArray();
-            if(channel.Length==1)v.Channel=Name(channel[0]);
+            if(channel.Length==1){v.ChannelPeer=channel[0];v.Channel=Name(channel[0]);}
             var labels=nodes.Where(e=>e.Cached.ControlType==T.Text && Name(e)=="TYPE" && !Bounds(e).IsEmpty).ToArray();
             if(labels.Length==1) {
                 var l=Bounds(labels[0]);

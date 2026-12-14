@@ -89,10 +89,19 @@ sealed class Probe(IProbeUI editor,Func<object,JsonElement> rpc,Action<int> wait
                 return;
             }
             row["encoding"]=cmd.EndsWith(" 7 1")?"toggle 7":Regex.IsMatch(cmd," 2 [01]$")?"packed float32 Boolean":"relative 3/5 one detent";
+            // Previous logs show that Edit can lag behind hardware for over
+            // three seconds. Wait on that same control without sending a retry.
             wait(480);
             string value=editor.Locked(s).Find(p).Value;
-            row["directValue"]=value;
             var response=rpc(new{op="confirm",value});
+            int polls=0;
+            while(polls<18 && (value==original.Value || !response.GetProperty("verified").GetBoolean())){
+                wait(190);polls++;
+                value=editor.Locked(s).Find(p).Value;
+                response=rpc(new{op="confirm",value});
+            }
+            row["feedbackPolls"]=polls;
+            row["directValue"]=value;
             row["response"]=JsonSerializer.SerializeToNode(response);
             bool match=value!=original.Value && response.GetProperty("verified").GetBoolean() &&
                 (value==after || (p.Kind is "knob" or "number" or "range" && SameDirection(original.Value,after,value)));
