@@ -21,7 +21,7 @@ def run(*args):
 def content(path):
     path=Path(path)
     data=raw(path)
-    if path.suffix.lower() in ('.js','.cjs','.md','.json','.txt','.py','.config','.cs','.csproj','.props','.ps1','.cmd','.yml') or path.name in ('.gitattributes','.gitignore'):
+    if path.suffix.lower() in ('.js','.cjs','.md','.json','.txt','.py','.config','.cs','.csproj','.props','.ps1','.cmd','.yml') or path.name in ('.gitattributes','.gitignore','LICENSE','NOTICE'):
         data=data.replace(b'\r\n',b'\n')
         if path.suffix.lower()=='.cmd':data=data.replace(b'\n',b'\r\n')
     return data
@@ -65,6 +65,13 @@ def pack():
     bundle(mapper,{**charts,**{'Mapper/'+k:v for k,v in files('build/mapper').items()}})
     (dist/'CHECKSUMS.txt').write_text(''.join(f'{digest(raw(dist/name))}  {name}\n' for name in (kit,mapper,installer,source)),encoding='ascii',newline='\n')
     print((dist/'CHECKSUMS.txt').read_text())
+    # Fingerprint members independently of ZIP metadata and host compression.
+    # Only hashes and public filenames appear in the workflow log.
+    if os.environ.get('GITHUB_ACTIONS')=='true' or '--inventory' in sys.argv:
+        for code,name in (('I',installer),('S',source),('M',mapper),('K',kit)):
+            with zipfile.ZipFile(dist/name) as z:
+                for entry in z.infolist():
+                    print('MEMBER',code,digest(z.read(entry)),entry.compress_size,entry.filename)
 def restore(project):
     run('dotnet','restore',project,'--locked-mode','--configfile','NuGet.Config')
 def main():
