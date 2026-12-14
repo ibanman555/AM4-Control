@@ -74,6 +74,25 @@ def pack():
                     print('MEMBER',code,digest(z.read(entry)),entry.compress_size,entry.filename)
 def restore(project):
     run('dotnet','restore',project,'--locked-mode','--configfile','NuGet.Config')
+def normalize_manifest(path):
+    data=json.loads(raw(path))
+    # Cross-publishing on Linux reports 0.0.0.0 for native Win32 file versions.
+    # Use the unique VS_FIXEDFILEINFO in each pinned runtime pack PE. Fail if
+    # its layout changes or the SDK reports a different nonzero version.
+    marker='VS_VERSION_INFO\0'.encode('utf-16-le')+b'\0\0'+struct.pack('<II',0xfeef04bd,0x10000)
+    for packages in data.get('targets',{}).values():
+        for group in packages.values():
+            native=group.get('native',{})
+            native.pop('createdump.exe',None)  # excluded from both distributions
+            for filename,meta in native.items():
+                assert Path(filename).name==filename and filename.endswith('.dll')
+                image=raw(path.parent/filename)
+                assert image.startswith(b'MZ') and image.count(marker)==1,filename
+                ms,ls=struct.unpack_from('<II',image,image.index(marker)+len(marker))
+                version=f'{ms>>16}.{ms&65535}.{ls>>16}.{ls&65535}'
+                assert meta['fileVersion'] in ('0.0.0.0',version),filename
+                meta['fileVersion']=version
+    path.write_bytes(json.dumps(data,separators=(',',':'),sort_keys=True).encode('utf-8'))
 def main():
     dist.mkdir(exist_ok=True)
     for d in ['build/engine','build/helper','build/mapper','build/audit','build/extracted']:
@@ -90,7 +109,7 @@ def main():
     runtime=next(Path(f)/'microsoft.netcore.app.runtime.win-x64/8.0.34' for f in assets['packageFolders'] if (Path(f)/'microsoft.netcore.app.runtime.win-x64/8.0.34/LICENSE.TXT').is_file())
     for comp in ['engine','mapper']:
         for manifest in Path('build',comp).glob('*.json'):
-            manifest.write_bytes(json.dumps(json.loads(raw(manifest)),separators=(',',':'),sort_keys=True).encode('utf-8'))
+            normalize_manifest(manifest)
         for notice in ('LICENSE.TXT','THIRD-PARTY-NOTICES.TXT'):shutil.copyfile(runtime/notice,Path('build',comp,notice))
     m=Path('build/mapper')
     (m/'createdump.exe').unlink(missing_ok=True)
