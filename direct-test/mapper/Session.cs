@@ -64,7 +64,13 @@ sealed partial class Mapper : IDisposable
         Require(input!=null&&output!=null,"Physical MIDI open failed");
         await Compatibility.CheckShared(i,o);
         Directory.CreateDirectory(Local);
+#if DESKTOP_MAPPER
+        string folder=Path.Combine(Local,"Desktop-025");
+        Directory.CreateDirectory(folder);
+        log=new TraceLog(logging?Path.Combine(folder,"capture.jsonl"):null,500000000);
+#else
         log=new TraceLog(logging?Path.Combine(Local,"capture.jsonl"):null,500000000);
+#endif
 #if DESKTOP_MAPPER
         traffic=new ProbeTraffic(table,(label,b)=>{
             Require(dispatch==null && Wire.Frame(b),"Duplicate or invalid mapper frame.");
@@ -103,7 +109,7 @@ sealed partial class Mapper : IDisposable
         if(op=="menu"||op=="wheel"){ScopedMessage(q,op=="menu");return new{ok=true};}
 #if DESKTOP_MAPPER
         object result;
-        if(op is "refresh" or "probe" or "reverse")Require(!Engine.Router(),"Another bridge is running.");
+        if(op is "refresh" or "probe" or "reverse" or "extend" or "finishReverse")Require(!Engine.Router(),"Another bridge is running.");
         dispatch=null;
         lock(history) result=traffic.Handle(q,history,index);
         // No WinRT call under the receive lock. The scan has one worker.

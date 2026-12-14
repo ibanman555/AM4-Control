@@ -180,6 +180,19 @@ sealed class Probe(IProbeUI editor,Func<object,JsonElement> rpc,Action<int> wait
             var response=rpc(new{op="confirm",value});
             if(!response.GetProperty("verified").GetBoolean())
                 row["directRead"]=JsonSerializer.SerializeToNode(rpc(new{op="refresh",key,phase="direct"}));
+            if(!stopped() && response.TryGetProperty("rounded",out var small) && small.GetBoolean()){
+                var livePanel=editor.Locked(s);
+                var current=livePanel.Find(p);
+                Check(current.Same(original),"Edit changed during Low Cut check.");
+                row["firstFine"]=JsonSerializer.SerializeToNode(response);
+                row["extension"]=JsonSerializer.SerializeToNode(rpc(new{op="extend",scope,key,value=current.Value,layout=Layout(livePanel)}));
+                row["encoding"]="relative 3/5 two confirmed detents";
+                wait(480);
+                value=editor.Locked(s).Find(p).Value;
+                response=rpc(new{op="confirm",value});
+                if(!response.GetProperty("verified").GetBoolean())
+                    row["extendedRead"]=JsonSerializer.SerializeToNode(rpc(new{op="refresh",key,phase="direct"}));
+            }
             int polls=0;
             while(polls<18 && (value==original.Value || !response.GetProperty("verified").GetBoolean())){
                 wait(190);polls++;
@@ -207,6 +220,21 @@ sealed class Probe(IProbeUI editor,Func<object,JsonElement> rpc,Action<int> wait
                     var reverse=rpc(new{op="reverse",scope,key,value=actual.Value,layout=Layout(now)});
                     row["reverse"]=JsonSerializer.SerializeToNode(reverse);
                     wait(410);
+                    if(reverse.TryGetProperty("middle",out var mid) && mid.GetBoolean()){
+                        var half=rpc(new{op="middle"});
+                        if(!half.GetProperty("verified").GetBoolean())
+                            row["midRead"]=JsonSerializer.SerializeToNode(rpc(new{op="refresh",key,phase="middle"}));
+                        for(int i=0;i<18;i++){
+                            if(editor.Locked(s).Find(p).Same(original) && half.GetProperty("verified").GetBoolean())break;
+                            wait(190);half=rpc(new{op="middle"});
+                        }
+                        row["midRestore"]=JsonSerializer.SerializeToNode(half);
+                        var panel=editor.Locked(s);
+                        var check=panel.Find(p);
+                        Check(check.Same(original) && half.GetProperty("verified").GetBoolean(),"Unconfirmed Low Cut midpoint.");
+                        row["finalReverse"]=JsonSerializer.SerializeToNode(rpc(new{op="finishReverse",scope,key,value=check.Value,layout=Layout(panel)}));
+                        wait(410);
+                    }
                     var confirmation=rpc(new{op="restored"});
                     if(!confirmation.GetProperty("verified").GetBoolean())
                         row["restoreRead"]=JsonSerializer.SerializeToNode(rpc(new{op="refresh",key,phase="restored"}));

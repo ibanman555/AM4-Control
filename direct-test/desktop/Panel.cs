@@ -89,7 +89,7 @@ sealed partial class Editor(Func<object,JsonElement> rpc,Action<string> report=n
     {
         var cache=new U.CacheRequest();
         foreach (var p in new[]{E.NameProperty,E.IsOffscreenProperty,E.ControlTypeProperty,E.IsEnabledProperty,E.ProcessIdProperty,
-                               E.BoundingRectangleProperty,E.LabeledByProperty}) cache.Add(p);
+                               E.BoundingRectangleProperty,E.LabeledByProperty,E.AutomationIdProperty}) cache.Add(p);
         return cache;
     }
     // Exercise the deployed automation stack against our own test window only.

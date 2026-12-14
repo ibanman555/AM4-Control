@@ -33,7 +33,7 @@ partial class Mapper
                     Task.Run(()=>Checks.Run(mapper)).GetAwaiter().GetResult();
                     return 0;
                 }
-                using var form=new Dashboard(mapper.Call,Path.Combine(Local,"Desktop-024"));
+                using var form=new Dashboard(mapper.Call,Path.Combine(Local,"Desktop-025"));
                 if(smoke)form.Shown+=(_,_)=>form.BeginInvoke((Action)form.Smoke);
                 Application.Run(form);
                 Check(!smoke || (form.SmokePassed && mapper.input==null && mapper.output==null),"Startup smoke failed.");
@@ -53,7 +53,7 @@ sealed class Dashboard : Form
     readonly string reports;
     readonly TextBox firmware=new(){MaxLength=60,PlaceholderText="e.g. 3.00 beta"};
     readonly CheckBox muted=new(){Text="Muted, disposable preset (0 or 1 block). Full and Validate may delete and replace its block."};
-    readonly CheckBox capture=new(){Text="Capture MIDI locally (500 MB maximum)"};
+    readonly CheckBox capture=new(){Checked=true,Text="Capture MIDI locally (500 MB maximum)"};
     readonly ProgressBar families=new(),models=new();
     readonly Label blockLabel=new(),modelLabel=new();
     readonly Label current=new(){Text="Idle. Keep AM4-Edit visible beside this window.",AutoEllipsis=true};
@@ -66,7 +66,7 @@ sealed class Dashboard : Form
     public Dashboard(Func<object,JsonElement> rpc,string directory)
     {
         call=rpc;reports=directory;
-        Text="AM4 Parameter Mapper    •    0.2.4    •    Development";
+        Text="AM4 Parameter Mapper    •    0.2.5    •    Development";
         StartPosition=FormStartPosition.CenterScreen;
         Font=new Font("Segoe UI",10);
         AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;
@@ -92,8 +92,11 @@ sealed class Dashboard : Form
             Place(b,22+i%3*251,130+i/3*43,241,37);
             b.Click+=(_,_)=>Command(code);
         }
-        Place(new Label{Text="Do not save. Reload the scratch preset after scanning.",TextAlign=ContentAlignment.MiddleLeft,
-              ForeColor=Color.FromArgb(135,63,20)},278,261,490,32);
+        var check=new Button{Text="Check TYPE and switches",UseVisualStyleBackColor=true};
+        buttons.Add("Check",check);Place(check,273,259,241,37);
+        check.Click+=(_,_)=>Command("Check");
+        Place(new Label{Text="Reload without saving.",TextAlign=ContentAlignment.MiddleLeft,
+              ForeColor=Color.FromArgb(135,63,20)},526,261,240,32);
         blockLabel.Text="Overall progress";modelLabel.Text="Current block";
         blockLabel.TextAlign=modelLabel.TextAlign=ContentAlignment.MiddleLeft;
         Place(blockLabel,22,310,145,28);Place(families,170,314,594,19);
@@ -173,6 +176,30 @@ sealed class Dashboard : Form
             }
             Check(muted.Checked && firmware.Text.Trim()!="","Confirm the safety conditions.");
             var progress=new Progress<Update>(Display);
+            if(mode=="Check"){
+                exporting=true;
+                RefreshButtons();
+                var lines=new List<string>{"AM4 Parameter Mapper 0.2.5",DateTime.UtcNow.ToString("O")};
+                string output=Path.Combine(reports,"picker-check.txt");
+                try {
+                    Directory.CreateDirectory(reports);
+                    current.Text="Checking TYPE and switch hit regions without MIDI…";
+                    var previous=WindowState;
+                    try {
+                        WindowState=FormWindowState.Minimized;
+                        await Task.Run(()=>{
+                            Thread.Sleep(350);
+                            var ui=new Editor(_=>throw new InvalidOperationException("MIDI disabled in check mode."),lines.Add);
+                            ui.CheckPicker();
+                        });
+                    } finally {WindowState=previous;}
+                } catch(Exception ex){lines.Add("Stopped. "+ex.Message);}
+                finally {exporting=false;}
+                current.Text=lines.Last();
+                Note(lines.Last());File.WriteAllLines(output,lines);
+                Note("Open Reports for picker-check.txt. No MIDI scan ran.");
+                return;
+            }
             var run=new Scan(reports,firmware.Text.Trim(),mode,capture.Checked,call,((IProgress<Update>)progress).Report,Uncover);
             last=null;active=run;
             families.Value=models.Value=0;
@@ -195,11 +222,11 @@ sealed class Dashboard : Form
     }
     internal async void Smoke()
     {
-        Check(Visible && buttons.Count==10 && !buttons["Full"].Enabled && !buttons["Resume"].Enabled && !buttons["Stop"].Enabled,"Unsafe initial state.");
+        Check(Visible && buttons.Count==11 && !buttons["Check"].Enabled && !buttons["Full"].Enabled && !buttons["Resume"].Enabled && !buttons["Stop"].Enabled,"Unsafe initial state.");
         firmware.Text="fixture";
         Check(!buttons["Full"].Enabled,"Missing mute acknowledgement.");
         muted.Checked=true;
-        Check(buttons["Full"].Enabled && buttons["Type"].Enabled && buttons["Resume"].Enabled,"Scan controls unavailable.");
+        Check(buttons["Check"].Enabled && buttons["Full"].Enabled && buttons["Type"].Enabled && buttons["Resume"].Enabled,"Scan controls unavailable.");
         muted.Checked=false;
         Check(!buttons["Type"].Enabled && !buttons["Full"].Enabled,"Stale acknowledgement.");
         IntPtr handle=Handle;

@@ -112,6 +112,7 @@ static partial class Checks
             key=$"AMP|5F1 Tweed Champlifier|{page}|{name}|{kind}|0"}).GetProperty("entry").Deserialize<Recipe>();
         var bypass=RecipeFor("Amp","Bypass","toggle");
         TrafficTests(RecipeFor("Amp","Gain"));
+        LowCutTests();
         Check(bypass.layout.Length==3 && RecipeFor("GEQ","62").layout.Length==11 &&
             RecipeFor("Cab","Level").layout.Length==16,"Unexpected 5F1 reference.");
         var caseDir=Directory.CreateTempSubdirectory("AM4-bad-feedback-").FullName;

@@ -18,12 +18,23 @@ record GridShape(Peer Close,RectangleF Viewport,RectangleF Canvas,int Columns,in
     public static Peer CloseButton(IReadOnlyList<Peer> all)
     {
         var found=(from b in all where b.Kind=="Button" && b.Name=="Filter by Color" && b.Box.Height>0
-                   from c in all where c.Kind=="Button" && c.Name=="btnClose" && c.Box.Left>b.Box.Right &&
+                   from c in all where c.Kind=="Button" && (c.Name is "btnClose" or "Close") && c.Box.Left>b.Box.Right &&
                        Math.Abs(c.Box.Top-b.Box.Top)<b.Box.Height
                    select c).ToArray();
         return found.Length==1?found[0]:null;
     }
 
+    // A named AMP picker is acceptable only when the live current name
+    // appears once in a coherent group of actual catalog choices.
+    public static Peer[] CatalogRows(IEnumerable<Peer> added,ISet<string> models,string current)
+    {
+        var choices=added.Where(p=>p.Kind is "Button" or "RadioButton" or "MenuItem" or "TreeItem" or "ListItem" or "DataItem")
+            .Where(p=>models.Contains(p.Name)).ToArray();
+        if(choices.Length<3 || choices.Count(p=>p.Name==current)!=1 ||
+            choices.Select(p=>p.Kind).Distinct().Count()!=1 ||
+            choices.Select(p=>p.Name).Distinct().Count()!=choices.Length)return [];
+        return choices;
+    }
     public static GridShape Match(IReadOnlyList<Peer> all,string family)
     {
         if(family is not ("AMP" or "DRV" or "REV"))return null;

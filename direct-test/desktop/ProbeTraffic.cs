@@ -11,9 +11,16 @@ sealed class ProbeTraffic(IReadOnlyDictionary<string,Recipe> catalog,Action<stri
     long begin,change,undo,test,restoration,carryUntil;
     string[] layout,changedLayout;
     Cycle cycle;
-    Sample carry;
+    Sample carry,halfway;
+    // Both individual Cab Low Cuts returned raw 64 while still showing 20.0 Hz.
+    // A second single step is permitted only on that exact path, never on timeout.
+    bool BelowDisplay(Sample s) => halfway==null && action==3 && direction==1 &&
+        ((recipe.target,recipe.key) is ("62/53","AMP|5F1 Tweed Champlifier|Cab|Low Cut|knob|1")
+         or ("62/54","AMP|5F1 Tweed Champlifier|Cab|Low Cut|knob|2")) &&
+        cycle.initial.raw==0 && cycle.initial.State=="20.0hz" && cycle.changed.raw==640 &&
+        s.raw==64 && s.State==cycle.initial.State;
     readonly HashSet<string> reads=new();
-    enum Stage { Idle, Baseline, Moving, Undo, Observed, Direct, Restoring }
+    enum Stage { Idle, Baseline, Moving, Undo, Observed, Direct, ReturningHalf, Restoring }
     Stage stage;
 
     static int ActionCode(string cmd)=>int.Parse(cmd.Split(' ')[3],Inv);
@@ -34,14 +41,14 @@ sealed class ProbeTraffic(IReadOnlyDictionary<string,Recipe> catalog,Action<stri
         string op=Get("op");
         Sample[] Since(long boundary)=>history.Where(x=>x.index>boundary && x.Address==recipe.target).ToArray();
         if(op=="start"){
-            Check(stage!=Stage.Direct,"Independent probe still active.");
+            Check(stage is not (Stage.Direct or Stage.ReturningHalf),"Independent probe still active.");
             string next=Get("key"),context=Get("scope"),initial=Get("before");
             bool retained=stage==Stage.Observed && carry!=null && next==key && context==scope && before==initial &&
                 q.GetProperty("retry").GetBoolean() && Environment.TickCount64<=carryUntil &&
                 history.Any(x=>x.index==carry.index) &&
                 !history.Any(x=>x.index>carry.index && x.Address==carry.Address && (!x.Display || !x.Same(carry)));
             begin=retained?carry.index-1:now;
-            carry=null;cycle=null;reads.Clear();
+            carry=halfway=null;cycle=null;reads.Clear();
             change=undo=test=restoration=0;
             key=next;scope=context;before=initial;
             catalog.TryGetValue(key,out recipe);
@@ -61,11 +68,11 @@ sealed class ProbeTraffic(IReadOnlyDictionary<string,Recipe> catalog,Action<stri
             string phase=Get("phase");
             long boundary=(stage,phase) switch{
                 (Stage.Baseline,"before")=>begin,(Stage.Moving,"changed")=>change,(Stage.Undo,"returned")=>undo,
-                (Stage.Direct,"direct")=>test,(Stage.Restoring,"restored")=>restoration,
+                (Stage.Direct,"direct")=>test,(Stage.ReturningHalf,"middle")=>restoration,(Stage.Restoring,"restored")=>restoration,
                 _=>throw new InvalidOperationException("Wrong readback phase.")};
             var samples=history.Reverse().TakeWhile(x=>x.index>boundary).ToArray();
             if(op=="observe")return PhaseReading.Read(samples.Select(x=>new Observation(x.index,x.frame)).ToArray(),recipe.target,boundary);
-            Check(phase is "before" or "direct" or "restored","Read disabled while stepping Edit.");
+            Check(phase is "before" or "direct" or "middle" or "restored","Read disabled while stepping Edit.");
             var request=DisplayRead.Request(recipe);
             var latest=samples.FirstOrDefault(s=>s.Address==recipe.target);
             bool sent=request!=null && reads.Add(phase) && (phase=="before" ? latest==null : latest?.Display!=true);
@@ -95,12 +102,26 @@ sealed class ProbeTraffic(IReadOnlyDictionary<string,Recipe> catalog,Action<stri
             }
             return new{ok=true,key,cmd,candidates,expected=recipe?.target,observed=hits.Take(8).ToArray(),begin,change,undo,test};
         }
-        Check(cycle!=null && recipe!=null && stage is Stage.Direct or Stage.Restoring,"No active independent probe.");
+        Check(cycle!=null && recipe!=null && stage is Stage.Direct or Stage.ReturningHalf or Stage.Restoring,"No active independent probe.");
         if(op=="confirm"){
             Check(stage==Stage.Direct,"Independent probe already ended.");
             var samples=Since(test);
-            bool verified=Reply(samples,action,out var value) && value.Different(cycle.initial) && value.Shows(Get("value"));
-            return new{ok=true,verified,samples=samples.TakeLast(12)};
+            bool reply=Reply(samples,action,out var value);
+            bool verified=reply && value.Different(cycle.initial) && value.Shows(Get("value")) &&
+                (halfway==null || value.raw==128);
+            bool rounded=reply && BelowDisplay(value) && value.Shows(Get("value"));
+            return new{ok=true,verified,rounded,samples=samples.TakeLast(12)};
+        }
+        if(op=="extend"){
+            Check(stage==Stage.Direct && Get("key")==key && Get("scope")==scope &&
+                q.GetProperty("layout").Deserialize<string[]>().Order().SequenceEqual(layout.Order()),
+                "Context changed at the display boundary.");
+            Check(Reply(Since(test),action,out var mid) && BelowDisplay(mid) && mid.Shows(Get("value")),
+                "No exact first Low Cut step.");
+            string cmd=Evidence.Authorize(recipe,layout,[cycle.address],direction,mid.State);
+            Check(cmd!=null,"No approved fine step.");
+            halfway=mid;test=now;Write(cmd);
+            return new{cmd,test,mid};
         }
         if(op=="reverse"){
             Check(stage==Stage.Direct && Get("scope")==scope && Get("key")==key,
@@ -122,6 +143,10 @@ sealed class ProbeTraffic(IReadOnlyDictionary<string,Recipe> catalog,Action<stri
             string cmd=null;
             if(!unchanged){
                 if(action is 3 or 5){
+                    if(halfway!=null){
+                        Check(state.raw==128 || state.Same(halfway),"Unexpected second Low Cut response.");
+                        if(state.raw==128)stage=Stage.ReturningHalf;
+                    }
                     int delta=state.raw-cycle.initial.raw;
                     Check(Math.Sign(delta)==direction && Math.Abs(delta)<=Math.Abs(cycle.changed.raw-cycle.initial.raw),
                         "Unconfirmed detent size or direction.");
@@ -131,7 +156,20 @@ sealed class ProbeTraffic(IReadOnlyDictionary<string,Recipe> catalog,Action<stri
                 reverseAction=ActionCode(cmd);
                 Write(cmd);
             }
-            return new{key,cmd,unchanged,restoration};
+            return new{key,cmd,unchanged,restoration,middle=stage==Stage.ReturningHalf};
+        }
+        if(op is "middle" or "finishReverse"){
+            Check(stage==Stage.ReturningHalf && halfway!=null,"No intermediate restore.");
+            var samples=Since(restoration);
+            bool verified=Reply(samples,reverseAction,out var state) && state.Same(halfway);
+            if(op=="middle")return new{verified,samples=samples.TakeLast(12)};
+            Check(verified && state.Shows(Get("value")) && key==Get("key") && scope==Get("scope") &&
+                q.GetProperty("layout").Deserialize<string[]>().Order().SequenceEqual(layout.Order()),
+                "Low Cut midpoint not confirmed. Reload the scratch preset.");
+            string cmd=Evidence.Authorize(recipe,layout,[cycle.address],-direction,state.State);
+            Check(cmd!=null,"No reverse command.");
+            stage=Stage.Restoring;restoration=now;Write(cmd);
+            return new{cmd,restoration};
         }
         if(op=="restored"){
             Check(stage==Stage.Restoring,"Missing reversal.");

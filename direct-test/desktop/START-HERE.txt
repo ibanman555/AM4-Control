@@ -1,4 +1,4 @@
-AM4 Parameter Mapper 0.2.4    |    Windows 11 x64    |    Private development review
+AM4 Parameter Mapper 0.2.5    |    Windows 11 x64    |    Private development review
 
 PRIVATE TEST ONLY
 This is an unsigned test build. Public Windows distribution remains on hold.
@@ -21,10 +21,17 @@ FIRST CHECK
    change models and levels. Full, Validate and their resumed scans can use
    Delete Block on that single disposable slot before inserting another family.
    They never save the preset. Type and Block scans never replace a block.
-3. Open Mapper\AM4-Parameter-Mapper.exe. The title must show 0.2.4.
+3. Open Mapper\AM4-Parameter-Mapper.exe. The title must show 0.2.5.
    Opening the window alone does not open MIDI. Enter the firmware shown on
    the AM4 and confirm the safety checkbox. MIDI logging is optional.
-4. For the first check, reload the disposable preset with the same single
+4. First select the 5F1 on channel A. Close any open TYPE menu. Click
+   Check TYPE and switches. This briefly minimizes the mapper. It inspects
+   GEQ and Extras switch hit regions, returns to the current page and opens
+   the TYPE menu without selecting a model. It does not open MIDI ports.
+   Open Reports and read picker-check.txt. PASS TYPE confirms opening and
+   closing only. If the picker stays open, close it manually. Keep this
+   report before checking again. Do not run Full or Validate on a failure.
+   For a separate MIDI check, reload the disposable preset with the same single
    5F1 Tweed Champlifier on channel A. Use Scan Selected Type. This checks
    the current model without opening TYPE or replacing the block.
    Leave Capture MIDI locally checked for this test. Look for Verified results
@@ -49,12 +56,13 @@ FIRST CHECK
    and verify levels before unmuting. Reselecting a type cannot reconstruct an
    edited preset or return an empty slot. If interrupted or USB disconnects,
    keep outputs muted and reload the disposable preset without saving.
-7. Open Reports opens %LOCALAPPDATA%\AM4-Control\ParameterMapper\Desktop-024.
+7. Open Reports opens %LOCALAPPDATA%\AM4-Control\ParameterMapper\Desktop-025.
    During a scan, wait for the reports update message. When stopped, preserve
-   results.json and summary.txt plus capture.jsonl from one folder up.
+   results.json and summary.txt plus capture.jsonl from this same folder.
    Results and verified.json are for manual review only. No mapping is installed.
-   Optional capture.jsonl in the parent ParameterMapper folder is overwritten
-   on each logged run and capped at 500,000,000 bytes. Logging off leaves it alone.
+   Capture starts checked and is capped at 500,000,000 bytes. Each logged
+   MIDI scan overwrites Desktop-025/capture.jsonl. With logging off or during
+   Check TYPE, any earlier capture stays in place and belongs to an older run.
 8. Close the app when idle. To remove it, remove this extracted copy. You may
    keep the local reports. Restart only the router you previously used.
 

@@ -34,12 +34,21 @@ partial class Editor
             var c=node.Current;var r=c.BoundingRectangle;
             Check(c.ProcessId==start.Pid && c.IsEnabled && !c.IsOffscreen && !r.IsEmpty,"Inactive "+role+" target.");
             bool self=false,foreign=false;
-            foreach(var (u,v) in new[]{(.50,.50),(.50,.28),(.50,.70),(.30,.50),(.70,.50)}){
+            var points=new List<(double,double)>{(.50,.50),(.50,.28),(.50,.70),(.30,.50),(.70,.50)};
+            var owners=new HashSet<string>();
+            if(role is "Off / On" or "Out Boost"){
+                if(node.TryGetClickablePoint(out var pt) && r.Contains(pt))
+                    points.Insert(0,((pt.X-r.Left)/r.Width,(pt.Y-r.Top)/r.Height));
+                foreach(double y in new[]{.37,.44,.56,.63,.78,.84})
+                    foreach(double x in new[]{.50,.42,.58})points.Add((x,y));
+            }
+            foreach(var (u,v) in points){
                 int x=checked((int)Math.Round(r.Left+u*r.Width)),y=checked((int)Math.Round(r.Top+v*r.Height));
                 var hit=E.FromPoint(new P(x,y));
                 if(hit==null)continue;
                 if(hit.Current.ProcessId==Environment.ProcessId){self=true;continue;}
                 if(hit.Current.ProcessId!=start.Pid){foreign=true;continue;}
+                if(points.Count>5)owners.Add(hit.Current.ControlType.ProgrammaticName.Split('.').Last()+" "+hit.Current.BoundingRectangle.ToString(Inv));
                 for(int level=0;hit!=null && level<20 && hit.Current.ProcessId==start.Pid;level++){
                     if(Id(hit)==id && node.Current.BoundingRectangle==r)return (x,y);
                     hit=TreeWalker.RawViewWalker.GetParent(hit);
@@ -49,6 +58,7 @@ partial class Editor
                 Trace("Moving the mapper out of the way for "+role+".");
                 uncover();Thread.Sleep(260);continue;
             }
+            if(owners.Count>0)Trace($"{role} bounds {r.ToString(Inv)}. Edit hit regions {string.Join(", ",owners.Take(6))}.");
             string reason=self?"Mapper overlaps Edit.":foreign?"Another window covers Edit.":"An Edit overlay or a different control owns the target.";
             throw new InvalidOperationException($"{role} hit test failed. {reason} No input sent.");
         }
@@ -107,15 +117,17 @@ partial class Editor
                     if(c.ProcessId!=start.Pid)continue;
                     // Structural peers carry the unclipped dimensions of the TYPE
                     // canvas. They are never themselves a selection authority.
-                    bool structure=geometry && (c.ControlType==ControlType.Custom && Name(el)=="" ||
+                    string name=geometry?Name(el).Trim():Name(el);
+                    if(geometry && c.ControlType==ControlType.Button && c.AutomationId=="btnClose" && name=="")name="btnClose";
+                    bool structure=geometry && (c.ControlType==ControlType.Custom ||
                         c.ControlType==ControlType.ScrollBar || c.ControlType==ControlType.Edit ||
-                        Name(el) is "Filter by Color" or "Cab Lock" or "btnClose");
+                        name is "Filter by Color" or "Cab Lock" or "btnClose" or "Close");
                     if((c.IsOffscreen || !c.IsEnabled) && !structure)continue;
                     var b=c.BoundingRectangle;
                     if(b.IsEmpty || b.Width<=0 || b.Height<=0)continue;
                     string id=Id(el);
                     if(!items.TryAdd(id,el))continue;
-                    peers.Add(new(id,c.ControlType.ProgrammaticName.Split('.').Last(),Name(el),
+                    peers.Add(new(id,c.ControlType.ProgrammaticName.Split('.').Last(),name,
                         new RectangleF((float)b.Left,(float)b.Top,(float)b.Width,(float)b.Height)));
                 }catch(ElementNotAvailableException){}
             }

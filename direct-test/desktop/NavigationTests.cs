@@ -62,6 +62,15 @@ static partial class Checks
               !grid.Visible.ContainsKey(new Cell(4,0)) && grid.Fraction(5)==1 && grid.Fraction(0)==0,"Grid clipping.");
         Check(GridShape.Match(peers,"CHO")==null && GridShape.Match(peers.Skip(1).ToArray(),"AMP")==null &&
               GridShape.Match(peers.Append(peers[^1] with{Id="duplicate"}).ToArray(),"AMP")==null,"Unsafe TYPE geometry accepted.");
+        var localized=peers.Select(p=>p.Id=="close"?p with{Name="Close"}:p).ToArray();
+        Check(grid.SameLayout(GridShape.Match(localized,"AMP")) &&
+              GridShape.Match(peers.Append(localized[2]).ToArray(),"AMP")==null,"Close button ambiguity.");
+        var names=new HashSet<string>{"Current","Other","Third"};
+        var items=names.Select(name=>new Peer(name,"ListItem",name,new(5,5,15,10))).ToArray();
+        Check(GridShape.CatalogRows(items,names,"Current").Length==3 &&
+              GridShape.CatalogRows(items,names,"Missing").Length==0 &&
+              GridShape.CatalogRows(items.Append(items[1]),names,"Current").Length==0 &&
+              GridShape.CatalogRows(items.Skip(1),names,"Current").Length==0,"Catalog picker row identity.");
         peers[3]=peers[3] with{Name="searching"};
         Check(!grid.SameLayout(GridShape.Match(peers,"AMP")),"Filtered results accepted as full list.");
         foreach(var (mode,stuck) in new[]{("Full",true),("Full",false),("Block",false),("Type",false)}){
