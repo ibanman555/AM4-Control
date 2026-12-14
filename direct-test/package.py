@@ -11,8 +11,8 @@ name='AM4 Control Direct Test'
 profile='am4-control-direct-054'
 stage=root/'build'/(new+'.sdPlugin')
 dist=root/'dist'
-installer='AM4-Control-Direct-Test-0.2.54.1.streamDeckPlugin'
-exe='AM4-Direct-Engine.exe'
+installer='AM4-Control-Direct-Test-0.2.54.2.streamDeckPlugin'
+exe='engine/AM4-Direct-Engine.exe'
 def digest(data):return hashlib.sha256(data).hexdigest()
 def raw(f):return Path(f).read_bytes()
 def encode(x):return json.dumps(x,separators=(',',':'),ensure_ascii=False).encode()
@@ -59,7 +59,7 @@ def stage_files(local):
         dest.parent.mkdir(parents=True,exist_ok=True)
         if rel=='manifest.json':
             m=json.loads(data.replace(old.encode(),new.encode()))
-            m.update(Name=name,Category=name,Version='0.2.54.1',Description='Experimental Windows profile with an embedded physical AM4 MIDI engine. Stop the standalone router first.')
+            m.update(Name=name,Category=name,Version='0.2.54.2',Description='Experimental Windows profile with an embedded physical AM4 MIDI engine. Stop the standalone router first.')
             m['Profiles'][0]['Name']=profile
             for a in m['Actions']:
                 if a['UUID'].endswith('.open'):
@@ -70,18 +70,20 @@ def stage_files(local):
         elif rel.endswith('.streamDeckProfile'):pass
         else:dest.write_bytes(data)
     for f in Path('client').iterdir():
-        if f.is_file():shutil.copyfile(f,stage/f.name)
+        if f.is_file() and f.suffix!='.cs':shutil.copyfile(f,stage/f.name)
     ids=make_profile()
     if not local:
-        f=Path('build/engine')/exe
+        f=Path('build')/exe
         data=raw(f)
         pe=struct.unpack_from('<I',data,60)[0]
-        assert data[:2]==b'MZ' and data[pe:pe+6]==b'PE\x00\x00d\x86' and len(data)>30000000
-        shutil.copyfile(f,stage/exe)
+        assert data[:2]==b'MZ' and data[pe:pe+6]==b'PE\x00\x00d\x86' and len(data)>40000
+        shutil.copytree(f.parent,stage/'engine',ignore=shutil.ignore_patterns('createdump.exe','*.pdb'))
+        shutil.copyfile('build/helper/AM4.Editor.dll',stage/'AM4.Editor.dll')
+        assert (stage/'engine/AM4-Direct-Engine.dll').is_file()
     verify(ids,local)
 def verify(prior,local):
     m=json.loads(raw(stage/'manifest.json'))
-    assert m['UUID']==new and m['Name']==name and m['Version']=='0.2.54.1'
+    assert m['UUID']==new and m['Name']==name and m['Version']=='0.2.54.2'
     assert m['Nodejs']['Version']=='24' and (stage/m['CodePath']).is_file()
     assert m['Profiles']==[dict(Name=profile,DeviceType=7,Readonly=True,DontAutoSwitchWhenInstalled=True,AutoInstall=True)]
     roles={'open','gain','slot','back','param','tuner','preset-down','preset-up'}
@@ -108,7 +110,7 @@ def verify(prior,local):
                     assert a['ActionID'] not in prior
                     found.add(a['ActionID'])
         assert len(found)==384
-    assert len(list(stage.glob('*.exe')))==(0 if local else 1)
+    assert len(list(stage.rglob('*.exe')))==(0 if local else 1)
     for f in stage.glob('*.js'):subprocess.run(['node','--check',str(f)],check=True)
     for f in stage.glob('*.json'):json.loads(raw(f))
     for f in stage.iterdir():
@@ -128,9 +130,10 @@ def package():
         assert len(z.namelist())==len(set(z.namelist()))
         assert all(p.startswith(stage.name+'/') for p in z.namelist())
         for f in z.namelist():assert z.read(f)==raw(stage.parent/f)
+        shutil.rmtree('build/extracted',ignore_errors=True)
         z.extractall('build/extracted')
-    result=subprocess.run([str(Path('build/extracted')/stage.name/exe),'--self-test'],check=True)
-    print('PASS exact packaged PE AMD64, extracted executable self-test, ZIP integrity',digest(raw(dest)))
+    if sys.platform=="win32":subprocess.run([str(Path('build/extracted')/stage.name/exe),'--self-test'],check=True)
+    print('PASS exact packaged PE AMD64, extracted files, ZIP integrity',digest(raw(dest)))
 if __name__=='__main__':
     assert __debug__,'Use Python without -O'
     local='--local' in sys.argv

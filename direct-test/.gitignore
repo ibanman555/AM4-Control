@@ -3,3 +3,9 @@
 /native/bin/
 /native/obj/
 __pycache__/
+/helper/bin/
+/helper/obj/
+/mapper/bin/
+/mapper/obj/
+/tests/bin/
+/tests/obj/

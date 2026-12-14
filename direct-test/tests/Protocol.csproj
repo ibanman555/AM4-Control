@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><DefineConstants>PORTABLE</DefineConstants><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../mapper/Evidence.cs;../native/Wire.cs;../native/DirectDial.cs;../native/Trace.cs;../native/Filters.cs;../native/SelfTest.cs"/>
+  </ItemGroup>
+</Project>

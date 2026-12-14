@@ -4,7 +4,7 @@ const path=require('node:path'),fs=require('node:fs');
 const cp=require('node:child_process'),readline=require('node:readline');
 const {once}=require('node:events');
 const folder=path.resolve(__dirname,'../build/extracted/com.ibanman555.am4-control-direct-test.sdPlugin');
-const exe=path.join(folder,'AM4-Direct-Engine.exe');
+const exe=path.join(folder,'engine','AM4-Direct-Engine.exe');
 const {embedded}=require(path.join(folder,'managed'));
 const sleep=n=>new Promise(r=>setTimeout(r,n));
 async function until(check){

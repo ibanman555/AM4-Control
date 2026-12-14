@@ -1,7 +1,7 @@
 'use strict';
 // DirectDial resolution and choice of relative controls come from the exact
 // .53 direct.js. Only replace the old private GET/seed/forwarding transport.
-const {resolve}=require('./direct');
+const {resolve}=require('./controls');
 const {record,now}=require('./latency');
 function target(s){
   if(!s || !Number.isInteger(s.preset)||s.selected<0||!s.identity)return null;

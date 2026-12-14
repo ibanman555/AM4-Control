@@ -1,0 +1,34 @@
+AM4 Parameter Mapper 0.2.0     Isolated Windows x64 development preview
+
+Security hold. Do not launch until independent security review clears the files.
+This is a separate utility. Do not install it inside your Stream Deck profiles.
+The earlier Direct Test 0.2.54.1 ZIP triggered a Defender alert. Keep it quarantined.
+Do not create exclusions or override a block. This build is unsigned.
+
+After clearance
+1. Extract the whole ZIP to a new local folder. Keep every file in Mapper together.
+2. Press Back on Direct Test, stop any router and leave AM4-Edit on AM4 MIDI In
+   and AM4 MIDI Out. Open FX Edit. Keep it unobstructed and on screen.
+3. Mute all outputs physically. Select a disposable preset with one block or
+   an empty grid. The scanner may replace blocks, change types and move levels.
+   Never use your performance preset. No Save or program change is issued.
+4. Open Mapper\AM4-Parameter-Mapper.exe. Enter the firmware version shown on the
+   AM4 and confirm the safety checkbox. Test Scan Selected Type on a disposable
+   Shiver Clean first. Then try Start Full Automatic Scan.
+5. Leave the PC awake, with the same AM4, scene, channel and preset throughout.
+   Do not operate the editor, hardware or other MIDI controllers while it runs.
+   Pause takes effect between probes. Stop and Restore finishes a pending probe
+   and tries to reselect the original family, type and page. It cannot reconstruct
+   an edited preset or restore an empty slot. Always reload without saving.
+6. If a step cannot restore, Edit stops responding, USB is lost, or the process
+   is interrupted, stop testing, keep outputs muted and reload the original
+   scratch preset without saving. Confirm levels before unmuting.
+7. Open Reports shows %LOCALAPPDATA%\AM4-Control\ParameterMapper. Resume uses
+   checkpoints matching the same firmware, Edit version, preset, slot and scene.
+   Retry Failed Parameters revisits incomplete records. Start Full replaces
+   the corresponding records it reaches. Reports are local and include MIDI.
+8. Close the utility. Remove the extracted folder to remove it. Keep your
+   reports and checkpoints or remove that single ParameterMapper folder.
+
+See MAPPER.md for scope and limitations. Never treat completion as proof of
+exhaustive coverage. A scan can take many hours. No production catalog is edited.

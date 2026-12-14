@@ -4,7 +4,7 @@ using System.Threading.Channels;
 
 internal sealed class TraceLog : IDisposable
 {
-    public const long Limit=32000000;
+    public const long Limit=320000000;
     private readonly Channel<Entry> queue=Channel.CreateBounded<Entry>(4096);
     private readonly Task drain;
     private volatile bool active;

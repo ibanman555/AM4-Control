@@ -1,36 +1,26 @@
-# Direct Test 0.2.54.1 timing experiment
+# Evidence from the 0.2.54.1 recordings
 
-## What the 0.2.54.0 recording showed
+Times are calculated within each process. The engine interval begins at its own start and ends at usb_connected. Helper intervals begin at plugin session start. Only visibleFeedback replies containing samples count as successful reads.
 
-The 83-second recording contains 425 Gain turns and 114 Delay Mix turns. The engine submitted all 539 commands, including 550 MIDI frames because some relative turns have multiple steps. Each frame had a subsequent same-address, same-action candidate. All 402 absolute Gain candidates were within one normalized unit of the command. There were no reported dropped log rows, command rejections, unexpected USB disconnects or command timeouts. The engine exited with code 0 after Back.
+| Measurement | First fresh PC recording | Later recording |
+| --- | ---: | ---: |
+| Native MIDI connection | 0.587 s | 0.556 s |
+| Plugin received online | 0.657 s | 0.658 s |
+| Initial 5 s timeouts | 34 | 10 |
+| First helper response | 178.312 s | 56.197 s |
+| First successful request duration | 4,885.02 ms | 4,975.88 ms |
+| Nonempty feedback reads | 882 | 4,055 |
+| Median feedback read | 11.50 ms | 13.99 ms |
+| Engine exit code observed by plugin | 0 | 0 |
 
-| Stage | Median | 95th percentile | Maximum |
-| --- | ---: | ---: | ---: |
-| Initial turn queue | 0.02 ms | 3.63 ms | 22.80 ms |
-| Accessibility validation | 2.41 ms | 4.79 ms | 12.13 ms |
-| Eligible turn to engine dispatch | 3.23 ms | 6.74 ms | 25.69 ms |
-| Dispatch to local engine reply | 0.18 ms | 0.31 ms | 4.37 ms |
-| WinRT submission call | 0.08 ms | 0.11 ms | 2.59 ms |
-| Start of native send to candidate input | 1.04 ms | 2.84 ms | 4.75 ms |
+The last attempt in the cold run came within 115 ms of another timeout. Repeating the same cold work is a credible amplifier. Neither log identifies a particular DLL, antivirus scan or UIA call as the initial cause. The second run initially said Open AM4-Edit. Its first panel appeared around 64.65 seconds. Four more worker timeouts occurred much later. The old native log filled around 433 seconds, so later events cannot all be correlated with raw MIDI. A zero exit code alone does not prove every shutdown callback ran.
 
-For comparison, the confirmed 0.2.53.0 handoff measured 2.18 ms median and 5.19 ms p95 to dispatch. The extra millisecond in the Direct Test median cannot explain a pause of several seconds.
+The later log contains 474 eligible inputs, 12 merges, 77 stale turns, 34 rejected turns and 351 results. Of these, 338 reached the send path and 13 were unmapped. Sent does not certify the target changed. The missing channel observations include a roughly 1.94 second gap between coherent A readings. The older log did not retain every raw slot caption. It cannot establish whether the hardware itself changed channels.
 
-In a stable view, the usual interval between formatted parameter replies (0x0D) had a median of 102.41 ms for Gain and 103.72 ms for Delay Mix. Six Gain gaps and two Mix gaps lasted 3.11 to 3.21 seconds. Other incoming MIDI continued during those gaps. Each of the eight gaps started in a display sweep that also contained a Deck write. Other overlapping writes completed without a long gap. This association justifies testing timing. It does not establish causation.
+A separate prior recording contained a Delay refresh sequence with a 37.59 ms lead and a 3.18 second display gap. Replaying 557 sends through the changed rule identified two candidates (228 and 230). The maximum simulated wait was 17.87 ms. Offline replay cannot establish whether the display freeze will disappear.
 
-For nine isolated Gain changes that could be matched by caption, the median from a candidate input to the accessible value in Edit was 478 ms. The slowest took 2.18 seconds. For three isolated Mix matches the median was 151 ms. Four isolated cases had no matching changed caption before the next turn, reset or three-second limit. The median from observing a matched change in Edit to sending it to Stream Deck was 0.11 ms for both controls. These measurements exclude physical display repaint time. Overlapping turns may coalesce.
+## Check a new recording
 
-## What changes in 0.2.54.1
+Look for helper_start, helper_stage, helper_first_result, helper_state, worker_timeout, helper_stderr and helper_exit. Compare the elapsed time before script with uia, helper and catalog, then the first UI read. Compare protection-history times separately if available. A gap before script does not identify antivirus as its cause. Compare channel_observation, channel_draw, uncertain_target, rejected_turn, stale_turn and turn_result to the Edit display. Use UTC to line up processes and monotonic intervals within one process. A matching response is a candidate association, not a transaction identifier.
 
-The test listens for an incoming display sequence also present in the earlier two-sided router captures. In 751 qualifying sweeps the first 206/2022 response followed 2/2022 within 12 ms. The client recognizes that first occurrence only. It ends the window on 62/2022, 1/2022, 206/63, or the next cycle. These pairs refer only to observed block and field numbers in validated 0x0D frames. The test never transmits a request to those markers.
-
-If a validated turn would write during that window, the plugin returns the turn to the head of its own queue. It resumes validation when the sweep ends. A missing end marker has a 24 ms fallback from receipt of the opening marker. Windows scheduling, IPC and validation can add time. The 100 ms original event deadline stays in force. No target value or MIDI command is prepared before the second identity check. Navigation, a stale view, Back or lost USB can still cancel the turn. Non-encoder operations keep their existing paths. No new MIDI reads, retries, synthetic feedback or changes to sensitivity, mappings, graphics or MIDI preferences were introduced.
-
-Offline replay using native first-send timestamps selected 50 of 539 commands, including all eight overlap cases. The remaining time to the end marker was 4.21 ms median and 18.37 ms maximum for those 50. The other 489 fell outside the window. This is a retrospective simulation on the same capture used to choose the timing rule. It cannot predict the actual new dispatch times, subsequent MIDI traffic or the response of Edit. IPC can miss the beginning of a sweep. The new logs capture both realized waits and remaining native overlaps.
-
-## How to decide
-
-Repeat the same Gain and Delay Mix movements on the same preset. Include single detents and rapid reversals. Stop for four seconds after a burst. Press Back and collect before reopening. Check the hardware, Edit and touch strip together. Verify the interactions in TEST-AND-RESTORE.txt.
-
-The included analyse.py accepts either log version. It skips observations without a resolved address, pairs batched transmit frames by command and order, and excludes view resets from the display intervals. It uses monotonic clocks for durations and UTC to align view boundaries. Compare refresh waits, timeouts, residual overlaps, gaps of three seconds or more, matching caption delay and p95 dispatch. If gaps continue with no overlap, this timing rule is insufficient. If the gaps disappear but Edit still lags, compare the returned captions and accessibility timestamps. Always compare with physical controls on the same rig.
-
-Shared-port traces do not show Edit's outgoing queries or a transaction identifier. A matching input is provisional. The software cannot measure Edit's internal acceptance or when either screen actually repainted. No improvement on real hardware has been verified for 0.2.54.1. Keep 0.2.53 as the supported setup.
+The 0.2.53 handoff replay preserved all 715 eligible commands after two merges, covering 512 Gain, 64 Bass and 139 Delay Time with signed sum -23. This checks the pre-transport command stream only. The previous physical reference measured 2.18 ms median and 5.19 ms p95 encoder dispatch. No equivalent 0.2.54.2 physical measurement exists yet.

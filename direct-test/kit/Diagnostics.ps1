@@ -24,7 +24,11 @@ $files=@('engine.jsonl','plugin.jsonl') | ForEach-Object {
 }
 if (!$files) { throw 'No Direct Test session found. Enable logging, open the test profile, then press Back.' }
 if (@($files).Count -ne 2) { Write-Warning 'One of the session files is missing.' }
-if (($files | Measure-Object Length -Sum).Sum -gt 50000000) { throw 'Unexpected log size. Check your installation.' }
+foreach($f in $files) {
+    $cap=if($f.Name -eq 'engine.jsonl'){320000000}else{180000000}
+    if($f.Length -gt $cap){throw "Unexpected size for $($f.Name)"}
+}
+if (($files | Measure-Object Length -Sum).Sum -gt 500000000) { throw 'Unexpected log size. Check your installation.' }
 $zip=Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'AM4-Direct-Test-Logs.zip'
 $tmp=Join-Path ([IO.Path]::GetTempPath()) ('AM4-direct-'+[guid]::NewGuid().ToString('N')+'.zip')
 try {

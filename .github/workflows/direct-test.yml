@@ -20,52 +20,10 @@ jobs:
             .github/workflows
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 8.0.428
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Native build and Windows self-tests
-        working-directory: direct-test
-        run: |
-          dotnet publish native/Direct.csproj -c Release -o build/engine
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          ./build/engine/AM4-Direct-Engine.exe --self-test
-      - name: Validate the extracted plugin, Windows lifecycle and kit
+      - name: Windows regression tests only (no uploads or releases)
         working-directory: direct-test
         run: python verify.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: am4-direct-test-kit
-          path: |
-            direct-test/dist/*-Windows-x64.zip
-            direct-test/dist/CHECKSUMS.txt
-          if-no-files-found: error
-          compression-level: 0
-  deliver:
-    needs: windows
-    if: github.ref == 'refs/heads/experimental/embedded-direct-midi'
-    permissions:
-      contents: write
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: direct-builds
-      - uses: actions/download-artifact@v4
-        with:
-          name: am4-direct-test-kit
-          path: staging
-      - name: Preserve the first verified kit on the isolated test branch only
-        run: |
-          set -eu
-          test "$GITHUB_REF" = refs/heads/experimental/embedded-direct-midi
-          (cd staging && head -1 CHECKSUMS.txt | sha256sum -c -)
-          dest=direct-builds/0.2.54.1
-          if [ -e "$dest" ]; then echo 'Existing test kit retained'; exit 0; fi
-          mkdir -p "$dest"
-          cp staging/AM4-Control-Direct-Test-0.2.54.1-Windows-x64.zip staging/CHECKSUMS.txt "$dest/"
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add --sparse "$dest"
-          git commit -m 'Archive the Windows 0.2.54.1 Direct Test kit on the experimental branch'
-          git push origin HEAD:refs/heads/experimental/embedded-direct-midi

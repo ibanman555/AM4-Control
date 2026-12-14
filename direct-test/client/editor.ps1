@@ -1,11 +1,22 @@
 using namespace System.Windows.Automation
-param([switch]$Inspect,[int]$OwnerPid=0)
+param([switch]$Inspect,[switch]$Mapper,[int]$OwnerPid=0)
 # Windows PowerShell 5.1. Only interact with the active FX panel of AM4-Edit.
 $ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
+$boot=[Diagnostics.Stopwatch]::StartNew()
+function Report-Stage($name) {
+    if (!$Mapper -and !$Inspect) {
+        [Console]::WriteLine((ConvertTo-Json -Compress -InputObject @{stage=$name;pid=$PID;elapsedMs=$boot.Elapsed.TotalMilliseconds}))
+        [Console]::Out.Flush()
+    }
+}
+Report-Stage 'script'
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
-Add-Type -Path (Join-Path $PSScriptRoot 'TunerMouse.cs')
+Report-Stage 'uia'
+Add-Type -Path (Join-Path $PSScriptRoot 'AM4.Editor.dll')
 if ($OwnerPid -gt 0) { [AM4TunerMouse]::WatchOwner($OwnerPid) }
+Report-Stage 'helper'
 function Is-Minimized {
     return ($script:editHandle -and [AM4TunerMouse]::IsIconic($script:editHandle))
 }
@@ -37,6 +48,7 @@ function Read-ControlCaption([string]$caption) {
     }
 }
 $ampMap=Get-Content (Join-Path $PSScriptRoot 'amp-controls.json') -Raw | ConvertFrom-Json
+Report-Stage 'catalog'
 function Step-EditorSelection($buttons, $anchor, $group, [int]$direction) {
     if (!$anchor -or $direction -notin -1,1) { return $false }
     $choices=@(foreach ($button in $buttons) {
@@ -420,6 +432,7 @@ function Snapshot {
     }
     $ordered=@(Merge-ParameterSlots $ordered $panelKey)
     $ampPage=$ampPage -or $ordered.name -contains 'Gain' -or $ordered.name -contains 'Treble'
+    $sceneCount=0;$channelCount=0
     $script:scenePeer=$null
     $script:channelPeer=$null
     foreach ($b in $namedButtons) {
@@ -427,9 +440,11 @@ function Snapshot {
         if (!$anchor -or $n -cnotmatch '^(S[1-4]|[A-D])$') { continue }
         $t=Pattern $b ([TogglePattern]::Pattern)
         if (!$t -or $t.Current.ToggleState -ne [ToggleState]::On) { continue }
-        if ($n.Length -eq 2 -and $r.Bottom -le $anchor.Top) { $script:scenePeer=$b }
-        if ($n.Length -eq 1 -and $r.Top -ge $anchor.Bottom -and $r.Right -lt $anchor.Left) { $script:channelPeer=$b }
+        if ($n.Length -eq 2 -and $r.Bottom -le $anchor.Top) { $script:scenePeer=$b; $sceneCount++ }
+        if ($n.Length -eq 1 -and $r.Top -ge $anchor.Bottom -and $r.Right -lt $anchor.Left) { $script:channelPeer=$b; $channelCount++ }
     }
+    if ($channelCount -ne 1) { $script:channelPeer=$null }
+    if ($sceneCount -ne 1) { $script:scenePeer=$null }
     $script:navButtons=$namedButtons
     $script:navAnchor=$anchor
     $script:editorRoot=$root
@@ -516,12 +531,15 @@ function Step-EditorType($s,$cmd) {
     } catch { return ('type-error: '+$_.Exception.Message) }
 }
 # Fast path for numeric controls with the live "Name: value" UIA caption.
-# Other control types use the full discovery path.
+# For switches and choices, re-read their live UIA pattern and runtime ID.
 function Active-Layout($cmd) {
     try {
         $s=$script:layout
         if (!$s -or !$s.section -or $cmd.slot -ne $s.selected -or $cmd.preset -ne $s.preset -or
             $cmd.model -ne $s.model -or $cmd.identity -ne $s.identity -or $cmd.section -ne $s.section) { return }
+        if (!$script:scenePeer -or !$script:channelPeer -or $s.channel -cnotmatch '^[A-D]$' -or
+            $s.scene -cnotmatch '^S[1-4]$' -or $s.identity -cnotmatch ('1'+$s.channel+'$') -or
+            $script:scenePeer.Current.Name -cne $s.scene -or $script:channelPeer.Current.Name -cne $s.channel) { return }
         foreach ($peer in @($script:scenePeer,$script:channelPeer)) {
             if ($peer -and (Pattern $peer ([TogglePattern]::Pattern)).Current.ToggleState -ne [ToggleState]::On) { return }
         }
@@ -541,7 +559,7 @@ function Read-ActiveControl($cmd,$s) {
         if (!$s) { $s=Active-Layout $cmd }
         if (!$s -or $cmd.index -lt 0 -or $cmd.index -ge $s.params.Count) { return }
         $v=$script:items[$cmd.index]
-        if ($v.id -ne $cmd.id -or $v.name -ne $cmd.name -or $v.kind -ne 'knob' -or !$v.element) { return }
+        if ($v.id -ne $cmd.id -or $v.name -ne $cmd.name -or !$v.element) { return }
         if (Hidden $v.element) { return }
         if (!$v.element.Current.IsEnabled) {
             $v.enabled=$false; $s.params[$cmd.index].enabled=$false
@@ -549,14 +567,42 @@ function Read-ActiveControl($cmd,$s) {
         }
         # Rebuild a previously disabled control before accepting any new turn.
         if (!$v.enabled) { return }
-        $caption=Read-ControlCaption $v.element.Current.Name
-        if (!$caption -or $caption.name -ne $v.name) { return }
-        $s.params[$cmd.index].value=$caption.value
+        $liveName=([string]$v.element.Current.Name).Trim()
+        $caption=Read-ControlCaption $liveName
+        if ($caption -and $caption.name -eq $v.name) { $value=$caption.value }
+        elseif ($v.kind -eq 'toggle' -and $v.toggle) {
+            $value=$v.toggle.Current.ToggleState.ToString()
+            if ($value -notin 'On','Off') { return }
+        } elseif ($v.kind -eq 'range' -and $v.range) {
+            $value=$v.range.Current.Value.ToString('0.##',$inv)
+            if ($v.vp -and $v.vp.Current.Value) { $value=$v.vp.Current.Value }
+        } elseif ($v.kind -eq 'number' -and $v.vp) { $value=$v.vp.Current.Value }
+        elseif ($v.kind -eq 'choice') {
+            $select=Pattern $v.element ([SelectionPattern]::Pattern)
+            if ($select) {
+                $chosen=@($select.Current.GetSelection())
+                if ($chosen.Count -ne 1) { return }
+                $value=$chosen[0].Current.Name
+            } elseif ($liveName -and $liveName -eq $v.value) { $value=$liveName }
+            else { return }
+        } else { return }
+        if ([string]::IsNullOrWhiteSpace([string]$value)) { return }
+        if ($v.kind -ne 'knob') {
+            if (($v.element.GetRuntimeId() -join '.') -ne $v.id) { return }
+            if ($caption -and $caption.name -ne $v.name) { return }
+            if (!$caption -and $liveName -ne $v.name -and $v.kind -eq 'toggle') {
+                $label=$v.element.Current.LabeledBy
+                if (!$label -or $label.Current.Name.Trim() -ne $v.name) { return }
+            }
+        }
+        $s.params[$cmd.index].value=$value
         $s.params[$cmd.index].enabled=$true
         return $s.Clone()
     } catch { return }
 }
 if ($Inspect) { Snapshot; exit }
+if ($Mapper) { return }
+Report-Stage 'ready'
 while ($null -ne ($line=[Console]::ReadLine())) {
     try {
         $cmd=ConvertFrom-Json $line

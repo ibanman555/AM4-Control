@@ -1,97 +1,98 @@
-"""Create the test kit only after validating the exact staged installer on Windows."""
-import os,platform,subprocess,sys,zipfile
+"""Rebuild, audit and validate private kits. No publishing or upload step."""
+import json,os,platform,subprocess,sys,shutil,struct,zipfile
 from pathlib import Path
 from package import root,base,digest,exe,stage,dist,installer,zip_add,raw
-assert __debug__
+assert __debug__ and sys.version_info>=(3,11)
 sys.stdout.reconfigure(encoding='utf-8',errors='replace')
-source='AM4-Control-Direct-Test-0.2.54.1-Source.zip'
-kit='AM4-Control-Direct-Test-0.2.54.1-Windows-x64.zip'
-def checked(args):
-    print('Running',args,flush=True)
+version='0.2.54.2'
+source=f'AM4-Control-Direct-Test-{version}-Source.zip'
+kit=f'AM4-Control-Direct-Test-{version}-Windows-x64.zip'
+mapper='AM4-Parameter-Mapper-0.2.0-Windows-x64.zip'
+win=sys.platform=='win32'
+report=['AM4 Control Direct Test '+version+' and Parameter Mapper 0.2.0','Automated validation only',platform.platform(),sys.version]
+def run(*args):
+    print('>',*args,flush=True)
     r=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-    text=r.stdout.decode('utf8',errors='replace')
-    text=text.replace('\r\n','\n')
-    text=''.join('Saved isolated test archive\n' if line.startswith('Saved ') else line for line in text.splitlines(keepends=True))
-    print(text,flush=True)
+    data=r.stdout.decode('utf8',errors='replace').replace('\r\n','\n')
+    print(data,flush=True)
     if r.returncode:raise RuntimeError(args)
-    return text
-def source_zip():
-    paths=[f for folder in ('client','tests','native','kit') for f in Path(folder).iterdir() if f.is_file()]
-    paths+=[Path(f) for f in ['README.md','baseline.json','analyse.py','verify.py','package.py','.gitignore','.gitattributes']]
+    clean=data.replace(str(root),'[project]').replace(str(Path.home()),'[user]')
+    report.append('$ '+' '.join(args)+'\n'+clean)
+def sources():
+    paths=[f for folder in ('client','tests','native','helper','mapper','audit','kit') for f in Path(folder).iterdir() if f.is_file()]
+    paths+=[Path(f) for f in ['README.md','baseline.json','analyse.py','verify.py','package.py','.gitignore','.gitattributes','global.json','Directory.Build.props','NuGet.Config']]
     with zipfile.ZipFile(dist/source,'w') as z:
-        for f in sorted(paths):zip_add(z,'direct-test/'+f.as_posix(),raw(f))
+        for f in sorted(paths):
+            assert f.suffix.lower() not in ('.exe','.dll','.zip','.log','.jsonl','.streamdeckplugin')
+            zip_add(z,'direct-test/'+f.as_posix(),raw(f))
         original=base.relative_to(root.parent)
-        for rel in __import__('json').loads(raw('baseline.json')):
+        for rel in json.loads(raw('baseline.json')):
             zip_add(z,(original/rel).as_posix(),raw(base/rel))
         workflow='.github/workflows/direct-test.yml'
         if Path('..',workflow).exists():zip_add(z,workflow,raw(Path('..',workflow)))
     with zipfile.ZipFile(dist/source) as z:assert z.testzip() is None
-def bundle(report):
-    source_zip()
-    files={installer:raw(dist/installer),source:raw(dist/source),'VALIDATION.txt':report.encode('utf8'),
-           'analyse.py':raw('analyse.py')}
-    for path in Path('kit').iterdir():
-        if path.is_file():files[path.name]=raw(path)
-    hashes=''.join(f'{digest(data)}  {key}\n' for key,data in sorted(files.items()))
-    files['SHA256SUMS.txt']=hashes.encode('ascii')
-    out=dist/kit
-    with zipfile.ZipFile(out,'w') as z:
-        for rel,data in sorted(files.items()):zip_add(z,rel,data)
-    with zipfile.ZipFile(out) as z:
-        assert z.testzip() is None and set(z.namelist())==set(files)
-        for line in z.read('SHA256SUMS.txt').decode().splitlines():
-            sha,rel=line.split('  ');assert digest(z.read(rel))==sha
-    sums=digest(raw(out))+'  '+kit+'\n'+hashes
-    (dist/'CHECKSUMS.txt').write_text(sums,encoding='ascii',newline='\n')
-    print('PASS outer ZIP and all SHA256SUMS.txt entries\n'+sums)
-if __name__=='__main__':
-    assert sys.platform=='win32'
-    rev=os.getenv('GITHUB_SHA','local')
-    job=os.getenv('GITHUB_RUN_ID','local')
-    report=f"""AM4 CONTROL DIRECT TEST 0.2.54.1  |  AUTOMATED VALIDATION
-Source revision {rev}
-Windows job https://github.com/ibanman555/AM4-Control/actions/runs/{job}
-Environment {platform.platform()} / Python {platform.python_version()}
-"""
-    report+='Build SDK '+checked(['dotnet','--version'])+'Node '+checked(['node','--version'])
-    report+=checked([sys.executable,'package.py'])
-    report+=checked(['powershell.exe','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File','tests/worker.ps1'])
-    report+=checked(['node','--test','--test-concurrency=1','--test-reporter=spec','tests/core.cjs','tests/windows.cjs'])
-    report+=checked([sys.executable,'tests/analysis.py'])
-    report+='\nSHA-256 of installer and embedded engine\n'
-    for f in (dist/installer,stage/exe):report+=digest(raw(f))+'  '+f.name+'\n'
-    report+="""
-These are automated passes on the Windows runner, including the extracted
-self-contained engine, actual child processes and simulated device events.
-The scheduling assertions exercise the 400 ms idle boundary and recovery.
-The mapping assertions compare the runtime resolver and catalogs. They do
-not certify every address or model on firmware. Visual feedback and most
-editor navigation use a simulated host and accessibility replies. A Windows
-PowerShell 5.1 process compiled the scoped toolbar/owner helper, loaded the
-UIA assemblies and exercised the missing-Edit path. The collector ran twice
-in an isolated folder. Limit tests filled both byte budgets independently.
-The combined limit is 50,000,000 bytes. The desktop export is a separate copy.
-
-Additional development checks (private inputs, outside CI)
-The original 0.2.53.0 handoff SHA256 list and source tree were verified.
-Its 717 eligible events (2 merged) replayed as 715 identical resolved input
-commands before adaptation for direct MIDI, with net signed ticks -23.
-Breakdown included 512 Gain, 64 Bass and 139 Delay Time. The handoff logs
-are intentionally excluded from the source package. See tests/replay.cjs.
-
-The prior Direct Test trace was also processed offline with the updated
-analyzer and the new timing rule. In the unchanged trace, 50 of 539 turns
-began inside qualifying display sweeps. Eight overlapped the sweeps preceding
-long display gaps. The trace is private and excluded. See TIMING.md for
-limitations. Those numbers do not measure this build on an AM4.
-
-PENDING ON WINDOWS 11 HARDWARE
-Real Stream Deck installation, profile import, page swipes and physical dials.
-Shared AM4 MIDI In/Out with Edit running, disconnect and reconnect with USB.
-All three directions, encoder acceleration and continuous reversals under load.
-Minimized Gain, model picker access, scene, channel, bypass, Tuner and SAVE.
-Real display and audio latency, equivalence to 0.2.53, idle performance,
-sleep/restart, coexisting original installation and end-to-end rollback.
-No hardware pass is claimed. See TEST-AND-RESTORE.txt.
-"""
-    bundle(report)
+def files(folder):
+    return {f.relative_to(folder).as_posix():f for f in sorted(Path(folder).rglob('*')) if f.is_file()}
+def bundle(name,items):
+    print('Checking',name,flush=True)
+    sums=''.join(f'{digest(raw(f))}  {path}\n' for path,f in sorted(items.items()))
+    with zipfile.ZipFile(dist/name,'w') as z:
+        for path,f in sorted(items.items()):zip_add(z,path,raw(f))
+        zip_add(z,'SHA256SUMS.txt',sums.encode('ascii'))
+    with zipfile.ZipFile(dist/name) as z:
+        assert z.testzip() is None and len(z.namelist())==len(items)+1
+        for s in z.read('SHA256SUMS.txt').decode().splitlines():
+            h,p=s.split('  ');assert digest(z.read(p))==h
+    print('PASS all entries, CRC and SHA-256',digest(raw(dist/name)),flush=True)
+def pack():
+    sources()
+    inventory=''.join(f'{digest(raw(v))}  {k}\n' for k,v in files(stage).items())
+    (dist/'INSTALLER-CONTENTS.sha256').write_text(inventory,encoding='ascii',newline='\n')
+    docs={**files('kit'),source:dist/source,'VALIDATION.txt':dist/'VALIDATION.txt'}
+    for k,v in files('build/audit').items():docs['Audit/'+k]=v
+    bundle(kit,{**docs,installer:dist/installer,'analyse.py':Path('analyse.py'),'INSTALLER-CONTENTS.sha256':dist/'INSTALLER-CONTENTS.sha256'})
+    charts={k:v for k,v in docs.items()if not k.endswith(('.cmd','.ps1')) and k not in ('START-HERE.txt','TEST-AND-RESTORE.txt')}
+    charts['START-HERE.txt']=Path('mapper/START-HERE.txt')
+    bundle(mapper,{**charts,**{'Mapper/'+k:v for k,v in files('build/mapper').items()}})
+    (dist/'CHECKSUMS.txt').write_text(''.join(f'{digest(raw(dist/name))}  {name}\n' for name in (kit,mapper,installer,source)),encoding='ascii',newline='\n')
+    print((dist/'CHECKSUMS.txt').read_text())
+def restore(project):
+    run('dotnet','restore',project,'--locked-mode','--configfile','NuGet.Config')
+def main():
+    dist.mkdir(exist_ok=True)
+    for d in ['build/engine','build/helper','build/mapper','build/audit','build/extracted']:
+        if Path(d).is_dir():shutil.rmtree(d)
+    run('dotnet','--version');run('node','--version')
+    assert subprocess.check_output(['node','-p','process.version']).startswith(b'v24.')
+    run(sys.executable,'package.py','--local')
+    run('node','audit/run.cjs')
+    Path('build/Catalog.cs').write_text('internal static class Catalog { public const string Hash="'+digest(raw('build/allow.json')).upper()+'"; }\n',encoding='ascii',newline='\n')
+    for proj,folder in [('native/Direct','engine'),('helper/Helper','helper'),('mapper/Mapper','mapper')]:
+        project=proj+'.csproj';restore(project)
+        run('dotnet','build' if folder=='helper' else 'publish',project,'--no-restore','-c','Release','-o','build/'+folder)
+    m=Path('build/mapper')
+    (m/'createdump.exe').unlink(missing_ok=True)
+    for path in ['mapper/Mapper.ps1','client/editor.ps1','build/helper/AM4.Editor.dll','build/allow.json',stage/'amp-controls.json']:
+        shutil.copyfile(path,m/Path(path).name)
+    app=m/'AM4-Parameter-Mapper.exe';pe=raw(app)
+    assert pe[:2]==b'MZ' and pe[struct.unpack_from('<I',pe,60)[0]+4:][:2]==b'd\x86'
+    assert list(m.glob('*.exe'))==[app]
+    restore('tests/Protocol.csproj')
+    run('dotnet','run','--no-restore','-c','Release','--project','tests/Protocol.csproj','--','build/commands.tsv')
+    run(sys.executable,'package.py')
+    run(sys.executable,'tests/analysis.py')
+    tests=['tests/core.cjs']
+    if win:
+        run(str(app),'--self-test')
+        for f in ['worker','mapper']:
+            run('powershell.exe','-NoProfile','-STA','-NonInteractive','-ExecutionPolicy','RemoteSigned','-File','tests/'+f+'.ps1')
+        tests.append('tests/windows.cjs')
+    else:
+        report.append('This invocation cross-compiled the x64 Windows binaries. Windows lifecycle, WinRT, PowerShell 5.1 and host integration require a separate Windows run.')
+    run('node','--test','--test-concurrency=1','--test-reporter=spec',*tests)
+    for f in (dist/installer,stage/exe,stage/'AM4.Editor.dll',stage/'engine/AM4-Direct-Engine.dll',app,m/'AM4-Parameter-Mapper.dll',m/'allow.json'):
+        report.append(digest(raw(f))+'  '+f.name)
+    report.append('No real hardware, Elgato application, AM4-Edit, Defender verdict or physical acceptance is represented by these results.')
+    (dist/'VALIDATION.txt').write_text('\n'.join(report)+'\n',encoding='utf8',newline='\n')
+    if '--test-only' not in sys.argv:pack()
+if __name__=='__main__':main()

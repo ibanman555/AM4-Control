@@ -40,8 +40,8 @@ from analyse import sweeps
 def marker(t,block,epoch=1,action=13):
     return dict(qpc=t, data=dict(epoch=epoch,arrival=t,frame=dict(block=block,address=2022,action=action)))
 rows=[marker(1,2),marker(3,206),marker(9,62),marker(10,206),marker(11,1),
-      marker(100,2),marker(120,206),marker(125,62),
+      marker(100,2),marker(137,206),marker(152,62),
       marker(200,2),marker(206,206),marker(208,62,action=2),marker(235,1),
       marker(300,2),marker(301,206),marker(305,62,epoch=2)]
-assert list(sweeps(dict(enumerate(rows)),1000))==[(3,9),(206,230)]
+assert list(sweeps(dict(enumerate(rows)),1000))==[(3,9),(137,152),(206,230)]
 print('PASS first sweep only, cap, action filter and USB epoch boundary')

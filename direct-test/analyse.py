@@ -33,7 +33,7 @@ def sweeps(rx,hz):
         if k==(2,2022):
             arm=t;opened=None
         elif k==(206,2022):
-            if arm is not None and 0<=(t-arm)*1000/hz<=12:opened=t
+            if arm is not None and 0<=(t-arm)*1000/hz<=50:opened=t
             arm=None
         elif opened is not None and k in ((62,2022),(1,2022),(206,63)):
             yield opened,min(t,opened+hz*.024)

@@ -1,35 +1,25 @@
-AM4 Control Direct Test 0.2.54.1   |   Windows 11 x64   |   Stream Deck +
+AM4 Control Direct Test 0.2.54.2   |   Windows x64   |   Private evaluation
 
-Experimental. Use a disposable preset and turn monitoring down. Keep your
-working 0.2.53 installation. This build tests a possible cause of Edit lag.
-Physical acceptance is pending. See TIMING.md for the earlier measurements.
+SECURITY HOLD. The previous 0.2.54.1 ZIP triggered a reported Trojan alert.
+Keep it quarantined. Do not run this unsigned replacement until independent
+security review clears it. Never bypass a block. Read SECURITY.md first.
 
-Already running Direct Test 0.2.54.0?
-Press Back on all decks and wait for AM4-Direct-Engine.exe to exit. Keep a copy
-of any earlier log ZIP. Install this update over Direct Test only. Keep the
-existing Direct Test key and profile. Leave the router stopped and Edit on
-the physical AM4 ports. Check the plugin version is 0.2.54.1, then go to step 5.
+After clearance
+1. Use a Windows 11 x64 PC with the Stream Deck application (7.1 minimum in
+   the manifest, Node 24 support required), AM4-Edit and a Stream Deck +.
+   Windows MIDI Service must be running and support shared physical MIDI.
+   Built-in Windows PowerShell 5.1 and UI Automation must be available.
+2. If you already have a production router, record its setup and stop it for
+   testing. Leave any loopbacks in place. A fresh PC needs no extra router,
+   loopback, MIDI Tools, standalone .NET runtime, startup task or setup script.
+3. Keep AM4-Edit on AM4 MIDI In and AM4 MIDI Out. Show FX Edit.
+4. Extract this ZIP. Install AM4-Control-Direct-Test-0.2.54.2.streamDeckPlugin
+   with Stream Deck. It updates Direct Test only. Accept the Direct Test
+   profile and place Open AM4 Control Direct Test on an unused key.
+5. Open the test profile. Wait for the parameter values. Use Back to stop.
+   Follow TEST-AND-RESTORE.txt for the test order, diagnostics and rollback.
+6. Only if cleared, Collect-Diagnostics.cmd creates a single replacement ZIP
+   on your desktop after Back. Nothing is uploaded. Logging-Off.cmd and
+   Logging-On.cmd take effect on the next session.
 
-First installation
-
-1. Extract this whole ZIP. Keep Stream Deck and AM4-Edit at the same privilege
-   level. Temporarily disable and stop AM4 Control Router. Verify no
-   AM4-Bridge-SDPlus.exe or other AM4 Bridge is running.
-2. Leave AM4 Control (A) and (B) installed. In AM4-Edit use AM4 MIDI In and
-   AM4 MIDI Out. Confirm the AM4 and Edit already track one another.
-3. Double-click AM4-Control-Direct-Test-0.2.54.1.streamDeckPlugin and accept
-   the separate Direct Test profile. Keep the existing plugin and key.
-4. From AM4 Control Direct Test, drag Open AM4 Control Direct Test to a
-   spare key on your normal profile. Select Amp in Edit's FX Edit panel.
-   Press that key. No Bridge setup, MIDI port switcher or startup task.
-5. Open Direct Test on Amp. Turn Gain once per second, then make quick
-   reversals. Stop for four seconds. Repeat with Delay Mix, then Gain again.
-   Compare the physical AM4, Edit and touch strip. Press Back. Confirm Edit
-   still drives the hardware and the AM4-Direct-Engine process has exited.
-6. Run Collect-Diagnostics.cmd BEFORE opening the test profile again.
-   It replaces AM4-Direct-Test-Logs.zip on your Desktop. Logging-Off.cmd
-   and Logging-On.cmd apply to the next session. Nothing is uploaded.
-
-Read TEST-AND-RESTORE.txt for the full checklist and rollback. To return to
-0.2.53, exit Direct Test, restore the previous Edit ports (normally AM4
-Control (A) both ways), and re-enable and start the original router task.
+The mapper is separate. It is never required to use the plugin.

@@ -1,159 +1,64 @@
-AM4 CONTROL DIRECT TEST 0.2.54.1
-Windows 11 x64 / Stream Deck + / AM4-Edit / AM4 USB
+Private hardware acceptance plan     Security clearance required before use
 
-Updating Direct Test 0.2.54.0
------------------------------
-Press Back on all decks. Save the old log ZIP under another name. Check that
-AM4-Direct-Engine.exe exited and the router is still disabled and stopped.
-Double-click the new installer and allow the Direct Test update. Confirm
-0.2.54.1 and reopen the same test key. The test UUID and profile are unchanged.
-No reinstallation of 0.2.53 or port changes are needed for this update.
+Preparation
+Keep 0.2.53 Beta 2 and its profile, router settings, endpoint names and
+scheduled task intact. Record your existing settings. If a router is installed,
+temporarily disable AM4 Control Router and stop its standalone Bridge. Do not
+remove the task, alter the loopback pair, or run both architectures together.
+Keep the physical AM4 connected. No test command changes MIDI preferences.
+Never restore the flagged 0.2.54.1 ZIP to run a comparison.
 
-For the timing comparison use the same preset as the last run. Turn Gain
-for 20 seconds with several changes of direction, stop for four seconds, do
-the same with Delay Mix, then repeat Gain. Include a few isolated clicks.
-Press Back and collect the ZIP before reopening. See TIMING.md for the
-comparison. To go back one test revision, remove only Direct Test and reinstall
-its archived 0.2.54.0 package. For the supported setup use the rollback below.
+What to check on a clean PC
+Use the procedure in START-HERE.txt. Record the exact Windows build with winver,
+Stream Deck version, AM4-Edit version and AM4 firmware. Start Edit first, then
+repeat with Edit closed until the profile opens. Repeat after reboot. The
+built-in service is necessary but running alone does not prove multi-client
+access. The engine checks unique physical endpoint names and a second open on
+both sides. No virtual port traffic, test note or firmware command is sent.
+If Check MidiSrv appears, verify Windows MIDI Service is running and supported
+on this build. For Check MIDI sharing, close competing exclusive clients and
+verify shared physical access. Connect AM4 USB also covers ambiguous names.
+For Editor unavailable inspect helper_stage and helper_stderr. A policy or
+Defender block must be reviewed, never worked around.
 
-Before you start
-----------------
-Use your existing Windows MIDI Services multi-client setup and a Stream Deck app
-that supplies Node 24 (the original manifest minimum is 7.1). Use the version
-that ran 0.2.53. Windows PowerShell 5.1 and Windows UI Automation are built into
-Windows 11. The engine includes its own x64 runtime. No SDK, dotnet install,
-helper installation, separate MIDI translator or additional MIDI driver is
-required on the test PC. The plugin and native program are unsigned test builds.
-Use the SHA256SUMS.txt included in the kit and trust only your expected build.
-If Windows or local policy blocks execution, stop and check the file and policy.
+On hardware, use a muted disposable copy of a preset
+1. Check that four slots match Edit, including an empty preset and disabled
+   controls. Turn Gain in Edit, on hardware and on the deck. Compare final
+   values and response with the working router. Repeat minimized and restored.
+2. On Shiver Clean, find Bypass at the reported W2 position. With Bypass Off
+   turn clockwise once to On. Turn counterclockwise once to Off. Repeated
+   same-direction turns must not toggle again. Check all three surfaces.
+   Repeat Bright on SV Bass 1 and block-key hold. Test switches on a last page.
+3. Rotate four encoders, reverse rapidly and stop. There must be no continued
+   movement, wrong block writes or jumps. Compare display values and meters.
+   Retest Delay Time. NoAmp Bass Pre Drive is intentionally blocked.
+4. Press dials 1/2 for channel, 3/4 for scene. Watch A-D on the tile against
+   Edit and hardware during rapid changes and at rest. Confirm no stale writes
+   while switching scenes, presets, models or pages. Check swipe, strip taps,
+   latched TYPE, Preset Down/Up, tuner twice and the hold-to-save gesture only
+   on a disposable preset you intend to save. The mapper never invokes Save.
+5. Disconnect and reconnect USB while idle and during rotation. Confirm
+   recovery without replay. Press Back, then reopen several times. Quit
+   Stream Deck while active. In Task Manager check that AM4-Direct-Engine.exe
+   and the editor.ps1 PowerShell child close every time and never duplicate.
+   Edit and the AM4 must continue working when the profile is inactive.
+6. Preserve logs after each run before reopening. Compare timestamps, missed
+   feedback and latency under equivalent conditions with logging on and off.
 
-Keep 0.2.53, the standalone Bridge, installed profiles, loopbacks and scheduled
-task in place. Export your normal Stream Deck profile if desired. Record the
-original task state and the two port selections in Edit. Use a spare copy of
-a preset. Switching presets can discard edits and TYPE can reset parameters.
-SAVE may write the preset. Test with monitoring low.
+Diagnostics
+%LOCALAPPDATA%\AM4-Control\DirectTest holds engine.jsonl (320,000,000 bytes)
+and plugin.jsonl (180,000,000 bytes). New logged sessions truncate both.
+The writers stop at their caps, and MIDI continues. An export is a separate
+copy. Press Back before collection. The desktop AM4-Direct-Test-Logs.zip
+is replaced after validation. Review private data before sharing manually.
 
-1. Leave the old AM4 profile. In Task Scheduler Library, right-click AM4 Control
-   Router and choose Disable, then End if still running. A disabled task may
-   have an existing child. Stop the existing standalone Bridge separately.
-   In Task Manager > Details confirm no AM4-Bridge*.exe is running. An optional
-   read-only PowerShell check is
-
-   Get-Process -Name 'AM4-Bridge*','AM4-Direct-Engine' -ErrorAction SilentlyContinue
-
-   Do not launch the original profile during the test. The original plugin
-   can request its task on Stream Deck startup. Do not delete that task.
-2. Keep Windows MIDI Services running. Leave AM4 Control (A) and (B) active.
-   Edit must use AM4 MIDI In for input and AM4 MIDI Out for output. If you
-   previously used A, set the physical ports yourself before the experiment.
-   The plugin makes no preference changes. Verify a hardware Gain change
-   updates Edit and an Edit change updates the AM4 before launching Direct Test.
-3. Extract the kit into a normal local folder. Double-click only the
-   .streamDeckPlugin file. Allow the bundled profile to install. Look for
-   AM4 Control Direct Test. Place Open AM4 Control Direct Test on an unused
-   key. Its icon matches the original. Give the key a title if useful.
-   The optional AMP Gain companion on a second deck requires the test
-   profile to be active and Amp Gain to be first. It cannot start MIDI.
-4. Show FX Edit and select a populated Amp. Open the new profile. Give the
-   hidden worker time to discover the panel. Confirm there is exactly one
-   AM4-Direct-Engine.exe. No command window should appear. Do not run the
-   embedded EXE manually. It expects the owning plugin's private pipes.
-
-Acceptance run A - compare timing
----------------------------------
-Start with Gain near the middle. If possible film all three displays at once.
-Test moderate volume. Keep the same preset, selected block, model, channel and
-scene. Pause for three seconds between groups. If any control changes the wrong
-parameter, values go blank or movement continues after stop, press Back and
-collect the logs before reopening.
-
-[ ] Turn Gain on the hardware for 5 seconds. Observe Edit and the Deck.
-[ ] Drag Gain in Edit for 5 seconds. Observe hardware and the Deck.
-[ ] On the Deck make ten isolated one-click turns a second apart. Check size,
-    direction and timing on the other two devices.
-[ ] Rotate slowly for 5 seconds. Turn quickly each way for 5 seconds. Reverse
-    direction for 10 seconds, then stop abruptly. Watch for jumps or drift.
-[ ] With Gain already loaded, minimize Edit. Repeat the turns. Restore Edit
-    and compare the three values. The worker still verifies live identities.
-[ ] Repeat on Bass, Delay Time and one reverb control. Compare Edit lag after
-    Deck turns to the same movements on the hardware and your 0.2.53 baseline.
-[ ] Back must end the engine and the profile's hidden worker. Check the process
-    list again after two seconds. Confirm Edit and hardware still communicate.
-[ ] Run Collect-Diagnostics.cmd now. Rename the Desktop ZIP if keeping run A.
-
-Acceptance run B - control and lifecycle checks
------------------------------------------------
-[ ] Reopen and compare top-row order, selected block and empty slots with Edit.
-    Select a different block. Check the four names, units, values and meters.
-[ ] Swipe left/right across the strip. Stop at first/last populated groups.
-    Tap the left/right half to move between sections. Confirm disabled slots
-    stay in place and do nothing. An unmapped item must never write.
-[ ] Push encoders 1/2 for channel -/+ and 3/4 for scene -/+. Immediately
-    try one detent. The former target must not change. An input during an
-    unresolved transition can be rejected. Check again after the new values load.
-[ ] Hold a mapped block key one second to bypass, then repeat to restore.
-[ ] On a spare preset hold encoder 1 for one second, release, rotate, and
-    press again to exit TYPE. Verify the other encoders remain inactive.
-    The new path uses accessible picker rows. If it says Type: retry or the
-    picker stays open, dismiss the picker in Edit and record the model.
-[ ] With Receive MIDI PC enabled on the AM4 on channel 1, test Preset Down
-    and Up. Check the new slot order including a blank preset. Never change
-    presets while preserving unsaved work.
-[ ] Tap Tuner twice for open/close. Only on an expendable preset, hold for one
-    second to invoke SAVE. Any confirmation belongs to you.
-[ ] Unplug and reconnect AM4 USB. Confirm offline indication, automatic
-    re-enumeration and fresh values. Verify no input from before disconnect
-    is replayed. Verify Edit has also recovered its own connection.
-[ ] With the profile open quit Stream Deck completely. Confirm no test engine
-    remains. Repeat after relaunch. With two decks, leave all test profiles.
-[ ] Check the original entry is still installed. Confirm Edit retains physical
-    ports. Collect the logs again after stopping and before reopening.
-
-Troubleshooting and collection
-------------------------------
-"router active" means the production router or a known standalone Bridge is
-already active. "waiting for AM4" means exact port names, USB or simultaneous
-access could not be confirmed. Check the two names. Duplicate names fail closed.
-No values while minimized can mean the editor withdrew its accessible controls.
-Restore Edit, choose FX Edit and reselect Amp. No stored value is used on its own.
-Keep Edit and Stream Deck at the same normal privilege level.
-
-Logs are local to %LOCALAPPDATA%\AM4-Control\DirectTest. Each logged engine
-launch replaces engine.jsonl (32,000,000 bytes maximum) and plugin.jsonl
-(18,000,000 bytes maximum). Stop and collect before the next launch, including
-automatic restart after a crash. A full file stops receiving rows. MIDI keeps
-running. Capture a short reproduction if the tail is missing. Logging-Off.cmd
-creates logging.off while stopped. Logging-On.cmd removes it. Old files remain
-when disabled. Reproduce once with logging off to compare responsiveness.
-
-Collect-Diagnostics.cmd replaces Desktop\AM4-Direct-Test-Logs.zip and includes
-only the two trace files. It may contain raw MIDI bytes, model names and editor
-values. Review before sharing. There is no automatic upload. Include the order
-of actions, hardware/firmware, Edit version and what you saw. A screen recording
-helps separate accessibility timing from when the screen actually repainted.
-
-Remove Direct Test and restore 0.2.53
---------------------------------------
-1. Press Back on every test deck, then quit Stream Deck if needed. Check for
-   AM4-Direct-Engine.exe. Save any test logs you need.
-2. Remove only the Direct Test key and AM4 Control Direct Test plugin in
-   Stream Deck. If its profile remains, remove only AM4 Control Direct Test.
-   You may instead leave the experimental plugin installed and inactive.
-3. Leave both MIDI Services endpoints as they were. For the confirmed router
-   setup re-enable AM4 Control Router in Task Scheduler and choose Run once.
-   Confirm one AM4-Bridge-SDPlus.exe. The saved Bridge connects to B and the
-   physical AM4. Keep its configuration, installation and startup entry.
-4. Manually restore the original MIDI input and output in AM4-Edit. For the
-   confirmed 0.2.53 loopback rig both are AM4 Control (A). If your original
-   settings differed, restore the recorded settings. Reopen the original AM4
-   Control key and check all three directions with Gain. Back should leave
-   the old router running, as before. Reboot once to check normal startup.
-5. Optionally delete only the DirectTest log directory and the Desktop ZIP.
-   Do not delete PersistentRouter or the parent AM4-Control directory.
-
-Reference installer SHA-256 for the exact 0.2.53.0 encoder-priority handoff
-e1aa03752ae730dd23afc6b632fae77dddbadb93dfff478bb97cca8e8f7a253e
-Its original embedded SD+ Bridge SHA-256
-b2012bf7530d3110d6216bc201e738be47999aae4513fb559ed5407b9ae1fb86
-The public 0.2.53.1 beta has different files. No reinstall is required to
-undo Direct Test. Keep the matching original installer as a backup.
+Rollback
+Press Back, quit Stream Deck if necessary. Remove only AM4 Control Direct Test
+and its key and profile. Leave AM4 Control 0.2.53 installed. If the PC had
+no router, keep physical MIDI assignments and stop here. If the PC was using
+the confirmed 0.2.53 router setup, re-enable and run its existing task once.
+Confirm exactly one AM4-Bridge-SDPlus.exe. Manually restore the saved Edit
+ports for that setup only (both AM4 Control (A) on the original router rig).
+Check Gain from all three devices on the original profile. Verify the router
+returns after reboot. Delete only DirectTest diagnostics if no longer needed.
+0.2.54.1 is an archived reference while security review is open.

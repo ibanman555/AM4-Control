@@ -21,7 +21,7 @@ function embedded(onState,launch=spawn,fixture=false){
     const [tag,a,b,c,d,us]=s.split(' ');
     if(tag==='START'){log.start(a==='log');log.record('engine_start',{pid:child.pid});}
     if(tag==='BUSY')status('busy');
-    if(tag==='WAIT')status(a==='standalone'?'router active':'waiting for AM4');
+    if(tag==='WAIT')status(({standalone:'Stop old router',service:'Check MidiSrv',access:'Check MIDI sharing',ambiguous:'Check AM4 ports',ports:'Connect AM4 USB'})[a]||'Connecting to AM4');
     if(tag==='ONLINE'){epoch=+a;status('connected');}
     if(tag==='OFFLINE' && epoch===+a){epoch=0;status('reconnecting');}
     if(tag==='RESET'&&epoch===+a){refresh.reset();cache.reset('physical preset');onState('reset');}
@@ -43,7 +43,7 @@ function embedded(onState,launch=spawn,fixture=false){
     if(child||closing||stopping)return;
     clearTimeout(timer);
     status('starting');
-    const proc=launch(path.join(__dirname,'AM4-Direct-Engine.exe'),[fixture?'--fixture':'--owner',String(process.pid)],
+    const proc=launch(path.join(__dirname,'engine','AM4-Direct-Engine.exe'),[fixture?'--fixture':'--owner',String(process.pid)],
       {windowsHide:true,stdio:['pipe','pipe','ignore'],shell:false});
     child=proc;
     const input=readline.createInterface({input:proc.stdout});

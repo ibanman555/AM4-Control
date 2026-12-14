@@ -5,7 +5,7 @@ using System.Text.Json;
 using Windows.Devices.Enumeration;
 using Windows.Devices.Midi;
 
-internal sealed class Engine
+internal sealed partial class Engine
 {
     readonly CancellationTokenSource stop=new();
     readonly object gate=new();
@@ -59,8 +59,6 @@ internal sealed class Engine
         else if(bytes.Length>=6 && bytes[0]==240 && bytes[4]==21 && bytes[5]==1 && !Wire.Frame(bytes))
             log.Log("rejected_frame",new{index,epoch});
     }
-    internal static bool RefreshMarker(Wire.Display f) => f?.action == 13 &&
-        ((f.address == 2022 && f.block is 2 or 206 or 62 or 1) || (f.block == 206 && f.address == 63));
     void ProcessLine(string line)
     {
         if(fixture && line=="UNPLUG"){Detach();return;}
@@ -106,36 +104,19 @@ internal sealed class Engine
         } catch(Exception e){log.Log("stdin_error",e.Message);}
         finally {Shutdown("stdin ended");}
     }
-    // Same Windows.Devices.Midi interface as the confirmed SD+ transport.
-    // Require unambiguous physical friendly names; never fall back by index.
-    internal static string Unique(IEnumerable<(string name,string id)> ports,string name)
-    {
-        var found=ports.Where(p=>string.Equals(p.name,name,StringComparison.OrdinalIgnoreCase)).ToArray();
-        return found.Length==1?found[0].id:null;
-    }
-    static async Task<string> Find(bool input)
-    {
-        var all=await DeviceInformation.FindAllAsync(input?MidiInPort.GetDeviceSelector():MidiOutPort.GetDeviceSelector());
-        return Unique(all.Select(x=>(x.Name,x.Id)),input?"AM4 MIDI In":"AM4 MIDI Out");
-    }
-    static bool Router()
-    {
-        foreach(string name in new[]{"AM4-Bridge-SDPlus","AM4-Bridge","AM4-Bridge-Direct-Full","AM4-Bridge-Direct-Gain"}){
-            var list=Process.GetProcessesByName(name);
-            foreach(var p in list)p.Dispose();
-            if(list.Length>0)return true;
-        }
-        return false;
-    }
     async Task Session()
     {
         if(Router()) throw new IOException("Standalone Bridge detected");
+        var service=Compatibility.MidiService();
+        if(service!="running")throw new IOException("MidiSrv "+service);
         string i=await Find(true),o=await Find(false);
         if(i==null || o==null)throw new IOException("Missing or ambiguous AM4 MIDI In/Out");
         using var ins=new PortWatch(true,i,i);
         using var outs=new PortWatch(false,o,o);
         using var input=await MidiInPort.FromIdAsync(i) ?? throw new IOException("Input unavailable");
         using var port=await MidiOutPort.FromIdAsync(o) ?? throw new IOException("Output unavailable");
+        await Compatibility.CheckShared(i,o);
+        log.Log("compatibility",new{service,dualOpen=true,physicalNames=true});
         bool Removed()=>ins.Removed || outs.Removed;
         stop.Token.ThrowIfCancellationRequested();
         int epoch=generation+1;
@@ -160,44 +141,6 @@ internal sealed class Engine
             }
         } finally { Detach(); input.MessageReceived-=Receive; }
     }
-    // Latch removal until the owner releases this route, even if the same ID
-    // returns between two presence checks.
-    sealed class PortWatch : IDisposable
-    {
-        readonly DeviceWatcher watcher;
-        readonly string first, second;
-        public volatile bool Removed;
-        public PortWatch(bool input, string first, string second)
-        {
-            this.first = first;
-            this.second = second;
-            watcher = DeviceInformation.CreateWatcher(input ? MidiInPort.GetDeviceSelector() : MidiOutPort.GetDeviceSelector());
-            watcher.Added += Added;
-            watcher.Updated += Updated;
-            watcher.Removed += OnRemoved;
-            watcher.Start();
-        }
-        void Added(DeviceWatcher sender, DeviceInformation device) { }
-        void Updated(DeviceWatcher sender, DeviceInformationUpdate device) { }
-        void OnRemoved(DeviceWatcher sender, DeviceInformationUpdate device)
-        {
-            if (Matches(device.Id, first, second)) Removed = true;
-        }
-        public static bool Matches(string id, string first, string second)
-        {
-            return string.Equals(id, first, StringComparison.OrdinalIgnoreCase) ||
-                   string.Equals(id, second, StringComparison.OrdinalIgnoreCase);
-        }
-        public void Dispose()
-        {
-            watcher.Removed -= OnRemoved;
-            watcher.Added -= Added;
-            watcher.Updated -= Updated;
-            var status = watcher.Status;
-            if (status == DeviceWatcherStatus.Started || status == DeviceWatcherStatus.EnumerationCompleted) watcher.Stop();
-        }
-    }
-
     async Task Run(Process parent)
     {
         // Wait on a handle to this parent, never poll or kill a reused PID.
@@ -212,7 +155,9 @@ internal sealed class Engine
                 catch(Exception e) when(!stop.IsCancellationRequested){
                     if(previous!=e.Message){
                         log.Log("waiting",e.Message);
-                        Say(Router()?"WAIT standalone":"WAIT ports");
+                        var reason=Router()?"standalone":e.Message.StartsWith("MidiSrv")?"service":
+                            e.Message.StartsWith("Missing or ambiguous")?"ports":"access";
+                        Say("WAIT "+reason);
                         previous=e.Message;
                     }
                 }
@@ -245,7 +190,7 @@ internal sealed class Engine
             try{Directory.CreateDirectory(dir);path=Path.Combine(dir,"engine.jsonl");}catch(Exception){}
         }
         var log=new TraceLog(path);
-        log.Log("start",new{pid=Environment.ProcessId,owner=pid,frequency=Stopwatch.Frequency,version="0.2.54.1"});
+        log.Log("start",new{pid=Environment.ProcessId,owner=pid,frequency=Stopwatch.Frequency,version="0.2.54.2",os=Environment.OSVersion.VersionString,arch=System.Runtime.InteropServices.RuntimeInformation.OSArchitecture.ToString()});
         Say("START "+(log.Active?"log":"quiet"));
         var app=new Engine(log,fixture);
         try { app.Run(parent).GetAwaiter().GetResult(); }

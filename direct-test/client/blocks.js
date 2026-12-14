@@ -1,5 +1,6 @@
 const {spawn} = require('node:child_process');
 const latency=require('./latency');
+const {startClock,targetReady,channels}=require('./session');
 const path = require('node:path');
 const readline = require('node:readline');
 
@@ -46,16 +47,17 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
   const steps = [];
   let pendingPreset, running, peekTimer, pendingFeedback, waitingTurn;
   function trace(line){latency.record('detail',{line});}
-  let status='starting',revision=0,workerTimeout;
+  const letters=channels();
+  let status='Initializing MIDI',attempt=0,retryAt=0,retiring,revision=0,workerTimeout;
   function invalidate(reason){
     revision++;
     stopFeedback();feedbackView=undefined;
-    gainBridge.reset(reason);
+    gainBridge.reset(reason);dials?.reset?.();
     for(let i=queue.length-1;i>=0;i--)if(['turn','peek','toggleBypass'].includes(queue[i].op))queue.splice(i,1);
   }
   function connection(state){
     if(state==='reset'){invalidate('program change');setEnabled(false);setEnabled(true);return;}
-    status=state;
+    status=({starting:'Initializing MIDI',connected:'Initializing Editor',reconnecting:'Connecting to AM4','waiting for AM4':'Connect AM4 USB',busy:'Direct Test in use',inactive:'',disconnected:'Connecting to AM4'})[state]??state;
     setEnabled(state==='connected');
     for(const [c,v] of visible) paint(c,v);
   }
@@ -148,7 +150,9 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
     if (role === 'slot') {
       const name = s?.slots[col] || '—';
       const active = s?.selected === col;
-      const image=tile(name,active,s?.slotLabels?.[col]);
+      const label=letters.label(s,col);
+      const image=tile(name,active,label);
+      if(view.image!==image)latency.record('channel_draw',{col,name,active,label});
       if (view.image!==image) { send('setImage',device,c,{image});view.image=image; }
       const title=name==='—' || Object.hasOwn(symbols,name) ? '' : name;
       if(view.title!==title){send('setTitle',device,c,{title});view.title=title;}
@@ -179,7 +183,7 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
       const meters=dials.feedback(s,p);
       const cabCaption=p && s?.ampSection==='Cab' && ['Pan','M','Low Cut','High Cut','Mic Distance','Proximity','Position','Distance','Blend'].includes(p.name)
         ? (p.cabSide ? 'Cab '+p.cabSide+' ' : 'Cab Master ')+p.name : p?.name;
-      const feedback={pushLabel:pushLabels[col],caption:cabCaption || (col===0 ? s?.hint || (enabled?'':status) : ''),
+      const feedback={pushLabel:pushLabels[col],caption:cabCaption || (col===0 ? s?.hint || (status==='Connected'?'':status) : ''),
         value:disabled ? (p.value || 'Disabled') : p?.value ?? '', ...meters};
       if(disabled) view.problem=null;
       if(view.problem && view.problem.id===p?.id && view.problem.preset===s?.preset && view.problem.model===s?.model){
@@ -211,6 +215,11 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
       trace('diagnostic editor recovered after '+Math.round(monotonic()-readGap.since)+'ms');readGap=undefined;
     }
     const key = JSON.stringify(s);
+    if(s.selected>=0&&!targetReady(s)){
+      if(key!==signature)latency.record('uncertain_target',{identity:s.identity,channel:s.channel,scene:s.scene,preset:s.preset});
+      nextLayout=Math.min(nextLayout,monotonic()+120);
+      for(const [c,v] of visible)if(v.role==='slot')paint(c,v);
+    }
     if (key === signature) return true;
     signature = key;
     last = s;
@@ -236,19 +245,19 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
     const controls=[];
     for(const v of visible.values()){
       const index=4*v.page+v.col,p=last?.params[index];
-      if(v.role==='param' && p?.kind==='knob' && p.enabled!==false && !controls.some(x=>x.index===index))
+      if(v.role==='param' && p && ['knob','range','number','choice','toggle'].includes(p.kind) && p.enabled!==false && !controls.some(x=>x.index===index))
         controls.push({index,id:p.id,name:p.name});
     }
     feedbackView=controls.length?{op:'visibleFeedback',generation,controls,slot:last.selected,
       model:last.model,identity:last.identity,section:last.section,preset:last.preset}:undefined;
   }
   function pump(idleCommand) {
-    if (!enabled || !visible.size || busy) return;
+    if (!enabled || !visible.size || busy || retiring || monotonic()<retryAt) return;
     for(let i=queue.length-1;i>=0;i--){
       const q=queue[i];
       if(q.op==='turn' && (monotonic()-q.traceFirstMs>100 || q.revision!==revision ||
           visible.get(q.context)?.token!==q.token)){
-        queue.splice(i,1);latency.record('stale_turn',{turnId:q.traceId});
+        queue.splice(i,1);latency.record('stale_turn',{turnId:q.traceId,name:q.name,ageMs:monotonic()-q.traceFirstMs,reason:'deadline, revision or view changed'});
       }
     }
     const hadQueued=queue.length>0;
@@ -257,16 +266,53 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
     if(waitingTurn && queue[0]===waitingTurn)return;
     if (!worker) {
       const exe = path.join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-      const child = spawn(exe, ['-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass',
-        '-File',path.join(__dirname,'editor.ps1'),'-OwnerPid',String(process.pid)], {windowsHide:true,stdio:['pipe','pipe','ignore']});
-      worker = child;
+      const child = spawn(exe, ['-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','RemoteSigned',
+        '-File',path.join(__dirname,'editor.ps1'),'-OwnerPid',String(process.pid)], {windowsHide:true,stdio:['pipe','pipe','pipe']});
+      worker=child;busy=true;
+      const clock=startClock();
+      child.boot=clock;child.initial=true;
+      latency.record('helper_start',{attempt:++attempt,pid:child.pid});
+      function message(next){
+        status=next;
+        for(const [c,v] of visible)if(v.role==='param')paint(c,v);
+      }
+      function coldWatch(){
+        clearTimeout(workerTimeout);
+        workerTimeout=setTimeout(()=>{
+          if(child!==worker)return;
+          latency.record('helper_start_timeout',{phase:clock.phase(),elapsedMs:clock.age(),pid:child.pid});
+          child.failed=true;child.kill();
+        },Math.ceil(clock.remaining()));
+      }
+      message('Initializing Editor');coldWatch();
+      let errorBudget=2048;
+      child.stderr?.on('data',buf=>{
+        if(errorBudget<=0)return;
+        latency.record('helper_stderr',{phase:clock.phase(),error:buf.toString().slice(0,errorBudget)});
+        errorBudget-=buf.length;
+      });
       const lines = readline.createInterface({input:child.stdout});
       lines.on('line',line=>{
-        if(child!==worker)return;
+        if(child!==worker||child.failed)return;
         clearTimeout(workerTimeout);
         try {
           if(!enabled){busy=false;return;}
           const state = JSON.parse(line);
+          if(!clock.ready()||state.stage){
+            if(!clock.advance(state.stage) || (child.pid && +state.pid!==child.pid))throw Error('invalid initialization handshake');
+            latency.record('helper_stage',{phase:state.stage,pid:state.pid,elapsedMs:clock.age(),scriptMs:state.elapsedMs});
+            if(!clock.ready()){coldWatch();return;}
+            queue.length=0; // No pre-ready navigation or SAVE may run after a cold boot.
+            message('Synchronizing');busy=false;pump();return;
+          }
+          if(child.initial){
+            child.initial=false;attempt=0;
+            latency.record('helper_first_result',{elapsedMs:clock.age(),hint:state.hint});
+          }
+          if(state.slots){
+            const next=Number.isInteger(state.preset)?'Connected':'Editor unavailable';
+            if(status!==next){status=next;latency.record('helper_state',{status,hint:state.hint});}
+          }
           latency.record('worker_reply',{validationMs:state.validationMs,workerId:running?.traceWorkerId,op:running?.op,turnId:running?.traceId,elapsedMs:latency.now()-running?.traceStart,queue:queue.length,fast:state.fastRead,validated:!!state.turnTicks,samples:state.samples?.map(p=>({index:p.index,value:p.value,enabled:p.enabled})),value:state.params?.[running?.index]?.value,hint:state.hint});
           delete state.validationMs;
           if(running?.op==='visibleFeedback'){
@@ -297,13 +343,13 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
             latency.record('rejected_turn',{turnId:running.traceId,reason:state.hint||'UIA identity, availability or layout'});
           if(running?.op==='turn' && state.turnTicks){
             const p=state.params?.[state.turnIndex],q=running;
-            if(q.revision!==revision || pendingPreset || steps.length || q.traceFirstMs+100<latency.now() ||
+            if(!targetReady(state) || q.revision!==revision || pendingPreset || steps.length || q.traceFirstMs+100<latency.now() ||
                 q.preset!==state.preset || q.identity!==state.identity || q.model!==state.model ||
                 q.section!==state.section || q.slot!==state.selected || q.index!==state.turnIndex ||
                 q.channel!==state.channel || q.scene!==state.scene || q.block!==state.slots?.[q.slot] ||
                 q.id!==p?.id || q.name!==p?.name || p.enabled===false || q.ticks!==state.turnTicks ||
                 visible.get(q.context)?.token!==q.token || activeTypePress(visible.get(q.context))){
-              latency.record('rejected_turn',{turnId:q.traceId,reason:'expired or changed panel'});
+              latency.record('rejected_turn',{turnId:q.traceId,reason:!targetReady(state)?'channel or scene unconfirmed':q.traceFirstMs+100<latency.now()?'input deadline':'changed panel',name:q.name,ageMs:latency.now()-q.traceFirstMs});
               delete state.turnIndex;delete state.turnTicks;
             }else if(gainBridge.waitForRefresh?.(q.traceId,()=>{
               if(waitingTurn!==q)return;
@@ -323,7 +369,7 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
           observeFeedback(state);
           if(running?.op==='toggleBypass' && running.revision===revision && !pendingPreset){
             const cmd=running, view=visible.get(cmd.context);
-            const wire=view && view.role==='slot' && view.col===cmd.slot &&
+            const wire=view && /^[A-D]$/.test(require('./session').channel(state.slotLabels?.[cmd.slot])) && (cmd.slot!==state.selected||targetReady(state)) && view.role==='slot' && view.col===cmd.slot &&
               view.token===cmd.token ? blockBypassCommand(state,cmd) : null;
             const sent=wire && gainBridge?.send(wire);
             trace('blockHold slot='+cmd.slot+' identity='+cmd.identity+' preset='+cmd.preset+
@@ -355,7 +401,7 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
             const view=visible.get(running?.context);
             if(view){
               const pipe=gainBridge.status();
-              const text=result==='offline' ? (pipe==='EBUSY'?'Bridge busy':'Bridge offline') : result==='unmapped'?'Unmapped':null;
+              const text=result==='offline' ? (pipe==='EBUSY'?'Bridge busy':'Bridge offline') : result==='unmapped'?'Unmapped':result==='unconfirmed'?'Check channel':null;
               view.problem=text?{id:param.id,preset:state.preset,model:state.model,text}:null;
               if(text || result==='sent'){
                 trace('dial='+param.name+' output='+result+' pipe='+pipe+' model='+state.model+' block='+state.identity);
@@ -376,25 +422,37 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
           const accepted=refresh(state);
           locateControls();
           if (accepted && !readGap && sectionView?.page && Number.isInteger(state.preset) && state.selected>=0) switchPage(sectionView.device,0);
-        } catch (e) { trace('diagnostic editor parse/dispatch error: '+String(e));refresh({slots:[],params:[],selected:-1,hint:'Editor read error'}); }
+        } catch (e) {
+          latency.record('helper_protocol_error',{message:String(e),phase:clock.phase()});
+          child.failed=true;child.kill();return;
+        }
         busy=false;
         if (queue.length) pump();
       });
       child.stdin.on('error',()=>child.kill());
-      child.on('error',e=>trace('diagnostic helper error: '+String(e)));
+      child.on('error',e=>latency.record('helper_error',{code:e.code,phase:clock.phase()}));
       child.on('close',(code,signal)=>{
+        latency.record('helper_exit',{pid:child.pid,code,signal,elapsedMs:clock.age(),phase:clock.phase()});
+        if(retiring===child){retiring=null;if(enabled)pump();return;}
         if(child!==worker)return;
+        retryAt=monotonic()+Math.min(5000,250*2**Math.min(5,attempt));
         clearTimeout(workerTimeout);invalidate('editor worker exit');
         trace('diagnostic helper closed code='+code+' signal='+signal);
         stopFeedback(); feedbackView=undefined;worker=undefined; busy=false;queue.length=0;signature=undefined;
         for(const [c,p] of typePresses){if(p.down)typeExitDown.add(c);clearTypePress(c);}
-        if(enabled)refresh({slots:[],params:[],selected:-1,hint:'Editor helper offline'});
+        last=undefined;letters.reset();running=undefined;
+        if(enabled)message('Editor unavailable');
       });
+      return;
     }
     busy=true;
     running=queue.shift() || idleCommand || {op:'read'}; running.started=Date.now();
     running.traceWorkerId=++latencyWorkerId;running.traceStart=latency.now();
-    workerTimeout=setTimeout(()=>{latency.record('worker_timeout',{op:running.op});worker?.kill();},5000);
+    const timeout=worker.initial?30000:5000;
+    workerTimeout=setTimeout(()=>{
+      latency.record('worker_timeout',{op:running.op,timeout,pid:worker.pid,phase:worker.initial?'initial discovery':'request'});
+      worker.failed=true;worker.kill();
+    },timeout);
     latency.record('worker_start',{queueWaitMs:running.traceFirstMs==null?null:running.traceStart-running.traceFirstMs,workerId:running.traceWorkerId,op:running.op,turnId:running.traceId,name:running.name,ticks:running.ticks,queue:queue.length,firstEventMs:running.traceFirstMs,lastEventMs:running.traceLastMs});
     const {traceWorkerId,traceStart,traceId,traceFirstMs,traceLastMs,traceCount,...wireCommand}=running;
     worker.stdin.write(JSON.stringify(wireCommand)+'\n');
@@ -616,7 +674,11 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
         queue.some(q=>['navigate','select','typeStep'].includes(q.op))){
         latency.record('rejected_turn',{reason:'transition',ticks:payload.ticks});return true;
       }
-      if (p && p.enabled!==false && Math.abs(payload.ticks)<=127) {
+      if(!p || p.enabled===false || Math.abs(payload.ticks)>127 || !targetReady(last)){
+        latency.record('rejected_turn',{name:p?.name,ticks:payload.ticks,reason:!p?'missing control':p.enabled===false?'disabled':!targetReady(last)?'channel or scene unconfirmed':'tick range'});
+        return true;
+      }
+      {
         const ticks=payload.ticks, now=Date.now(), tail=queue.at(-1), eventMs=latency.now();
         lastMotion=monotonic();
         latency.record('turn_eligible',{context,name:p.name,index,ticks,value:p.value,preset:last.preset,identity:last.identity,model:last.model,section:last.section,queue:queue.length,busy,busyOp:busy?running?.op:null});
@@ -649,7 +711,8 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
     if(!enabled){
       invalidate('inactive');clearTimeout(workerTimeout);
       gainBridge?.watch(false);last=undefined;signature=undefined;readGap=undefined;
-      const child=worker;worker=undefined;busy=false;running=undefined;child?.kill();
+      const child=worker;worker=undefined;busy=false;running=undefined;letters.reset();retryAt=attempt=0;
+      if(child){retiring=child;child.kill();}
       for(const v of visible.values()){v.problem=null;v.feedback=undefined;}
     }
     else{signature=undefined;nextLayout=0;lastMotion=-Infinity;deferLogged=false;pump();}

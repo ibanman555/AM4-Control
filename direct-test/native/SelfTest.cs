@@ -6,7 +6,9 @@ internal static class SelfTest
         void Check(bool value,string reason){if(!value)throw new Exception(reason);}
         var sent=new List<byte[]>();
         bool Run(string command)=>Wire.Run(command,sent.Add);
+        #if !PORTABLE
         Check(Environment.Is64BitProcess && OperatingSystem.IsWindows(),"Windows x64");
+#endif
         Check(Run("SET 11 500") && Convert.ToHexString(sent.Single())=="F000017415013A000B0002000000040000000003785DF7","known Gain 5.00");
         foreach(var addr in Wire.Amp)foreach(int target in new[]{0,1,500,999,1000}){
             Check(Run($"SET {addr} {target}") && Wire.Word(sent.Last(),8)==addr && Wire.Frame(sent.Last()),"AMP packing");
@@ -57,15 +59,16 @@ internal static class SelfTest
         var devices=new[]{("AM4 Control (A)","x"),("AM4 MIDI In","1"),("AM4 Control (B)","y")};
         Check(Engine.Unique(devices,"AM4 MIDI In")=="1" && Engine.Unique(devices,"AM4 MIDI Out")==null &&
               Engine.Unique(devices.Concat(devices),"AM4 MIDI In")==null,"physical only");
-        Console.WriteLine("PASS Windows x64, exact endpoint selection, captured replies, zero status, XOR, SET, PC, nudge, toggles, rejection");
+        Console.WriteLine("PASS exact endpoint selection, captured replies, zero status, XOR, SET, PC, nudge, toggles, rejection");
         var path=Path.GetTempFileName();
         try{
             using(var trace=new TraceLog(path)){
-                for(int i=0;i<1500 && trace.Active;i++){
+                for(int i=0;i<50000 && trace.Active;i++){
+                    if(i%32==0)Thread.Sleep(2);
                     trace.Log("fill",new string('x',32000));
                 }
             }
-            Check(new FileInfo(path).Length is <=TraceLog.Limit and >31900000,"32 MB bound");
+            Check(new FileInfo(path).Length is <=TraceLog.Limit and >319000000,"320 MB bound");
             using(var trace=new TraceLog(path)){trace.Log("restart");}
             var rows=File.ReadAllLines(path);
             Check(rows.Length==2 && JsonDocument.Parse(rows[0]).RootElement.GetProperty("evt").GetString()=="restart","truncate");

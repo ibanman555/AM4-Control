@@ -25,7 +25,7 @@ function refreshWindow(now=log.now,record=log.record){
       if(open)end('next cycle');
     }else if(address===2022 && block===206){
       const lead=micros-arm;arm=undefined;
-      if(lead>=0 && lead<=12000 && !open)open={index,until:now()+24};
+      if(lead>=0 && lead<=50000 && !open)open={index,until:now()+24};
     }else if(open && ((address===2022 && (block===62 || block===1)) || (block===206 && address===63))){
       end('marker');
     }

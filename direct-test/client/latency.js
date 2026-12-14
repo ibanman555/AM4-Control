@@ -2,7 +2,7 @@
 const fs=require('node:fs'), path=require('node:path');
 const {performance}=require('node:perf_hooks');
 const base=path.join(process.env.LOCALAPPDATA||require('node:os').tmpdir(),'AM4-Control','DirectTest');
-const cap=18000000;
+const cap=180000000;
 let stream,scope,seq=0,used=0,dropped=0,lines=[],busy=false;
 function record(event,fields={}){
   if(!stream || used>=cap)return;
@@ -31,7 +31,7 @@ function start(enabled,folder=base){
     const current=fs.createWriteStream(path.join(folder,'plugin.jsonl'),{flags:'w'});
     stream=current;seq=used=dropped=0;busy=false;
     current.on('error',()=>{if(current===stream){stream=undefined;lines=[];}});
-    record('start',{pid:process.pid,version:'0.2.54.1',timeOrigin:performance.timeOrigin});
+    record('start',{pid:process.pid,version:'0.2.54.2',timeOrigin:performance.timeOrigin});
   }catch{}
 }
 const timer=setInterval(flush,100);timer.unref();

@@ -1,33 +1,23 @@
-# AM4 Control Direct Test 0.2.54.1
+# AM4 Control Direct Test 0.2.54.2
 
-This branch is a Windows 11 x64 experiment. Use [START-HERE.txt](kit/START-HERE.txt), the [test and rollback guide](kit/TEST-AND-RESTORE.txt), and the [comparison and measurement notes](kit/COMPARISON.md). Physical USB, Edit timing and real Stream Deck host acceptance remain pending. The normal installation remains 0.2.53.
+**Security hold.** A user reported a Microsoft Defender Trojan detection on the complete 0.2.54.1 Windows ZIP. Keep that package quarantined. The specific detection is unresolved. This branch is for source review and tests. It has no release or artifact publishing step. No production installer, router, README or website is changed.
 
-## Timing update
+Only use a reviewed build after clearance. Direct Test keeps the 0.2.54.1 experimental identity and its separate profile. It starts a private Windows MIDI engine with the profile, reads AM4-Edit through its accessibility interface and releases the engine on Back. The independent Mapper uses its own folder and local reports. It cannot be run alongside an active Direct Test profile or Bridge.
 
-See [the session analysis and test design](kit/TIMING.md). 0.2.54.1 can defer a turn during a detected panel refresh, then validate its target again. The 0.2.54.0 package remains archived on this branch. Only the experimental installation is updated.
+## Reproduce privately
 
-For a local comparison run `python analyse.py AM4-Direct-Test-Logs.zip`. To replay the timing rule on the complete 0.2.54.0 reference capture, extract engine.jsonl and run `node tests/window.cjs engine.jsonl`. That synchronous replay assumes complete marker pairs, one turn at a time and no IPC delay. It does not emulate the hardware. The source kit omits private logs.
+Use a fresh checkout of this revision or extract the included source ZIP. From the direct-test directory, use Python 3.11 or newer, Node.js 24 and Microsoft .NET SDK 8.0.428 x64. Use the normal trusted NuGet.org feed. The exact SDK is pinned and package restores use lock files. No npm packages or global CLI installs are used.
 
-## Reproduce the package
-
-Use Windows x64 with .NET 8 SDK, Python 3.11+ and Node.js 24 for development only. Use a clean checkout of this exact commit or extract the included source ZIP. The adjacent streamdeck directory provides the original frozen assets. No npm install is required. Run these commands from the folder containing this README in Windows PowerShell. Stop if any command fails.
+Run the following in a developer shell with the above tools available.
 
 ```powershell
-dotnet publish native/Direct.csproj -c Release -o build/engine
-.\build\engine\AM4-Direct-Engine.exe --self-test
-python package.py
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\worker.ps1
-node --test --test-concurrency=1 tests/core.cjs tests/windows.cjs
-python tests/analysis.py
+python verify.py
 ```
 
-The result is dist/AM4-Control-Direct-Test-0.2.54.1.streamDeckPlugin. The Windows self-test and child process tests run without a physical MIDI device. Run the worker test with Edit closed. The fixture transport never opens a MIDI port. For cross-platform source checks, use python package.py --local and node --test tests/core.cjs. These checks do not make an installer. To reproduce the private historical replay with the original handoff, pass Plugin-Latency.jsonl from the 172303 capture to node tests/replay.cjs as the first argument.
+The build checks the frozen production inputs listed in baseline.json before overlaying the experimental code. It regenerates the audit, derives a hash-bound mapper command table, compiles the shared MIDI code, publishes folder-based win-x64 builds, precompiles the UI helper and tests the result. It checks ZIP members and SHA-256 manifests. Output stays in dist. The source ZIP includes the production assets and this workflow. No test requires the flagged binary.
 
-The branch workflow records build tools, validates the extracted plugin, makes the source ZIP, hashes the files and creates the kit. Bundle timestamps and profile identifiers are reproducible. Compiler, framework-pack and compression revisions may change binary hashes. Verify a downloaded build against its published hashes.
+On Windows the build additionally runs the packaged native self-test, real child-process lifecycle tests with simulated ports, PowerShell 5.1 and helper tests. On Linux it cross-compiles and runs the portable frame, logging, scheduling, mapper evidence and manifest tests. A successful build does not establish physical support or malware clearance. Use the same OS, SDK, Node, Python and zlib to compare bytes. The validation reports include durations which change between runs.
 
-## Source layout
+The original 0.2.53 discovery CSVs can regenerate audit/panels.json via python audit/import.py PATH_TO_RAW_DIRECTORY. The included fixtures contain no preset values, device IDs or raw MIDI. Optional private session summaries use python audit/session.py PATH_TO_PLUGIN_JSONL. For human review of mapper candidates use python tests/validate-export.py PATH_TO_VERIFIED_JSON. Nothing is imported into the live catalog without review.
 
-- client contains the adapted 0.2.53 view, PowerShell accessibility worker, scoped tuner helper, owner lifecycle, motion selection, session trace and host entry point.
-- native contains the .NET 8 WinRT engine, adapted DirectDial and port watcher, replay tests, logging and protocol. The starting Bridge source for wire operations is revision 187c26ed13329935ccb1476239ab0dde4a299652. Recorded frames came from the earlier shared-port experiment at 27d711d06a26c05dddb03f605a0d978d084b5286.
-- baseline.json pins unchanged assets and the source profile from 5862b3a156455e0467140d11938b218bdd6c5955. Text inputs use LF normalization for Windows checkouts. package.py assembles a separate plugin and regenerates page and action IDs.
-- tests contains offline integration and process tests. analyse.py reads a locally collected session. No private captures are included.
+See kit/SECURITY.md, kit/COMPARISON.md, kit/AUDIT.md and kit/TEST-AND-RESTORE.txt. The utility has separate operating instructions in mapper/START-HERE.txt and kit/MAPPER.md.

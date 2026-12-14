@@ -2,7 +2,7 @@
 const {embedded,manager}=require('./managed');
 const {record}=require('./latency');
 const {blockView}=require('./blocks');
-const {directDials}=require('./direct');
+const {directDials}=require('./controls');
 const args=process.argv.slice(2);
 const arg=k=>args[args.indexOf(k)+1];
 const host=new WebSocket('ws://127.0.0.1:'+Number(arg('-port')));
