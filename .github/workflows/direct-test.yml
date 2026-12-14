@@ -27,6 +27,9 @@ jobs:
       - name: Windows regression tests only (no uploads or releases)
         working-directory: direct-test
         run: python verify.py
+      - name: Test standalone desktop mapper from its extracted private archive
+        working-directory: direct-test
+        run: python desktop/build.py --reuse-catalog
       - name: Check the new builds with Defender if the hosted image supports it
         working-directory: direct-test
         shell: powershell
@@ -40,7 +43,7 @@ jobs:
           Write-Host ('Defender version ' + $s.AntivirusSignatureVersion)
           Write-Host ('Signature age in days ' + $s.AntivirusSignatureAge)
           $since=Get-Date
-          foreach ($path in 'dist','build/mapper','build/extracted') {
+          foreach ($path in 'dist','build/mapper','build/extracted','build/Mapper package check') {
             $target=(Resolve-Path $path).Path
             Start-MpScan -ScanType CustomScan -ScanPath $target -ErrorAction Stop
             $hits=@(Get-MpThreatDetection | Where-Object { $_.InitialDetectionTime -ge $since -and ($_.Resources -join ' ') -like ('*'+$target+'*') })
