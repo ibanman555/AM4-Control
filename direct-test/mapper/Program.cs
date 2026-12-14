@@ -148,6 +148,8 @@ sealed class Mapper : IDisposable
             using var bridge=new Mutex(false,@"Local\AM4-Control-Managed-Bridge");
             try{Require(bridge.WaitOne(0),"Stop the standalone Bridge first.");}catch(AbandonedMutexException){}
             try{using var mapper=new Mapper();return mapper.Run(args.SequenceEqual(new[]{"--ui-smoke"}));}finally{bridge.ReleaseMutex();}
-        }catch(Exception e){if(args.Length==0)MessageBox(IntPtr.Zero,e.Message,"AM4 Parameter Mapper",16);return 1;}
+        }catch(Exception e){if(args.Length==0)MessageBox(IntPtr.Zero,e.Message,"AM4 Parameter Mapper",16);
+            else Console.Error.WriteLine(e);
+            return 1;}
     }
 }

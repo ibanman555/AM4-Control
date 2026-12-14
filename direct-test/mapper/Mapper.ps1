@@ -1,10 +1,10 @@
 using namespace System.Windows.Automation
 using namespace System.Windows.Forms
-param([int]$ParentId,[switch]$TestOnly,[switch]$Smoke)
+param([int]$ParentId,[switch]$TestOnly,[switch]$Smoke,[switch]$FormTest)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
-[Console]::InputEncoding=New-Object Text.UTF8Encoding($false)
+[Console]::SetIn([IO.StreamReader]::new([Console]::OpenStandardInput(),[Text.Encoding]::UTF8))
 . "$PSScriptRoot\editor.ps1" -Mapper -OwnerPid $ParentId
 $rootDir=Join-Path $env:LOCALAPPDATA 'AM4-Control\ParameterMapper'
 $utf8=New-Object Text.UTF8Encoding($false)
@@ -590,6 +590,7 @@ $console=Place ([TextBox]::new()) 20 420 722 163
 $console.Multiline=$true;$console.ReadOnly=$true;$console.ScrollBars='Vertical'
 $console.Height=163
 $form.Add_FormClosing({param($sender,$ev)if($script:running){$ev.Cancel=$true;$script:stop=$true;Note 'Stopping. Close again after restoration.'}})
+if($FormTest){$form.Dispose();return}
 if($Smoke){
     if(@($form.Controls|Where-Object {$_ -is [Button]}).Count -ne 10){throw 'Incorrect action count'}
     $reply=Rpc 'lookup' @{key='AMP|Shiver Clean|Amp|Bypass|toggle|0'}

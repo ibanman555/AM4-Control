@@ -70,6 +70,10 @@ def main():
     for proj,folder in [('native/Direct','engine'),('helper/Helper','helper'),('mapper/Mapper','mapper')]:
         project=proj+'.csproj';restore(project)
         run('dotnet','build' if folder=='helper' else 'publish',project,'--no-restore','-c','Release','-o','build/'+folder)
+    assets=json.loads(raw('native/obj/project.assets.json'))
+    runtime=next(Path(f)/'microsoft.netcore.app.runtime.win-x64/8.0.34' for f in assets['packageFolders'] if (Path(f)/'microsoft.netcore.app.runtime.win-x64/8.0.34/LICENSE.TXT').is_file())
+    for comp in ['engine','mapper']:
+        for notice in ('LICENSE.TXT','THIRD-PARTY-NOTICES.TXT'):shutil.copyfile(runtime/notice,Path('build',comp,notice))
     m=Path('build/mapper')
     (m/'createdump.exe').unlink(missing_ok=True)
     for path in ['mapper/Mapper.ps1','client/editor.ps1','build/helper/AM4.Editor.dll','build/allow.json',stage/'amp-controls.json']:
@@ -84,6 +88,7 @@ def main():
     tests=['tests/core.cjs']
     if win:
         run(str(app),'--self-test')
+        run('powershell.exe','-NoProfile','-STA','-NonInteractive','-ExecutionPolicy','RemoteSigned','-File',str(m/'Mapper.ps1'),'-FormTest')
         run(str(app),'--ui-smoke')
         for f in ['worker','mapper']:
             run('powershell.exe','-NoProfile','-STA','-NonInteractive','-ExecutionPolicy','RemoteSigned','-File','tests/'+f+'.ps1')
