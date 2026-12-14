@@ -17,7 +17,7 @@ def run(*args):
     print(data,flush=True)
     if r.returncode:raise RuntimeError(args)
     clean=data.replace(str(root),'[project]').replace(str(Path.home()),'[user]')
-    report.append('$ '+' '.join(args)+'\n'+clean)
+    report.append('$ '+' '.join(args).replace(sys.executable,'python')+'\n'+clean)
 def sources():
     paths=[f for folder in ('client','tests','native','helper','mapper','audit','kit') for f in Path(folder).iterdir() if f.is_file()]
     paths+=[Path(f) for f in ['README.md','baseline.json','analyse.py','verify.py','package.py','.gitignore','.gitattributes','global.json','Directory.Build.props','NuGet.Config']]
@@ -84,6 +84,7 @@ def main():
     tests=['tests/core.cjs']
     if win:
         run(str(app),'--self-test')
+        run(str(app),'--ui-smoke')
         for f in ['worker','mapper']:
             run('powershell.exe','-NoProfile','-STA','-NonInteractive','-ExecutionPolicy','RemoteSigned','-File','tests/'+f+'.ps1')
         tests.append('tests/windows.cjs')
@@ -92,6 +93,7 @@ def main():
     run('node','--test','--test-concurrency=1','--test-reporter=spec',*tests)
     for f in (dist/installer,stage/exe,stage/'AM4.Editor.dll',stage/'engine/AM4-Direct-Engine.dll',app,m/'AM4-Parameter-Mapper.dll',m/'allow.json'):
         report.append(digest(raw(f))+'  '+f.name)
+        print(report[-1])
     report.append('No real hardware, Elgato application, AM4-Edit, Defender verdict or physical acceptance is represented by these results.')
     (dist/'VALIDATION.txt').write_text('\n'.join(report)+'\n',encoding='utf8',newline='\n')
     if '--test-only' not in sys.argv:pack()

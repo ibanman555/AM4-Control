@@ -71,6 +71,10 @@ sealed class Mapper : IDisposable
     }
     object Handle(JsonElement q){
         var op=q.GetProperty("op").GetString();
+        if(op=="lookup"){
+            table.TryGetValue(q.GetProperty("key").GetString(),out var entry);
+            return new{ok=true,entry};
+        }
         if(op=="close"){Dispose();return new{ok=true};}
         if(op=="open"){
             try{Open(q.GetProperty("log").GetBoolean()).GetAwaiter().GetResult();}
@@ -117,11 +121,12 @@ sealed class Mapper : IDisposable
         output?.Dispose();output=null;wi?.Dispose();wi=null;wo?.Dispose();wo=null;
         log?.Dispose();log=null;lock(history){history.Clear();index=0;}
     }
-    int Run(){
+    int Run(bool smoke){
         var si=new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"WindowsPowerShell","v1.0","powershell.exe")){
             CreateNoWindow=true,UseShellExecute=false,RedirectStandardInput=true,RedirectStandardOutput=true,
             RedirectStandardError=true,StandardInputEncoding=new UTF8Encoding(false),StandardOutputEncoding=Encoding.UTF8,WorkingDirectory=Dir};
         foreach(string a in new[]{"-STA","-NoLogo","-NoProfile","-NonInteractive","-ExecutionPolicy","RemoteSigned","-File",Path.Combine(Dir,"Mapper.ps1"),"-ParentId",Environment.ProcessId.ToString()})si.ArgumentList.Add(a);
+        if(smoke)si.ArgumentList.Add("-Smoke");
         using var ui=Process.Start(si);var errors=ui.StandardError.ReadToEndAsync();
         try{
             while(ui.StandardOutput.ReadLine() is string line){
@@ -142,7 +147,7 @@ sealed class Mapper : IDisposable
             Require(unique,"Press Back in Direct Test or close the other mapper first.");
             using var bridge=new Mutex(false,@"Local\AM4-Control-Managed-Bridge");
             try{Require(bridge.WaitOne(0),"Stop the standalone Bridge first.");}catch(AbandonedMutexException){}
-            try{using var mapper=new Mapper();return mapper.Run();}finally{bridge.ReleaseMutex();}
+            try{using var mapper=new Mapper();return mapper.Run(args.SequenceEqual(new[]{"--ui-smoke"}));}finally{bridge.ReleaseMutex();}
         }catch(Exception e){if(args.Length==0)MessageBox(IntPtr.Zero,e.Message,"AM4 Parameter Mapper",16);return 1;}
     }
 }

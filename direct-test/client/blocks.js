@@ -441,7 +441,7 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
         stopFeedback(); feedbackView=undefined;worker=undefined; busy=false;queue.length=0;signature=undefined;
         for(const [c,p] of typePresses){if(p.down)typeExitDown.add(c);clearTypePress(c);}
         last=undefined;letters.reset();running=undefined;
-        if(enabled)message('Editor unavailable');
+        if(enabled)message(clock.ready()?'Editor unavailable':'Check Editor helper');
       });
       return;
     }

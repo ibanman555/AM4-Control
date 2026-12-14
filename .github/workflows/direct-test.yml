@@ -11,19 +11,32 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
           sparse-checkout: |
             direct-test
             streamdeck/com.ibanman555.am4-control-response-test.sdPlugin
             .github/workflows
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
           dotnet-version: 8.0.428
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
       - name: Windows regression tests only (no uploads or releases)
         working-directory: direct-test
         run: python verify.py
+      - name: Check the new builds with Defender if the hosted image supports it
+        working-directory: direct-test
+        shell: powershell
+        run: |
+          try { $s=Get-MpComputerStatus -ErrorAction Stop } catch { Write-Host 'Defender unavailable on this runner. Security hold remains.'; return }
+          if (!$s.AntivirusEnabled -or !$s.AMServiceEnabled) { Write-Host 'No active Defender service. Security hold remains.'; return }
+          Write-Host ('Defender version ' + $s.AntivirusSignatureVersion)
+          $target=(Resolve-Path dist).Path
+          $since=Get-Date
+          Start-MpScan -ScanType CustomScan -ScanPath $target -ErrorAction Stop
+          $hits=@(Get-MpThreatDetection | Where-Object { $_.InitialDetectionTime -ge $since -and ($_.Resources -join ' ') -like ('*'+$target+'*') })
+          if($hits.Count){throw 'Defender flagged the new build. Security hold remains.'}
+          Write-Host 'Runner scan returned with no matching new detections. Prior archive remains under investigation.'

@@ -1,6 +1,6 @@
 using namespace System.Windows.Automation
 using namespace System.Windows.Forms
-param([int]$ParentId,[switch]$TestOnly)
+param([int]$ParentId,[switch]$TestOnly,[switch]$Smoke)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -31,6 +31,7 @@ function Note($text) {
 function Boundary {
     [Application]::DoEvents()
     while($script:pause -and !$script:stop){Wait-UI 80}
+    if(!$ack.Checked){$script:stop=$true}
     if($script:stop){throw 'Stopped at a restoration boundary'}
 }
 function SlotIdentity($s){
@@ -146,6 +147,25 @@ function Select-Page($s,$page) {
 }
 function Select-Family($name) {
     $s=Read-Panel -Loose
+    if(!$s.slots[$script:slot]){
+        # An empty slot may expose a second grid below FX Edit.
+        Select-Item $script:tiles[$script:slot];Wait-UI 280
+        $s=Read-Panel -Loose
+        $picker=@(foreach($e in $script:editorRoot.FindAll([TreeScope]::Descendants,[Condition]::TrueCondition)){
+            $c=$e.Current
+            if($c.IsOffscreen -or !$c.IsEnabled -or $c.BoundingRectangle.Top -lt $script:navAnchor.Bottom){continue}
+            if($c.ControlType -eq [ControlType]::RadioButton -and $c.Name -match '^Grid row [0-9]+ column [0-9]+: *(.+)$'){
+                $blockName=Read-BlockName $Matches[1]
+                if($families.Contains($blockName)){[pscustomobject]@{name=$blockName;node=$e}}
+            }
+        })
+        $pick=@($picker|Where-Object name -eq $name)
+        if($picker.Count -ge 2 -and $pick.Count -eq 1){
+            Select-Item $pick[0].node;Wait-UI 500
+            $s=Read-Panel -Loose
+            if($s.slots[$script:slot] -ne $name){throw 'Empty slot selection was not confirmed'}
+        }
+    }
     if($s.slots[$script:slot] -ne $name){
         $menu=@(Get-Menu $script:tiles[$script:slot] '' -Block)
         $script:menuNames=@($menu|ForEach-Object name)
@@ -291,7 +311,7 @@ function Probe($s,$p,$r,[int]$tryIndex) {
     Wait-UI 370
     $now=Read-Locked $s;$v=Find-Control $p
     if($v.value -cne $original.value){$script:unsafe=$true;throw 'Edit value shifted after restoration'}
-    $allowWrite=!$script:stop -and !$r.conditional -and $script:mode -ne 'Passive'
+    $allowWrite=!$script:stop -and !$r.conditional -and $ack.Checked
     $fields=@{key=(CatalogKey $now $p);before=$original.value;after=$after;direction=$dir;write=$allowWrite;
         layout=@($now.params|ForEach-Object {"$($_.name)#$([int]$_.cabSide)"})}
     $proof=$null;$r.probe=$null
@@ -349,6 +369,12 @@ function Scan-Parameter($s,$p,$condition='') {
     $r=[ordered]@{key=$key;status='unresolved';block=$s.slots[$s.selected];model=$s.model;page=$s.section;name=$p.name;identifier=$p.id;
        kind=$p.kind;side=$p.cabSide;channel=$s.channel;scene=$s.scene;value=$p.value;min=$p.min;max=$p.max;units=($p.value -replace '^[ +-]?[0-9.,]+\s*','');
        conditional=$condition;choices=@();firmware=$script:fw;editVersion=$script:editVersion;utc=[DateTime]::UtcNow.ToString('o')}
+    $recipe=(Rpc 'lookup' @{key=(CatalogKey $s $p)}).entry
+    $r.expected=$recipe.target;$r.catalogMin=$recipe.min;$r.catalogMax=$recipe.max
+    $r.catalogUnit=$recipe.unit;$r.catalogChoices=$recipe.options
+    if($script:mode -eq 'Validate' -and !$recipe){
+        $r.reason='No eligible existing recipe. No write attempted.';Record $r;return
+    }
     if(!$p.enabled){$r.status='disabled';$r.reason='Inactive in this context';Record $r;return}
     for($attempt=1;$attempt -le 2;$attempt++){
         $r.attempt=$attempt
@@ -442,7 +468,18 @@ function Run-Family($name,$single) {
 }
 function Initialize-Checkpoint($mode) {
     $script:rows=@{};$script:verified=0;$script:pending=0;$script:failed=0
-    $script:checkpoint=Join-Path $rootDir (Digest "$script:fw|$script:editVersion|$script:presetLock|$script:sceneLock|$script:slot")
+    $bucket=Join-Path $rootDir (Digest "$script:fw|$script:editVersion|$script:presetLock|$script:sceneLock|$script:slot")
+    [void][IO.Directory]::CreateDirectory($bucket)
+    $pointer=Join-Path $bucket 'current.txt'
+    if($mode -in 'Resume','Retry'){
+        if(![IO.File]::Exists($pointer)){throw 'No scan to resume in this context'}
+        $session=[IO.File]::ReadAllText($pointer)
+        if($session -cnotmatch '^[0-9a-f]{32}$'){throw 'Invalid session key'}
+    }else{
+        $session=[guid]::NewGuid().ToString('N')
+        Atomic $pointer $session
+    }
+    $script:checkpoint=Join-Path $bucket $session
     [void][IO.Directory]::CreateDirectory($script:checkpoint)
     if($mode -in 'Resume','Retry'){
         foreach($f in Get-ChildItem -LiteralPath $script:checkpoint -Filter '*.json'){
@@ -553,4 +590,11 @@ $console=Place ([TextBox]::new()) 20 420 722 163
 $console.Multiline=$true;$console.ReadOnly=$true;$console.ScrollBars='Vertical'
 $console.Height=163
 $form.Add_FormClosing({param($sender,$ev)if($script:running){$ev.Cancel=$true;$script:stop=$true;Note 'Stopping. Close again after restoration.'}})
+if($Smoke){
+    if(@($form.Controls|Where-Object {$_ -is [Button]}).Count -ne 10){throw 'Incorrect action count'}
+    $reply=Rpc 'lookup' @{key='AMP|Shiver Clean|Amp|Bypass|toggle|0'}
+    if($reply.entry.target -ne '58/3'){throw 'Mapper did not resolve W2'}
+    $form.Dispose()
+    return
+}
 [void]$form.ShowDialog()

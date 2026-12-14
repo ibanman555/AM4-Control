@@ -13,7 +13,8 @@ function startClock(now=log.now){
 }
 function channel(label){return String(label||'').match(/\b1([A-D])\b/i)?.[1]?.toUpperCase();}
 function targetReady(s){
-  return !!s && s.selected>=0 && /^[A-D]$/.test(s.channel) && /^S[1-4]$/.test(s.scene) &&
+  return !!s && Number.isInteger(s.preset) && s.preset>=0 && s.preset<=103 && !!s.section &&
+    Number.isInteger(s.selected) && s.selected>=0 && s.selected<4 && !!s.slots?.[s.selected] && /^[A-D]$/.test(s.channel) && /^S[1-4]$/.test(s.scene) &&
     channel(s.identity)===s.channel && channel(s.slotLabels?.[s.selected])===s.channel &&
     s.slotLabels[s.selected].split(',')[0].trim()===s.identity;
 }

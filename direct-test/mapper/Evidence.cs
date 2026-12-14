@@ -1,7 +1,7 @@
 // MIDI input sees hardware responses. It is not a copy of Edit's output.
 // An observed A-B-A is a candidate. It cannot authorize an arbitrary write.
 internal record Observation(long index,Wire.Display frame);
-internal record Recipe(string key,string target,string plus,string minus,string[] layout);
+internal record Recipe(string key,string target,string plus,string minus,string[] layout,double? min=null,double? max=null,string unit=null,System.Text.Json.JsonElement? options=null);
 internal static class Evidence
 {
     public static string Normalize(string text){
