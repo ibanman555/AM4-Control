@@ -9,11 +9,18 @@ sealed partial class Mapper : IDisposable
     MidiInPort input;
     IMidiOutPort output;
     Engine.PortWatch wi,wo;
-    readonly Queue<Observation> history=new();
-    long index,begin,change,undo,test;
     TraceLog log;
+#if DESKTOP_MAPPER
+    readonly Queue<Sample> history=new();
+    ProbeTraffic traffic;
+    (string label,byte[] bytes)? dispatch;
+#else
+    readonly Queue<Observation> history=new();
+    long begin,change,undo,test;
     string liveAddress,beforeTest;
     int action;
+#endif
+    long index;
     readonly Dictionary<string,Recipe> table;
     static string Dir=>AppContext.BaseDirectory;
     static readonly string Local=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AM4-Control","ParameterMapper");
@@ -32,11 +39,17 @@ sealed partial class Mapper : IDisposable
     void OnRx(MidiInPort p,MidiMessageReceivedEventArgs args){
         try{
             var bytes=args.Message.RawData.ToArray();
-            var frame=Wire.Decode(bytes);
             lock(history){
                 if(p!=input)return;
                 long seq=++index;
+#if DESKTOP_MAPPER
+                var sample=Sample.Decode(seq,bytes);
+                var frame=sample?.frame;
+                if(sample!=null){history.Enqueue(sample);if(history.Count>16384)history.Dequeue();}
+#else
+                var frame=Wire.Decode(bytes);
                 if(frame!=null){history.Enqueue(new(seq,frame));if(history.Count>16384)history.Dequeue();}
+#endif
                 if(log?.Active==true)log.Log("rx",new{seq,frame,hex=Convert.ToHexString(bytes)});
             }
         }catch(Exception e){log?.Log("rx_error",e.Message);}
@@ -52,6 +65,12 @@ sealed partial class Mapper : IDisposable
         await Compatibility.CheckShared(i,o);
         Directory.CreateDirectory(Local);
         log=new TraceLog(logging?Path.Combine(Local,"capture.jsonl"):null,500000000);
+#if DESKTOP_MAPPER
+        traffic=new ProbeTraffic(table,(label,b)=>{
+            Require(dispatch==null && Wire.Frame(b),"Duplicate or invalid mapper frame.");
+            dispatch=(label,b);
+        });
+#endif
         log.Log("start",new{frequency=Stopwatch.Frequency});
         input.MessageReceived+=OnRx;
     }
@@ -82,6 +101,21 @@ sealed partial class Mapper : IDisposable
         }
         Require(input!=null&&!wi.Removed&&!wo.Removed,"AM4 disconnected. Reload disposable preset before resuming.");
         if(op=="menu"||op=="wheel"){ScopedMessage(q,op=="menu");return new{ok=true};}
+#if DESKTOP_MAPPER
+        object result;
+        if(op is "refresh" or "probe" or "reverse")Require(!Engine.Router(),"Another bridge is running.");
+        dispatch=null;
+        lock(history) result=traffic.Handle(q,history,index);
+        // No WinRT call under the receive lock. The scan has one worker.
+        if(dispatch is {} item){
+            dispatch=null;
+            Require(!wi.Removed && !wo.Removed,"USB changed before dispatch.");
+            log.Log("tx",new{item.label,hex=Convert.ToHexString(item.bytes)});
+            output.SendBuffer(item.bytes.AsBuffer());
+        }
+        if(op!="observe" && op!="confirm" && op!="restored")log.Log(op=="start"?"probe_start":op,result);
+        return result;
+#else
         Observation[] frames;long now;
         lock(history){frames=history.ToArray();now=index;}
         if(op=="start"){begin=now;change=undo=test=0;liveAddress=null;}
@@ -114,6 +148,7 @@ sealed partial class Mapper : IDisposable
             return new{ok=true,verified=ok,samples=frames.Where(x=>x.index>test&&Evidence.Key(x.frame)==liveAddress).TakeLast(12)};
         }else throw new InvalidOperationException("Unknown operation");
         return new{ok=true,seq=now};
+#endif
     }
     public void Dispose(){
         if(input!=null){input.MessageReceived-=OnRx;input.Dispose();input=null;}

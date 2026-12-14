@@ -54,6 +54,15 @@ partial class Editor
             Check(toggle.Current.ToggleState!=U.ToggleState.Indeterminate,"Indeterminate switch.");
             toggle.Toggle();return;
         }
+        if(p.Kind=="toggle" && e.Current.ControlType==T.CheckBox &&
+            (p.Name is "Off / On" or "Out Boost") && Evidence.Normalize(p.Value) is "on" or "off"){
+            var panel=Read();
+            Check(panel.Family=="AMP" && (panel.Page,p.Name) is (("GEQ","Off / On") or ("Extras","Out Boost")) &&
+                panel.Find(p).Same(p) && e.Current.Name==Name(e),"Switch identity changed.");
+            if(Invoke(e) is {} action)action.Invoke();
+            else LocalClick(panel,e,false,p.Name,restore!=null);
+            return;
+        }
         if(Range(e) is {} range && !range.Current.IsReadOnly){
             var r=range.Current;
             double span=r.Maximum-r.Minimum;

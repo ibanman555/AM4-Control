@@ -69,10 +69,11 @@ partial class Editor
     // The anonymous JUCE grid has no selection pattern. Restrict the click
     // pair to its actual window, at a fresh, verified client coordinate.
     // No global input, cursor movement, foreground manipulation or keystrokes.
-    void LocalClick(View v,E node,bool slotMenu)
+    void LocalClick(View v,E node,bool slotMenu,string role=null,bool restoring=false)
     {
-        var (x,y)=Hit(node,slotMenu?"slot menu":"TYPE cell");
-        Recheck(v);CancelPoint();
+        var (x,y)=Hit(node,role??(slotMenu?"slot menu":"TYPE cell"));
+        Recheck(v);
+        if(!restoring)CancelPoint();
         var p=new System.Drawing.Point(x,y);
         var hwnd=WindowFromPoint(p);
         GetWindowThreadProcessId(hwnd,out int pid);
@@ -91,7 +92,7 @@ partial class Editor
     {
         public E Get(Peer p)=>Nodes[p.Id];
     }
-    Surface Inspect()
+    Surface Inspect(bool geometry=false)
     {
         var items=new Dictionary<string,E>();
         var peers=new List<Peer>();
@@ -103,7 +104,13 @@ partial class Editor
             foreach(var el in all){
                 try {
                     var c=el.Cached;
-                    if(c.ProcessId!=start.Pid || c.IsOffscreen || !c.IsEnabled)continue;
+                    if(c.ProcessId!=start.Pid)continue;
+                    // Structural peers carry the unclipped dimensions of the TYPE
+                    // canvas. They are never themselves a selection authority.
+                    bool structure=geometry && (c.ControlType==ControlType.Custom && Name(el)=="" ||
+                        c.ControlType==ControlType.ScrollBar || c.ControlType==ControlType.Edit ||
+                        Name(el) is "Filter by Color" or "Cab Lock" or "btnClose");
+                    if((c.IsOffscreen || !c.IsEnabled) && !structure)continue;
                     var b=c.BoundingRectangle;
                     if(b.IsEmpty || b.Width<=0 || b.Height<=0)continue;
                     string id=Id(el);

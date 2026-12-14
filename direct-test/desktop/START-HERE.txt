@@ -1,7 +1,7 @@
-AM4 Parameter Mapper 0.2.3    |    Windows 11 x64    |    Private development review
+AM4 Parameter Mapper 0.2.4    |    Windows 11 x64    |    Private development review
 
-SECURITY HOLD
-This is an unsigned test build. Wait for security clearance before running it.
+PRIVATE TEST ONLY
+This is an unsigned test build. Public Windows distribution remains on hold.
 Keep the previously flagged Direct Test ZIP quarantined. Do not relax Windows
 security settings, allow a detection or add an exclusion. This new mapper
 contains no PowerShell scripts. A .ps1 error refers to an older folder.
@@ -10,7 +10,7 @@ The mapper is a separate desktop utility. It uses Windows Forms, Windows UI
 Automation and the physical AM4 MIDI ports. No installation, administrator
 rights, scheduled task or change to Stream Deck or AM4-Edit settings is needed.
 
-AFTER CLEARANCE
+FIRST CHECK
 
 1. Preserve earlier reports and capture.jsonl before starting a new scan.
    Extract the complete ZIP to a new folder. Keep all the Mapper files together.
@@ -21,10 +21,17 @@ AFTER CLEARANCE
    change models and levels. Full, Validate and their resumed scans can use
    Delete Block on that single disposable slot before inserting another family.
    They never save the preset. Type and Block scans never replace a block.
-3. Open Mapper\AM4-Parameter-Mapper.exe. The title must show 0.2.3.
+3. Open Mapper\AM4-Parameter-Mapper.exe. The title must show 0.2.4.
    Opening the window alone does not open MIDI. Enter the firmware shown on
    the AM4 and confirm the safety checkbox. MIDI logging is optional.
-4. Use Scan Selected Type for a short test with the currently loaded block.
+4. For the first check, reload the disposable preset with the same single
+   5F1 Tweed Champlifier on channel A. Use Scan Selected Type. This checks
+   the current model without opening TYPE or replacing the block.
+   Leave Capture MIDI locally checked for this test. Look for Verified results
+   on Gain, Level and Bypass. An Edit step by itself cannot earn Verified.
+   Stop if the starting values do not come back or you see a restore error.
+   Keep the reports before any further run. Do not move controls during a scan.
+   Cab Blend results are review candidates only.
    Full scan starts with the loaded block and writes the current panel to
    disk before trying the TYPE picker. Check the summary after the run.
    The window minimizes if it covers a target. Restore it from the taskbar
@@ -42,7 +49,7 @@ AFTER CLEARANCE
    and verify levels before unmuting. Reselecting a type cannot reconstruct an
    edited preset or return an empty slot. If interrupted or USB disconnects,
    keep outputs muted and reload the disposable preset without saving.
-7. Open Reports opens %LOCALAPPDATA%\AM4-Control\ParameterMapper\Desktop-023.
+7. Open Reports opens %LOCALAPPDATA%\AM4-Control\ParameterMapper\Desktop-024.
    During a scan, wait for the reports update message. When stopped, preserve
    results.json and summary.txt plus capture.jsonl from one folder up.
    Results and verified.json are for manual review only. No mapping is installed.

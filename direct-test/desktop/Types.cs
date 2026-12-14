@@ -27,7 +27,7 @@ partial class Editor
         // Close only the picker opened here. Never send Escape, click outside
         // the editor or choose a different row to dismiss a popup.
         if(acted)Thread.Sleep(320);
-        var after=Inspect();
+        var after=Inspect(true);
         var close=GridShape.CloseButton(after.Peers);
         if(close!=null && !before.Nodes.ContainsKey(close.Id)){
             Choose(after,close);
@@ -41,7 +41,7 @@ partial class Editor
         var owned=popup?.Rows.Select(x=>x.Id).ToHashSet()??new HashSet<string>();
         for(int i=0;i<9;i++){
             Thread.Sleep(85);
-            var now=Inspect();
+            var now=Inspect(true);
             if(!now.Peers.Any(Marker) && !now.Peers.Any(x=>owned.Contains(x.Id)) &&
                 !NewChoices(before,now).Any(x=>x.Kind is "MenuItem" or "ListItem" or "TreeItem" or "DataItem" &&
                     !x.Name.StartsWith("Row ",StringComparison.Ordinal))){
@@ -56,7 +56,7 @@ partial class Editor
         var node=source.ModelButton;
         Check(node!=null && source.Model!="" && node.Current.Name==source.Model && node.Current.IsEnabled &&
             node.Current.ProcessId==start.Pid && !node.Current.IsOffscreen,"Missing live TYPE selector.");
-        var before=Inspect();
+        var before=Inspect(true);
         Check(!before.Peers.Any(Marker),"An existing TYPE picker is open.");
         Recheck(source);
         var invoke=Invoke(node);
@@ -67,9 +67,12 @@ partial class Editor
         try {
             if(invoke!=null)invoke.Invoke();else expand.Expand();
             int newCount=0;
-            for(int n=0;n<10;n++){
+            bool appeared=false;
+            Surface last=before;
+            for(int n=0;n<16;n++){
                 Thread.Sleep(n==0?240:110);
-                var now=Inspect();
+                var now=last=Inspect(true);
+                appeared|=now.Peers.Any(p=>Marker(p) || !before.Nodes.ContainsKey(p.Id));
                 var grid=GridShape.Match(now.Peers,source.Family);
                 if(grid!=null){
                     Check(!grid.Filtered,"TYPE search is filtered. Filtered cells were skipped.");
@@ -81,9 +84,17 @@ partial class Editor
                 newCount=choices.Length;
                 var rows=NamedRows(now,choices,source.Model);
                 if(rows.Length>0){popup=new(now,null,rows);break;}
+                if(n==7 && !appeared && invoke!=null && node.Current.Name==source.Model &&
+                    now.Nodes.ContainsKey(Id(node)) && now.Nodes.Count==before.Nodes.Count){
+                    Trace("TYPE invoke left the panel unchanged. Checking the model button before one local activation.");
+                    LocalClick(source,node,false,"TYPE selector");
+                }
             }
             if(popup==null){
-                Trace($"{source.Family} TYPE unrecognized. {newCount} new named choices. No selection attempted.");
+                var sizes=last.Peers.Where(p=>p.Kind=="Custom" && p.Name=="" && !before.Nodes.ContainsKey(p.Id))
+                    .GroupBy(p=>(p.Box.Width,p.Box.Height)).OrderByDescending(g=>g.Count()).Take(10)
+                    .Select(g=>$"{g.Key.Width}x{g.Key.Height} ({g.Count()})");
+                Trace($"{source.Family} TYPE unrecognized. {newCount} named choices. Peers {before.Peers.Length} to {last.Peers.Length}. Headers {string.Join(", ",last.Peers.Where(Marker).Select(p=>p.Name))}. Cells {string.Join(", ",sizes)}. No selection attempted.");
                 throw new InvalidOperationException("No confirmed named list or model grid.");
             }
             var result=body(popup);acted=select;
@@ -128,12 +139,13 @@ partial class Editor
             if(!grid.Visible.ContainsKey(cell)){
                 Check(grid.Scroll!=null,"TYPE column is off screen without a scrollbar.");
                 var range=Range(now.Get(grid.Scroll));
-                Check(range!=null && !range.Current.IsReadOnly,"TYPE scrollbar is read only.");
+                Check(now.Get(grid.Scroll).Current.IsEnabled && !now.Get(grid.Scroll).Current.IsOffscreen &&
+                    range!=null && !range.Current.IsReadOnly,"TYPE scrollbar is read only or hidden.");
                 double lo=range.Current.Minimum, hi=range.Current.Maximum;
                 Check(double.IsFinite(lo) && double.IsFinite(hi) && hi>lo,"Invalid scroll range.");
                 range.SetValue(lo+(hi-lo)*grid.Fraction(cell.Column));
                 for(int i=0;i<6;i++){
-                    Thread.Sleep(115);now=Inspect();
+                    Thread.Sleep(115);now=Inspect(true);
                     grid=GridShape.Match(now.Peers,source.Family);
                     if(board.SameLayout(grid) && grid.Visible.ContainsKey(cell))break;
                 }
@@ -141,7 +153,7 @@ partial class Editor
             Check(board.SameLayout(grid) && grid.Visible.ContainsKey(cell),"Cannot verify scrolled TYPE cell.");
             var item=grid.Visible[cell];
             var node=now.Get(item);
-            Check(node.Current.Name=="" && node.Current.BoundingRectangle==Bounds(node) && !node.Current.IsOffscreen,
+            Check(node.Current.Name=="" && node.Current.BoundingRectangle==Bounds(node) && node.Current.IsEnabled && !node.Current.IsOffscreen,
                 "TYPE cell moved.");
             Recheck(source);CancelPoint();
             if(Selectable(node)!=null || Invoke(node)!=null)Select(node);

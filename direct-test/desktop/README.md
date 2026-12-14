@@ -1,4 +1,4 @@
-# AM4 Parameter Mapper 0.2.3 for Windows x64
+# AM4 Parameter Mapper 0.2.4 for Windows x64
 
 Private development review. Windows downloads remain on hold. This directory builds the standalone mapper. The Stream Deck plugin, editor worker, router, production downloads and website have no runtime dependency on it.
 
@@ -6,19 +6,31 @@ Private development review. Windows downloads remain on hold. This directory bui
 
 The 0.2.0 executable delegated its form to an unsigned PowerShell script. Its locally built smoke test missed the signature policy applied to downloaded files. The new desktop mapper uses a compiled WinForms application, a dedicated MTA worker for UI Automation and the existing physical MIDI engine in one process. It ships no scripts or script runtime, has no PowerShell invocation and makes no changes to execution policy, security software or trust. The launcher in ../mapper/Program.cs and the scripts in that directory are retained solely for historical tests. The plugin still uses its own separate worker.
 
-The shared Session.cs retains the port selection, USB guard, observation history, command lookup, gate for independent probes and async capture. The existing Evidence.cs, native sources and generated 13,572-entry catalog are used directly. Desktop starts with both physical ports closed. The mute and scratch-preset acknowledgement and firmware field must be set before a scan. Stop does not interrupt a restoration in progress. The app cannot rebuild scratch preset contents after changing blocks. Always reload without saving. See START-HERE.txt and ../kit/MAPPER.md.
+The shared Session.cs retains the port selection, USB guard, observation history, command lookup and async capture. Desktop uses ProbeTraffic for its probe state and Evidence.Authorize for writes from the existing 13,572-entry catalog. Desktop starts with both physical ports closed. The mute and scratch-preset acknowledgement and firmware field must be set before a scan. Stop does not interrupt a restoration in progress. The app cannot rebuild scratch preset contents after changing blocks. Always reload without saving. See START-HERE.txt.
 
 The checkpoint directory is separate from older builds. Resume and Retry validate the original scope including the model, page and channel. Review exports require a unique address and evidence of direct feedback and restoration. Missing controls, ambiguous menus or failed confirmation can stop discovery or leave gaps. No hardware acceptance is implied.
 
-## 0.2.3 verification and progress
+## 0.2.4 verification
+
+In the 0.2.2 run with firmware 3.00 and Edit 1.01.01, most controls reported only after movement. A longer wait alone cannot provide a missing baseline. The mapper now decodes the wheel responses (4 and 6) separately from a single direct detent (3 and 5). On switches, it compares the caption to the Boolean float in the reply. The first two payload bytes alone did not change on AMP Bypass. MUTE and -- have special meaning only on the two Cab mute addresses.
+
+For a known control, the mapper listens first. If the original display value is absent, it can send one display read. The read allowlist contains only 71 exact addresses observed with matching hardware replies in previous Edit captures. The same limit of one read per phase applies after a direct test and after its reversal when a display is missing. No background poller runs. A read alone does not authorize a write.
+
+If a probe lacks an initial display, the mapper retains the change and reversal as observations. The immediate retry may use that freshly restored display as its initial value for up to 3.5 seconds. This requires the same control ID, preset, scene, channel, model, section, layout, condition and original value with no intervening conflict. A successful Edit step keeps its direction on retry. Both tries are saved. The mapper checks the observed direction, exact layout and one approved address before sending a direct command.
+
+The independent test uses the catalog's original command. A confirmed fine detent gets one opposite fine detent. A confirmed switch gets the corresponding reverse command. Each requires the same target, a matching action reply, a later display and consistent state. Hardware-only changes can be reversed but cannot pass verification. Uncertain recovery stops the scan. No raw command entry, Save or arbitrary parameter write is available.
+
+The disabled, NA-valued Cab 1 Blend and Cab 2 Blend pair remains in reports and can be omitted from a Cab layout comparison only when both matching live placeholders are present. The active Blend controls are conditional observations. Their commands remain unapproved. A switch without a standard toggle action may use its own checked Edit control for AMP GEQ Off / On or Extras Out Boost only. The TYPE reader includes structural geometry separately from checks of each actionable cell. An unchanged panel can receive one checked local button activation. An unconfirmed picker closure still stops the scan.
+
+Use Scan Selected Type first on a single disposable model with physical outputs muted. This mode avoids the TYPE picker and block replacement. Keep results.json and summary.txt from Desktop-024. Optional capture.jsonl is capped at 500,000,000 bytes and is overwritten on a logged run. Conditional discoveries are excluded from verified.json. Never import an unreviewed result into a working catalog.
+
+## Verification and progress
 
 The first model shows a moving indicator while its model count is unknown. The status line shows the current control number within the page. The overall bar advances by completed block families. Pending, inactive and unresolved entries now have separate counts. Final failures and unresolved probes show a reason in the activity window. Open Reports requests a fresh snapshot at the next safe step, including during a pause. Each row is still checkpointed independently.
 
 The 0.2.2 scanner could proceed after a change in Edit alone. In an automatic sweep with zero verifications, the scanner now stops at the end of a model once it has attempted at least two distinct eligible addresses. This gives controls on other pages of the same model a chance to verify. A failed restoration still stops immediately. Single-type scans stay on the loaded model. An incomplete run can have pending entries.
 
-For a known address, results.json records the latest hardware observation from each phase, the number of decoded frames, matching address count, extra wait and mismatches. A late initial response can get up to 480 ms of extra time on the first attempt or 2,880 ms on the second. A restored display can get up to 2,560 ms extra before a write. All checks are passive. The same session still requires an isolated change and reversal, the exact approved layout and command, and fresh display confirmation. A new wait cannot make an old frame eligible. A layout discrepancy lists the extra and missing names. This change adds no addresses or parameter writes.
-
-Checkpoints are isolated in Desktop-023. Preserve the previous raw capture before another logged run. The same 500 MB raw file is reused. Simulated tests cover the 5F1 panel counts, missing feedback after a change, a control that does not move, a mismatched layout, a delayed reply, and refusal to leave the initial model when no mapping verifies. These tests cannot determine the failure reasons on a physical 0.2.2 session.
+The JSON records observations, mismatches, phase boundaries, additional waits, attempts, hardware actions, direct values and restoration evidence. Each probe has at most two Edit attempts. A direct write is never retried. A layout discrepancy lists the extra and missing names.
 
 ## 0.2.2 navigation and recovery
 

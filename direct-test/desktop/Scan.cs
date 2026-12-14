@@ -79,16 +79,19 @@ sealed class Scan(string directory,string firmware,string action,bool log,Func<o
         if(results.Mode=="Validate" && recipe==null){r["reason"]="No eligible recipe. No probe.";Save(r,true);return;}
         if(!p.Enabled){r["status"]="disabled";r["reason"]="Disabled, hidden or ambiguous control.";Save(r);return;}
         if(condition=="" && recipe!=null)attemptedTargets.Add(recipe.target);
+        JsonObject previous=null;
         for(int attempt=1;attempt<=2;attempt++){
             Boundary();
             r=Row();r["attempt"]=attempt;
-            try {probe.Run(s,p,r,attempt,recipe);}
+            if(previous!=null)r["firstAttempt"]=previous;
+            try {probe.Run(s,p,r,attempt,recipe,previous?["alternate"]!=null);}
             catch(OperationCanceledException) when(Stop){throw;}
             catch(Exception ex){r["status"]="failed";r["reason"]=ex.Message;}
             bool done=probe.Unsafe || Stop || attempt==2 || r["probe"]?["cmd"]!=null || r["probe"]?["candidates"]?.AsArray().Count>0;
             Save(r,done);
             if(probe.Unsafe)throw new InvalidOperationException("Restore uncertain. "+r["reason"]);
             if(done)break;
+            previous=r;
             Thread.Sleep(330);
         }
         Boundary();
@@ -161,7 +164,7 @@ sealed class Scan(string directory,string firmware,string action,bool log,Func<o
             if(results.Exists(key) || action=="Retry")continue;
             var recipe=rpc(new{op="lookup",key=view.Catalog(p)}).GetProperty("entry").Deserialize<Recipe>();
             if(recipe!=null && checkedLayout.Add(view.Context) &&
-                Probe.LayoutProblem(recipe,view.Items.Select(x=>x.Layout).ToArray()) is string mismatch)
+                Probe.LayoutProblem(recipe,Probe.Layout(view)) is string mismatch)
                 Note($"{view.Model} / {view.Page}    {mismatch} Direct writes inhibited for mismatched controls.");
             Save(new(){["key"]=key,["status"]=p.Enabled?"pending":"disabled",["block"]=view.Family,
                 ["model"]=view.Model,["page"]=view.Page,["name"]=p.Name,["identifier"]=p.Id,

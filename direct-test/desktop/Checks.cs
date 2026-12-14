@@ -50,6 +50,7 @@ static partial class Checks
                     return JsonSerializer.SerializeToElement(PhaseReading.Read(
                         Observations<=Delay || (MissingDisplay && phase=="returned")?[]:[new(10,frame)],gain?"58/11":"58/3",9));
                 case "open":return JsonSerializer.SerializeToElement(new{count=1});
+                case "refresh":return JsonSerializer.SerializeToElement(new{sent=false});
                 case "close":Closed=true;return JsonSerializer.SerializeToElement(new{ok=true});
                 case "probe":
                     Check(q.GetProperty("key").GetString()==recipe.key && S.Find(P).Value=="Off","No premature send.");
@@ -60,6 +61,10 @@ static partial class Checks
                     if(cmd!=null){Sent++;Set("On");}
                     return JsonSerializer.SerializeToElement(new{cmd,expected=recipe.target,candidates});
                 case "confirm": return JsonSerializer.SerializeToElement(new{verified=!NoReadback});
+                case "reverse":
+                    Check(Sent==1 && S.Find(P).Value=="On","Unexpected reversal.");
+                    Set("Off");
+                    return JsonSerializer.SerializeToElement(new{cmd=recipe.minus,unchanged=false});
                 case "restored": return JsonSerializer.SerializeToElement(new{verified=S.Find(P).Value=="Off"});
                 case "start":case "undo":case "change":return JsonSerializer.SerializeToElement(new{ok=true});
                 default:throw new Exception("Unexpected operation.");
@@ -106,6 +111,7 @@ static partial class Checks
         Recipe RecipeFor(string page,string name,string kind="knob")=>mapper.Call(new{op="lookup",
             key=$"AMP|5F1 Tweed Champlifier|{page}|{name}|{kind}|0"}).GetProperty("entry").Deserialize<Recipe>();
         var bypass=RecipeFor("Amp","Bypass","toggle");
+        TrafficTests(RecipeFor("Amp","Gain"));
         Check(bypass.layout.Length==3 && RecipeFor("GEQ","62").layout.Length==11 &&
             RecipeFor("Cab","Level").layout.Length==16,"Unexpected 5F1 reference.");
         var caseDir=Directory.CreateTempSubdirectory("AM4-bad-feedback-").FullName;
@@ -128,7 +134,7 @@ static partial class Checks
         } finally {Directory.Delete(caseDir,true);}
         var f=new Fixture(recipe);
         var row=f.Test();
-        Check(f.Sent==1 && f.Steps==3 && Results.Valid(row),"Reversible proof.");
+        Check(f.Sent==1 && f.Steps==2 && Results.Valid(row),"Reversible proof.");
         Check(!Results.Valid(new Fixture(recipe){NoReadback=true}.Test()),"Missing readback.");
         foreach(var g in new[]{new Fixture(recipe){FailRestore=true},new Fixture(recipe){Block=true},
                                 new Fixture(recipe){StopAfterStep=true},new Fixture(recipe)}){

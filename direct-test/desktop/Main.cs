@@ -9,18 +9,6 @@ partial class Mapper
         // Both ends live in the same process. Only compiled scan operations reach Handle.
         try {
             var q=JsonSerializer.SerializeToElement(request);
-            if(q.GetProperty("op").GetString()=="observe"){
-                Require(input!=null&&!wi.Removed&&!wo.Removed,"AM4 disconnected during readback.");
-                string key=q.GetProperty("key").GetString();
-                Require(table.TryGetValue(key,out var entry),"Unknown observation target.");
-                long boundary=q.GetProperty("phase").GetString() switch{
-                    "before"=>begin, "changed"=>change, "returned"=>undo,
-                    _=>throw new InvalidOperationException("Invalid observation phase.")};
-                // Read the same passive history as the authorizer. Never issue a query.
-                Observation[] recent;
-                lock(history)recent=history.Reverse().TakeWhile(x=>x.index>boundary).ToArray();
-                return JsonSerializer.SerializeToElement(PhaseReading.Read(recent,entry.target,boundary));
-            }
             return JsonSerializer.SerializeToElement(Handle(q));
         }
         catch(Exception ex){log?.Log("error",ex.Message);throw;}
@@ -45,7 +33,7 @@ partial class Mapper
                     Task.Run(()=>Checks.Run(mapper)).GetAwaiter().GetResult();
                     return 0;
                 }
-                using var form=new Dashboard(mapper.Call,Path.Combine(Local,"Desktop-023"));
+                using var form=new Dashboard(mapper.Call,Path.Combine(Local,"Desktop-024"));
                 if(smoke)form.Shown+=(_,_)=>form.BeginInvoke((Action)form.Smoke);
                 Application.Run(form);
                 Check(!smoke || (form.SmokePassed && mapper.input==null && mapper.output==null),"Startup smoke failed.");
@@ -78,7 +66,7 @@ sealed class Dashboard : Form
     public Dashboard(Func<object,JsonElement> rpc,string directory)
     {
         call=rpc;reports=directory;
-        Text="AM4 Parameter Mapper    •    0.2.3    •    Development";
+        Text="AM4 Parameter Mapper    •    0.2.4    •    Development";
         StartPosition=FormStartPosition.CenterScreen;
         Font=new Font("Segoe UI",10);
         AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;

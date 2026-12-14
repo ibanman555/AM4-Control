@@ -72,7 +72,7 @@ static partial class Checks
                 if(mode=="Full")Reject(scan.Run);else scan.Run();
                 var exported=JsonNode.Parse(File.ReadAllText(Path.Combine(tmp,"results.json"))).AsArray();
                 var verified=JsonNode.Parse(File.ReadAllText(Path.Combine(tmp,"verified.json")))["mappings"].AsArray();
-                Check(sim.Closed && sim.Sent==1 && sim.Steps==3 && sim.CalledTypes==(mode!="Type") &&
+                Check(sim.Closed && sim.Sent==1 && sim.Steps==2 && sim.CalledTypes==(mode!="Type") &&
                     sim.CalledNext==(mode=="Full" && !stuck) && verified.Count==1 &&
                     exported.Count(x=>x["block"]?.ToString()=="AMP")==9,"Navigation replay failed.");
                 if(mode!="Type")Check(exported.Any(r=>(string)r["reason"] is string s && s.Contains("Current TYPE missing")),

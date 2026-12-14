@@ -5,7 +5,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from verify import run,restore,normalize_manifest,content,files,bundle,raw,digest,stage,dist,win
 assert __debug__
-archive='AM4-Parameter-Mapper-0.2.3-Windows-x64.zip'
+archive='AM4-Parameter-Mapper-0.2.4-Windows-x64.zip'
 appname='AM4-Parameter-Mapper'
 catalog='92dd2d816e7eeeaaa319e1aea6325aef15ec95b20378b872f8def86693c74a1a'
 amp='11547e80301c1601a0a61a6e74e3df211275d2c5107695bbdb910f62aa747e5e'
@@ -87,7 +87,7 @@ def main():
     for f in [Path('mapper/Session.cs'),Path('mapper/Evidence.cs'),*Path('desktop').glob('*.cs')]:
         assert not re.search(r'\.ps1|powershell|executionpolicy|cmd\.exe|system\.management\.automation|sendinput|setcursorpos|setforegroundwindow',f.read_text(encoding='utf8'),re.I),f
     items={'Mapper/'+k:v for k,v in files(out).items()}
-    items.update({'START-HERE.txt':Path('desktop/START-HERE.txt'),'MAPPER.md':Path('kit/MAPPER.md')})
+    items.update({'START-HERE.txt':Path('desktop/START-HERE.txt'),'MAPPER.md':Path('desktop/README.md')})
     bundle(archive,items)
     with zipfile.ZipFile(dist/archive) as z:
         assert set(z.namelist())==set(items)|{'SHA256SUMS.txt'}
@@ -99,6 +99,7 @@ def main():
     if win:
         app=extract/'Mapper'/(appname+'.exe')
         check(app,'--self-test')
+        print('PASS 0.2.4 wheel replies, independent fine step and reverse, limited display reads, missing baseline retry, Boolean payloads, endpoint direction, stale channel, conflicting feedback and delayed Edit')
         print('PASS 5F1 panel sizes, delayed and missing replies, stale frame, wrong address, layout rejection, pending counts, live errors and zero-verification stop')
         print('PASS extracted desktop app, 19 block labels, W2 Bypass reversible probe, missing readback, ambiguity, stale control, stop, failed restore, hidden slot, checkpoint, resume and review export')
         print('PASS loaded AMP checkpoint before TYPE, refused uncertain picker to CHO transition, unobstructed fallback, selected-only scan, 19-family order, scratch-only menu guard, grid clipping and filtered cells')
