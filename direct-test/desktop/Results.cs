@@ -33,6 +33,31 @@ sealed class Results(string dir, Scope scope)
         if((string)r["status"]=="pending") Pending+=sign;
         if((string)r["status"]=="disabled") Inactive+=sign;
     }
+    static bool ValidSwitch(JsonObject r,string address)
+    {
+        var proof=r["probe"];
+        if((string)proof?["method"]!="catalog-switch" || (string)r["editStep"]!="catalog-switch" ||
+           (string)r["block"]!="AMP" || (string)r["kind"]!="toggle" || (int?)r["side"]!=0 ||
+           string.IsNullOrWhiteSpace((string)r["model"]) || (string)r["restoredEdit"]!=(string)r["value"])return false;
+        var pair=address switch{"58/133"=>"GEQ|Off / On","58/150"=>"Extras|Out Boost",_=>null};
+        if(pair==null || pair!=r["page"]+"|"+r["name"] ||
+            (string)proof["key"]!=$"AMP|{r["model"]}|{pair}|toggle|0")return false;
+        string a=Evidence.Normalize((string)r["value"]);
+        if(a is not ("on" or "off"))return false;
+        bool on=a=="off";
+        string prefix="DIRECT "+address.Replace('/',' ')+" 2 ";
+        if((string)proof["cmd"]!=prefix+(on?"1":"0") || (string)r["reverse"]?["cmd"]!=prefix+(on?"0":"1") ||
+            Evidence.Normalize((string)r["directValue"])!=(on?"on":"off"))return false;
+        var baseline=proof["baseline"]?.Deserialize<Sample>();
+        var samples=r["response"]?["samples"]?.Deserialize<Sample[]>();
+        var back=r["restored"]?["samples"]?.Deserialize<Sample[]>();
+        return baseline?.Address==address && baseline.Display && baseline.Shows(a) &&
+            baseline.index>(long?)proof["begin"] && baseline.index<=(long?)proof["test"] &&
+            samples!=null && back!=null && samples.All(x=>x.Address==address && x.index>(long?)proof["test"]) &&
+            back.All(x=>x.Address==address && x.index>(long?)r["reverse"]["restoration"]) &&
+            ProbeTraffic.Reply(samples,2,out var changed) && changed.Shows((string)r["directValue"]) &&
+            changed.Different(baseline) && ProbeTraffic.Reply(back,2,out var original) && original.Same(baseline);
+    }
     public static bool Valid(JsonObject r)
     {
         try {
@@ -42,16 +67,17 @@ sealed class Results(string dir, Scope scope)
                 (string)r["finalReverse"]?["cmd"]!=(string)r["reverse"]?["cmd"]))return false;
             return (string)r["status"]=="verified" && string.IsNullOrEmpty((string)r["conditional"]) &&
                 !string.IsNullOrEmpty(address) && address==(string)r["expected"] &&
-                r["probe"]?["candidates"] is JsonArray a && a.Count==1 && (string)a[0]==address &&
+                (r["editStep"]!=null || r["probe"]?["method"]!=null ? ValidSwitch(r,address) :
+                    r["probe"]?["candidates"] is JsonArray a && a.Count==1 && (string)a[0]==address) &&
                 !string.IsNullOrEmpty((string)r["probe"]["cmd"]) &&
                 !string.IsNullOrEmpty((string)r["reverse"]?["cmd"]) && (bool?)r["reverse"]?["unchanged"]==false &&
                 (bool?)r["restored"]?["verified"]==true && (bool?)r["response"]?["verified"]==true &&
                 !string.IsNullOrEmpty((string)r["directValue"]) && (string)r["value"]!=(string)r["directValue"];
-        } catch(InvalidOperationException){return false;}
+        } catch(Exception e) when(e is InvalidOperationException or JsonException or NullReferenceException or FormatException){return false;}
     }
     public void Begin(string mode)
     {
-        string bucket=Path.Combine(dir,"scans-028",Digest(JsonSerializer.Serialize(scope)));
+        string bucket=Path.Combine(dir,"scans-029",Digest(JsonSerializer.Serialize(scope)));
         Directory.CreateDirectory(bucket);
         string current=Path.Combine(bucket,"current.json");
         bool resume=mode is "Resume" or "Retry";
@@ -61,7 +87,7 @@ sealed class Results(string dir, Scope scope)
             info=JsonSerializer.Deserialize<RunInfo>(File.ReadAllText(current));
             Check(info.scope==scope && Regex.IsMatch(info.id,"^[a-f0-9]{32}$"),"Invalid checkpoint.");
         } else info=new(scope,mode,Guid.NewGuid().ToString("N"));
-        Check(info.mode is "Type" or "Block" or "Validate" or "Full","Invalid scan scope.");
+        Check(info.mode is "Switches" or "Type" or "Block" or "Validate" or "Full","Invalid scan scope.");
         Mode=info.mode;
         folder=Path.Combine(bucket,info.id);
         if(!resume) {
@@ -122,7 +148,7 @@ sealed class Results(string dir, Scope scope)
         string header="status,key,block,model,page,name,identifier,side,kind,channel,scene,value,min,max,units,conditional,expected,address,encoding,reason,firmware,editVersion,choices";
         var fields=header.Split(',');
         var csv=new StringBuilder().AppendLine(header);
-        var summary=new StringBuilder().AppendLine($"AM4 Parameter Mapper 0.2.8    AM4 {scope.firmware}    Edit {scope.editVersion}")
+        var summary=new StringBuilder().AppendLine($"AM4 Parameter Mapper 0.2.9    AM4 {scope.firmware}    Edit {scope.editVersion}")
             .AppendLine(Counts).AppendLine("Sampled directions only. No production changes. Review every gap.").AppendLine();
         foreach(var r in all){
             csv.AppendLine(string.Join(",",fields.Select(k=>Cell(k=="choices" && r[k] is JsonArray a ?

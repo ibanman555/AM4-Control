@@ -86,7 +86,10 @@ sealed class Scan(string directory,string firmware,string action,bool log,Func<o
             if(previous!=null)r["firstAttempt"]=previous;
             try {probe.Run(s,p,r,attempt,recipe,previous?["alternate"]!=null);}
             catch(OperationCanceledException) when(Stop){throw;}
-            catch(Exception ex){r["status"]="failed";r["reason"]=ex.Message;}
+            catch(Exception ex){
+                r["status"]="failed";
+                r["reason"]=string.IsNullOrWhiteSpace(ex.Message)?$"{ex.GetType().Name} (0x{ex.HResult:X8})":ex.Message;
+            }
             bool done=probe.Unsafe || Stop || attempt==2 || r["probe"]?["cmd"]!=null || r["probe"]?["candidates"]?.AsArray().Count>0;
             Save(r,done);
             if(probe.Unsafe)throw new InvalidOperationException("Restore uncertain. "+r["reason"]);
@@ -126,6 +129,23 @@ sealed class Scan(string directory,string firmware,string action,bool log,Func<o
                 } catch {Stop=true;throw;}
             }
         }
+    }
+    void SwitchTest(View start)
+    {
+        int n=0;
+        foreach(var (page,label) in new[]{("GEQ","Off / On"),("Extras","Out Boost")}){
+            Boundary();
+            var view=editor.Page(start,page);
+            var found=view.Items.Where(k=>k.Name==label && k.Kind=="toggle" && k.Side==0 && k.Enabled).ToArray();
+            position=$"{++n}/2";
+            if(found.Length!=1)Gap(page+" "+label,"Missing or ambiguous AMP switch.");
+            else Parameter(view,found[0]);
+            results.Export();
+            show(new(Models:50*n,ModelLabel:position));
+        }
+        Boundary();
+        editor.Page(start,start.Page);
+        show(new(results.Verified==2?"Both AMP switches verified and restored.":"Switch test incomplete. Check summary.txt.",Blocks:100));
     }
     void Pages(View s)
     {
@@ -253,18 +273,28 @@ sealed class Scan(string directory,string firmware,string action,bool log,Func<o
         probe=new Probe(editor,rpc,clock??Thread.Sleep,()=>Stop);
         var start=editor.Initial();
         Check(start.Family!="" || action is not ("Type" or "Block"),"Selected scans require a block.");
+        if(action=="Switches"){
+            start.CheckScratch(start,false);
+            Check(start.Family=="AMP" && start.Model!="","Select one disposable AMP block in FX Edit.");
+        }
         if(start.Family!="")start=editor.Family(start.Family);
         var scope=new Scope(firmware,start.EditVersion,start.Preset,start.Scene,start.Slot,start.Family,start.Channel,start.Model,start.Page);
         results=new Results(directory,scope);
         show(new($"Scratch {(char)('A'+start.Preset/4)}{1+start.Preset%4}  {start.Scene}     Edit {start.EditVersion}    AM4 {firmware}"));
         Boundary();
-        var opened=rpc(new{op="open",log});
+        var opened=rpc(new{op="open",log,switches=action=="Switches"});
         show(new($"Physical ports open. {opened.GetProperty("count")} eligible recipes."));
         bool began=false,familiesComplete=false;
         try {
             results.Begin(action);
             began=true;
             editor.AllowReplacement=results.Mode is "Full" or "Validate";
+            if(results.Mode=="Switches"){
+                Check(start.Family=="AMP" && action=="Switches","Use Test AMP switches for a new quick check.");
+                Note($"Testing only GEQ and Out Boost on {start.Model}.");
+                SwitchTest(start);
+                return;
+            }
             string[] families=Order(start.Family,results.Mode);
             Note($"Starting {results.Mode} with {start.Family} {start.Model} in slot {start.Slot+1}.");
             results.Export();
@@ -293,7 +323,7 @@ sealed class Scan(string directory,string firmware,string action,bool log,Func<o
             throw;
         } finally {
             try {
-                if(began && !Halt && start.Family!="" && editor.Read(true).Family!="") {
+                if(began && results.Mode!="Switches" && !Halt && start.Family!="" && editor.Read(true).Family!="") {
                     var actual=editor.Read();
                     Check(actual.Family==start.Family || familiesComplete,"No block replacement after an interrupted scan.");
                     var chosen=editor.Family(start.Family);

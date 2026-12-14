@@ -7,8 +7,6 @@ interface IProbeUI
 {
     View Locked(View s);
     void Step(Knob p,int direction,Knob restore=null);
-    void SwitchWheel(View s,Knob p,int direction,bool restoring)
-        =>throw new InvalidOperationException("Switch wheel unavailable.");
 }
 partial class Editor : IProbeUI {}
 // Newest first. An old frame or a reply from a different parameter cannot
@@ -81,25 +79,12 @@ sealed class Probe(IProbeUI editor,Func<object,JsonElement> rpc,Action<int> wait
         return $"Layout mismatch. Expected {recipe.layout.Length}, found {active.Length}. Extra [{string.Join(", ",extra)}]. Missing [{string.Join(", ",missing)}].";
     }
     public bool Unsafe {get;private set;}
-    internal static bool SwitchRetry(JsonObject row,string key,string target,bool baseline)
-    {
-        var old=row["firstAttempt"];
-        return baseline && old!=null && (int?)row["attempt"]==2 &&
-            (string)row["conditional"]=="" && row["layoutIssue"]==null &&
-            (key,target) is (("GEQ|Off / On","58/133") or ("Extras|Out Boost","58/150")) &&
-            (string)old["identifier"]==(string)row["identifier"] && (string)old["value"]==(string)row["value"] &&
-            old["alternate"]==null && old["probe"]==null && old["layoutIssue"]==null &&
-            (string)old["reason"]=="No movement exposed by Edit." &&
-            old["beforeMidi"]?["sample"]?["latest"]!=null && old["beforeMidi"]["issue"]==null &&
-            (int?)old["changedMidi"]?["sample"]?["matches"]==0;
-    }
-    public void Restore(View s,Knob original,int d,bool wheel=false)
+    public void Restore(View s,Knob original,int d)
     {
         try {
             var now=editor.Locked(s).Find(original);
             if(!now.Same(original)){
-                if(wheel)editor.SwitchWheel(s,now,-d,true);
-                else editor.Step(now,-d,original);
+                editor.Step(now,-d,original);
                 wait(410);
                 now=editor.Locked(s).Find(original);
             }
@@ -116,11 +101,11 @@ sealed class Probe(IProbeUI editor,Func<object,JsonElement> rpc,Action<int> wait
         }
         return a.Count==3 && (a[1]-a[0])*(a[2]-a[0])>0;
     }
-    void Undo(View s,Knob original,int d,bool wheel)
+    void Undo(View s,Knob original,int d)
     {
         try {
             try {rpc(new{op="undo"});}
-            finally {Restore(s,original,d,wheel);}
+            finally {Restore(s,original,d);}
             wait(370);
             Check(editor.Locked(s).Find(original).Same(original),"Delayed movement after restoration.");
         } catch { Unsafe=true;throw; }
@@ -146,19 +131,19 @@ sealed class Probe(IProbeUI editor,Func<object,JsonElement> rpc,Action<int> wait
         if(stopped())throw new OperationCanceledException();
         bool special=s.Family=="AMP" && p.Kind=="toggle" && p.Side==0 &&
             (s.Page,p.Name) is (("GEQ","Off / On") or ("Extras","Out Boost"));
-        bool wheel=special && SwitchRetry(row,s.Page+"|"+p.Name,recipe?.target,
-            beforeIssue==null && !previouslyMoved && attempt==2);
         if(special){
-            row["editStep"]=wheel?"checked wheel":"switch action";
-            if(attempt==2 && !previouslyMoved && !wheel)
-                throw new InvalidOperationException("Switch retry skipped. First test or fresh baseline was inconclusive.");
+            row["editStep"]="catalog-switch";
+            Check(ProbeTraffic.AmpSwitch(recipe) && recipe.key==key && (string)row["conditional"]=="" &&
+                beforeIssue==null && row["layoutIssue"]==null && Evidence.Normalize(original.Value) is "on" or "off",
+                "AMP switch requires matching catalog, layout and fresh display in Edit and hardware.");
+            Independent(s,p,row,original,key,scope,d,Layout(active),null,null,true);
+            return;
         }
         rpc(new{op="change"});
         string after;
         string[] changedLayout;
         try {
-            if(wheel)editor.SwitchWheel(s,live,d,false);
-            else editor.Step(live,d);
+            editor.Step(live,d);
             wait(420);
             var alt=editor.Locked(s);
             after=alt.Find(p).Value;
@@ -169,7 +154,7 @@ sealed class Probe(IProbeUI editor,Func<object,JsonElement> rpc,Action<int> wait
             changedLayout=Layout(alt);
             row["alternateLayout"]=JsonSerializer.SerializeToNode(alt.Items.Where(x=>x.Enabled).Select(x=>x.Key));
             row["alternatePages"]=JsonSerializer.SerializeToNode(alt.Pages.Keys);
-        } finally { Undo(s,original,d,wheel); }
+        } finally { Undo(s,original,d); }
         if(recipe!=null)returnIssue=Observe(row,key,"returned",original.Value,
             beforeIssue==null && changeIssue==null?16:0);
         var restored=editor.Locked(s);
@@ -179,15 +164,29 @@ sealed class Probe(IProbeUI editor,Func<object,JsonElement> rpc,Action<int> wait
         var layoutIssue=LayoutProblem(recipe,layout);
         if(layoutIssue!=null)row["layoutIssue"]=layoutIssue;
         bool write=!stopped() && (string)row["conditional"]=="" && returnIssue==null && layoutIssue==null;
+        Independent(s,p,row,original,key,scope,d,layout,changedLayout,after,write,
+            beforeIssue,changeIssue,returnIssue,layoutIssue);
+    }
+    void Independent(View s,Knob p,JsonObject row,Knob original,string key,string scope,int d,
+        string[] layout,string[] changedLayout,string after,bool write,string beforeIssue=null,
+        string changeIssue=null,string returnIssue=null,string layoutIssue=null)
+    {
+        bool known=(string)row["editStep"]=="catalog-switch";
         bool needsUndo=false;
         try {
-            var proof=rpc(new{op="probe",key,scope,before=original.Value,after,direction=d,write,layout,changedLayout});
+            var proof=known
+                ?rpc(new{op="ampSwitch",key,scope,before=original.Value,direction=d,write,layout,condition=(string)row["conditional"]})
+                :rpc(new{op="probe",key,scope,before=original.Value,after,direction=d,write,layout,changedLayout});
             string cmd=proof.GetProperty("cmd").GetString();
             needsUndo=!string.IsNullOrEmpty(cmd);
             row["probe"]=JsonSerializer.SerializeToNode(proof);
-            var candidates=proof.GetProperty("candidates").Deserialize<string[]>();
+            if(known && !needsUndo){
+                row["status"]="unresolved";row["reason"]=proof.GetProperty("reason").GetString();
+                return;
+            }
+            var candidates=known?Array.Empty<string>():proof.GetProperty("candidates").Deserialize<string[]>();
             string expected=proof.GetProperty("expected").GetString();
-            row["expected"]=expected;row["address"]=string.Join(",",candidates);
+            row["expected"]=expected;row["address"]=known?proof.GetProperty("baseline").GetProperty("Address").GetString():string.Join(",",candidates);
             if(!needsUndo) {
                 bool conflict=candidates.Length==1 && expected!=null && candidates[0]!=expected;
                 row["status"]=conflict?"failed":"unresolved";
@@ -229,9 +228,10 @@ sealed class Probe(IProbeUI editor,Func<object,JsonElement> rpc,Action<int> wait
             row["directValue"]=value;
             row["response"]=JsonSerializer.SerializeToNode(response);
             bool match=value!=original.Value && response.GetProperty("verified").GetBoolean() &&
-                (value==after || (p.Kind is "knob" or "number" or "range" && SameDirection(original.Value,after,value)));
+                (known?Evidence.Normalize(value)==(d>0?"on":"off"):
+                    value==after || (p.Kind is "knob" or "number" or "range" && SameDirection(original.Value,after,value)));
             row["status"]=match?"verified":"failed";
-            row["reason"]=match?"Matching independent Edit and hardware feedback.":
+            row["reason"]=match?(known?"Catalog switch confirmed in Edit and hardware.":"Matching independent Edit and hardware feedback."):
                 value==original.Value?"Edit did not show the independent change.":
                 !response.GetProperty("verified").GetBoolean()?"Missing matching hardware action and display readback.":
                 "Independent change was inconsistent with the Edit step.";
@@ -274,6 +274,7 @@ sealed class Probe(IProbeUI editor,Func<object,JsonElement> rpc,Action<int> wait
                     var final=editor.Locked(s);
                     Check(final.Find(p).Same(original) && Layout(final).Order().SequenceEqual(layout.Order()),
                         "Late movement or layout change after independent test.");
+                    if(known)row["restoredEdit"]=final.Find(p).Value;
                 } catch { Unsafe=true;throw; }
             }
         }

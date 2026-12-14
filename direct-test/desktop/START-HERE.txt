@@ -1,4 +1,4 @@
-AM4 Parameter Mapper 0.2.8    |    Windows 11 x64    |    Private development review
+AM4 Parameter Mapper 0.2.9    |    Windows 11 x64    |    Private development review
 
 PRIVATE TEST ONLY
 This is an unsigned test build. Public Windows distribution remains on hold.
@@ -10,7 +10,7 @@ The mapper is a separate desktop utility. It uses Windows Forms, Windows UI
 Automation and the physical AM4 MIDI ports. No installation, administrator
 rights, scheduled task or change to Stream Deck or AM4-Edit settings is needed.
 
-FIRST CHECK
+FIRST CHECK ON THE NEW PC
 
 1. Preserve earlier reports and capture.jsonl before starting a new scan.
    Extract the complete ZIP to a new folder. Keep all the Mapper files together.
@@ -21,41 +21,31 @@ FIRST CHECK
    change models and levels. Full, Validate and their resumed scans can use
    Delete Block on that single disposable slot before inserting another family.
    They never save the preset. Type and Block scans never replace a block.
-3. Open Mapper\AM4-Parameter-Mapper.exe. The title must show 0.2.8.
+3. Open Mapper\AM4-Parameter-Mapper.exe. The title must show 0.2.9.
    Opening the window alone does not open MIDI. Enter the firmware shown on
    the AM4 and confirm the safety checkbox. MIDI logging is optional.
-4. First select the 5F1 on channel A. Close any open TYPE menu. Click
-   Check TYPE and switches. This briefly minimizes the mapper. It inspects
-   GEQ and Extras switch hit regions, returns to the current page and opens
-   the TYPE menu without selecting a model. It does not open MIDI ports.
-   If possible it temporarily scrolls the list and restores the position.
-   Open Reports and read picker-check.txt. Look for 251 owned AMP items,
-   a stable snapshot, the first visible entry, both switch targets and PASS TYPE.
-   Scroll support is reported separately.
-   A pass does not test switching models. If the picker stays open, close it
-   manually. Keep this report. The check records item positions without
-   model labels or search text. Do not run Full or Validate on a failure.
-   Avoid Full and Validate until AMP navigation has been tested.
-   For the next AMP-only test, use Scan Selected Block on the muted scratch
-   preset. Check that it advances to a different named model. Use Stop and
-   Restore to end a short test, then reload the preset without saving.
-   For a separate MIDI check, reload the disposable preset with the same single
-   5F1 Tweed Champlifier on channel A. Use Scan Selected Type. This checks
-   the current model without opening TYPE or replacing the block.
-   Leave Capture MIDI locally checked for this test. Look for Verified results
-   on Gain, Level and Bypass. An Edit step by itself cannot earn Verified.
-   Stop if the starting values do not come back or you see a restore error.
-   Keep the reports before any further run. Do not move controls during a scan.
-   Cab Blend results are review candidates only.
-   Full scan starts with the loaded block and writes the current panel to
-   disk before trying the TYPE picker. Check the summary after the run.
-   The window minimizes if it covers a target. Restore it from the taskbar
-   to pause or stop. A full scan can take hours.
-   Keep the computer awake. Do not change controls while a scan is in progress.
-   Pending controls are waiting their turn. Only Verified counts as success.
-   With no verified results after testing two or more distinct known addresses,
-   an automatic sweep stops at a model boundary before changing TYPE or block.
-   Read the activity window and save the reports before another run.
+4. Select a single AMP on channel A, scene 1, with FX Edit visible.
+   For comparison use 5F1 Tweed Champlifier or 5F8 Tweed Bright.
+   Click Test AMP switches. This opens MIDI. Expect the GEQ Off / On and
+   Extras Out Boost switches to change and return to their original states.
+   The mapper uses their existing Stream Deck commands. It does not click
+   these switches, change the model or modify mappings.
+   Wait for Verified 2 and Failed 0. Confirm both starting values returned.
+   Open Reports shows Desktop-029\Switches after this test. If either
+   fails, keep summary.txt, results.json and capture.jsonl from that folder.
+   Stop and reload the disposable preset without saving. Keep outputs muted.
+
+   Before a long scan on a different PC, run Check TYPE and switches.
+   This is a separate accessibility check without MIDI or model changes.
+   Look for PASS TYPE and 251 AMP entries in picker-check.txt. Hardware
+   switching is tested only by Test AMP switches or the actual scans.
+   If both checks pass, reload the disposable preset without saving.
+   Start Full Automatic Scan only with all outputs muted and a disposable
+   preset. It can replace the scratch block. The first model is scanned
+   before the mapper advances. A full run can take hours. Keep the PC
+   awake, Edit visible and controls untouched. Do not use the Deck during
+   the scan. The mapper may minimize to uncover Edit. Use the taskbar to
+   restore it to pause or stop. Conditional Cab Blend remains observation only.
 5. Pause and Stop and Restore act at restoration boundaries. Resume and Retry
    require the same initial firmware, Edit version, preset, scene, slot, type,
    channel and page. They retain the original scan mode. Earlier checkpoints
@@ -64,12 +54,12 @@ FIRST CHECK
    and verify levels before unmuting. Reselecting a type cannot reconstruct an
    edited preset or return an empty slot. If interrupted or USB disconnects,
    keep outputs muted and reload the disposable preset without saving.
-7. Open Reports opens %LOCALAPPDATA%\AM4-Control\ParameterMapper\Desktop-028.
+7. Regular scan reports are in %LOCALAPPDATA%\AM4-Control\ParameterMapper\Desktop-029.
    During a scan, wait for the reports update message. When stopped, preserve
    results.json and summary.txt plus capture.jsonl from this same folder.
    Results and verified.json are for manual review only. No mapping is installed.
    Capture starts checked and is capped at 500,000,000 bytes. Each logged
-   MIDI scan overwrites Desktop-028/capture.jsonl. With logging off or during
+   MIDI scan overwrites Desktop-029/capture.jsonl. With logging off or during
    Check TYPE, any earlier capture stays in place and belongs to an older run.
 8. Close the app when idle. To remove it, remove this extracted copy. You may
    keep the local reports. Restart only the router you previously used.

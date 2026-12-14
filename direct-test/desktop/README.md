@@ -1,4 +1,4 @@
-# AM4 Parameter Mapper 0.2.8 for Windows x64
+# AM4 Parameter Mapper 0.2.9 for Windows x64
 
 Private development review. Windows downloads remain on hold. This directory builds the standalone mapper. The Stream Deck plugin, editor worker, router, production downloads and website have no runtime dependency on it.
 
@@ -10,11 +10,19 @@ The shared Session.cs retains the port selection, USB guard, observation history
 
 The checkpoint directory is separate from older builds. Resume and Retry validate the original scope including the model, page and channel. Review exports require a unique address and evidence of direct feedback and restoration. Missing controls, ambiguous menus or failed confirmation can stop discovery or leave gaps. No hardware acceptance is implied.
 
+## 0.2.9 AMP switch verification
+
+Use **Test AMP switches** on one saved disposable AMP in FX Edit with physical outputs muted. The short run checks GEQ Off / On and Extras Out Boost on the current model, then returns to the starting page on normal completion. It opens the physical MIDI ports. It never enters TYPE, changes the model, or replaces a block. Its reports and optional capture use Desktop-029/Switches, separate from regular scans. The existing **Check TYPE and switches** remains an accessibility check without MIDI.
+
+The 0.2.8 run traversed three amp models. Local clicks and the wheel retry produced no movement on any of the five switch tests. All 251 models already have matching catalog recipes for AMP GEQ enable (58/133) and Out Boost (58/150). In all scan modes these two controls now use explicit action 2 state setting from those recipes. Verification requires an exact model, page, control identity, layout and fresh hardware display matching Edit before writing. The mapper sends the opposite state once, observes the action and the following display, checks Edit and requests the original state. The original state must be confirmed by another action, display and Edit readback. Missing action feedback or an unsafe reversal stops the scan. No fallback click, wheel, raw write or inferred address is allowed.
+
+The report labels this path catalog-switch. It is a check of an existing mapping and supplies no invented discovery candidates. Other controls retain the Edit-first procedure. The individual Cab Low Cut display-boundary test now applies to matching AMP catalog entries on every model. It still requires the measured 0 to 640 Edit change, a confirmed independent 0 to 64 step with unchanged 20.0 Hz caption and the correct side, commands and range. A timeout never authorizes an extra step.
+
 ## 0.2.8 TYPE membership and switch retry
 
 On Edit 1.01.01 the window contained 251 AMP entries but filtering descendants of the List returned zero. The reader now checks the unfiltered subtree of the List, then a matching viewport when the List is empty. If neither exposes children, the new entries must share a single Edit window with the new header, search, list and a unique blank Custom viewport with the exact list bounds. Partial or conflicting descendant sets stop the check. Two snapshots must agree on the window, cells, identities, names and geometry before action. An individual item is rechecked against its live editor process and bounds. Scrolling and selecting no longer require the List to be a raw ancestor. The selected model still comes from live Edit readback.
 
-GEQ Off / On and Extras Out Boost exposed a checkbox but no toggle or invoke action on this rig. The local hit test now prefers the lower center of these two switches. After an unchanged Edit value with zero matching feedback the one retry can use a wheel step at the checked control. Both baselines, the exact catalog entry, the layout and the original control must agree. Restoration uses the inverse wheel step when needed. A confirmed Edit round trip and matching hardware evidence are still required before an independent write. The conditional Cab Blend observations remain excluded.
+GEQ Off / On and Extras Out Boost exposed a checkbox but no toggle or invoke action on this rig. In 0.2.8 the local hit test preferred the lower center of these two switches. After an unchanged Edit value with zero matching feedback the one retry can use a wheel step at the checked control. Both baselines, the exact catalog entry, the layout and the original control must agree. Restoration uses the inverse wheel step when needed. A confirmed Edit round trip and matching hardware evidence are still required before an independent write. The conditional Cab Blend observations remain excluded.
 
 ## 0.2.7 TYPE list positions
 
@@ -32,7 +40,7 @@ Start with Check TYPE and switches on the single AMP. Its worker cannot dispatch
 
 The 0.2.4 results showed raw 0 to 64 with identical 20.0 Hz captions on both individual 5F1 Cab Low Cuts. Only after that exact response, a matching Edit value, an earlier observed wheel step of 640 and a fresh identity check can one additional fine step be sent. It must reach raw 128 and produce a real caption change in both Edit and hardware to verify. The return to 64 is checked before the last inverse step. A conflict stops the run. A rounded change alone cannot pass. The step size beyond the first detent is a test hypothesis.
 
-Desktop-028 stores its own optional capture with its reports. Logged MIDI scans overwrite it. The picker check and unlogged runs do not refresh it. The default is capture enabled.
+Desktop-029 stores its own optional capture with its reports. Logged MIDI scans overwrite it. The picker check and unlogged runs do not refresh it. The default is capture enabled.
 
 ## Verification carried forward from 0.2.4
 
@@ -44,9 +52,9 @@ If a probe lacks an initial display, the mapper retains the change and reversal 
 
 The independent test uses the catalog's original command. A confirmed fine detent gets one opposite fine detent. A confirmed switch gets the corresponding reverse command. Each requires the same target, a matching action reply, a later display and consistent state. Hardware-only changes can be reversed but cannot pass verification. Uncertain recovery stops the scan. No raw command entry, Save or arbitrary parameter write is available.
 
-The disabled, NA-valued Cab 1 Blend and Cab 2 Blend pair remains in reports and can be omitted from a Cab layout comparison only when both matching live placeholders are present. The active Blend controls are conditional observations. Their commands remain unapproved. A switch without a standard toggle action may use its own checked Edit control for AMP GEQ Off / On or Extras Out Boost only. The TYPE reader includes structural geometry separately from checks of each actionable cell. An unchanged panel can receive one checked local button activation. An unconfirmed picker closure still stops the scan.
+The disabled, NA-valued Cab 1 Blend and Cab 2 Blend pair remains in reports and can be omitted from a Cab layout comparison only when both matching live placeholders are present. The active Blend controls are conditional observations. Their commands remain unapproved. The 0.2.9 catalog checks above supersede the earlier switch click tests. The TYPE reader includes structural geometry separately from checks of each actionable cell. An unchanged panel can receive one checked local button activation. An unconfirmed picker closure still stops the scan.
 
-For the first MIDI test use Scan Selected Type on a single disposable model with physical outputs muted. This mode avoids the TYPE picker and block replacement. Keep results.json and summary.txt from Desktop-028. Optional capture.jsonl is capped at 500,000,000 bytes and is overwritten on a logged run. Conditional discoveries are excluded from verified.json. Never import an unreviewed result into a working catalog.
+For a broader MIDI test use Scan Selected Type on a single disposable model with physical outputs muted. This mode avoids the TYPE picker and block replacement. Keep results.json and summary.txt from Desktop-029. Optional capture.jsonl is capped at 500,000,000 bytes and is overwritten on a logged run. Conditional discoveries are excluded from verified.json. Never import an unreviewed result into a working catalog.
 
 ## Verification and progress
 

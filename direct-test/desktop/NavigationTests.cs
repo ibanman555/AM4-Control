@@ -106,18 +106,6 @@ static partial class Checks
     static void NavigationTests(Recipe recipe)
     {
         AccessiblePickerTests();
-        var retry=JsonNode.Parse("""
-        {"attempt":2,"conditional":"","identifier":"a","value":"Off","firstAttempt":{
-            "identifier":"a","value":"Off","reason":"No movement exposed by Edit.",
-            "beforeMidi":{"sample":{"latest":{}}},"changedMidi":{"sample":{"matches":0}}}}
-        """).AsObject();
-        bool CanTry()=>Probe.SwitchRetry(retry,"GEQ|Off / On","58/133",true);
-        Check(CanTry() && Probe.SwitchRetry(retry,"Extras|Out Boost","58/150",true) &&
-            !Probe.SwitchRetry(retry,"GEQ|Off / On","58/150",true) &&
-            !Probe.SwitchRetry(retry,"GEQ|Off / On","58/133",false),"Switch retry scope.");
-        retry["identifier"]="other";Check(!CanTry(),"Replaced switch.");
-        retry["identifier"]="a";retry["firstAttempt"]["changedMidi"]["sample"]["matches"]=1;
-        Check(!CanTry(),"Repeated input despite MIDI movement.");
         foreach(var name in Editor.Families.Keys){
             var plan=Scan.Order(name,"Full");
             Check(plan.Length==19 && plan[0]==name && plan.Distinct().Count()==19 && Scan.Order(name,"Type").SequenceEqual(new[]{name}),

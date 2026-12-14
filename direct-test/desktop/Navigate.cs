@@ -43,23 +43,6 @@ partial class Editor
         .Where(q=>q.Current.ControlType==T.ListItem && q.Current.IsEnabled).ToArray();
     public static string[] Names(Knob p) => Choices(p).Select(q=>q.Current.Name).ToArray();
 
-    public void SwitchWheel(View s,Knob p,int direction,bool restoring)
-    {
-        var k=Locked(s).Find(p);
-        var e=k.Node;
-        Check(s.Family=="AMP" && k.Kind=="toggle" && k.Side==0 && k.Same(p) &&
-            (s.Page,k.Name) is (("GEQ","Off / On") or ("Extras","Out Boost")) &&
-            (Evidence.Normalize(k.Value),direction) is (("on",-1) or ("off",1)) &&
-            e.Current.ControlType==T.CheckBox && e.Current.Name==Name(e) && Id(e)==k.Id,
-            "Unconfirmed switch or direction.");
-        var (x,y)=Hit(e,k.Name);
-        Recheck(s);
-        if(!restoring)CancelPoint();
-        Check(e.Current.Name==Name(e) && e.Current.BoundingRectangle==Bounds(e) &&
-            e.Current.IsEnabled && !e.Current.IsOffscreen,"Switch moved.");
-        Trace($"{k.Name} checked wheel {direction}, restoring {restoring}.");
-        rpc(new{op="wheel",pid=start.Pid,x,y,direction});
-    }
     public void Step(Knob p, int d, Knob restore=null)
     {
         Check(d==1 || d==-1,"Invalid direction.");
@@ -70,15 +53,6 @@ partial class Editor
         if(p.Kind=="toggle" && Toggle(e) is {} toggle) {
             Check(toggle.Current.ToggleState!=U.ToggleState.Indeterminate,"Indeterminate switch.");
             toggle.Toggle();return;
-        }
-        if(p.Kind=="toggle" && e.Current.ControlType==T.CheckBox &&
-            (p.Name is "Off / On" or "Out Boost") && Evidence.Normalize(p.Value) is "on" or "off"){
-            var panel=Read();
-            Check(panel.Family=="AMP" && (panel.Page,p.Name) is (("GEQ","Off / On") or ("Extras","Out Boost")) &&
-                panel.Find(p).Same(p) && e.Current.Name==Name(e),"Switch identity changed.");
-            if(Invoke(e) is {} action)action.Invoke();
-            else LocalClick(panel,e,false,p.Name,restore!=null);
-            return;
         }
         if(Range(e) is {} range && !range.Current.IsReadOnly){
             var r=range.Current;

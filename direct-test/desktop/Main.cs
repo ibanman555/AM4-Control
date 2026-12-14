@@ -33,7 +33,7 @@ partial class Mapper
                     Task.Run(()=>Checks.Run(mapper)).GetAwaiter().GetResult();
                     return 0;
                 }
-                using var form=new Dashboard(mapper.Call,Path.Combine(Local,"Desktop-028"));
+                using var form=new Dashboard(mapper.Call,Path.Combine(Local,"Desktop-029"));
                 if(smoke)form.Shown+=(_,_)=>form.BeginInvoke((Action)form.Smoke);
                 Application.Run(form);
                 Check(!smoke || (form.SmokePassed && mapper.input==null && mapper.output==null),"Startup smoke failed.");
@@ -61,12 +61,12 @@ sealed class Dashboard : Form
     readonly TextBox activity=new(){ReadOnly=true,Multiline=true,ScrollBars=ScrollBars.Vertical,BackColor=Color.White};
     readonly Dictionary<string,Button> buttons=new();
     Scan active,last;
-    bool exporting;
+    bool exporting,switchReports;
     public bool SmokePassed {get;private set;}
     public Dashboard(Func<object,JsonElement> rpc,string directory)
     {
         call=rpc;reports=directory;
-        Text="AM4 Parameter Mapper    •    0.2.8    •    Development";
+        Text="AM4 Parameter Mapper    •    0.2.9    •    Development";
         StartPosition=FormStartPosition.CenterScreen;
         Font=new Font("Segoe UI",10);
         AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;
@@ -95,8 +95,11 @@ sealed class Dashboard : Form
         var check=new Button{Text="Check TYPE and switches",UseVisualStyleBackColor=true};
         buttons.Add("Check",check);Place(check,273,259,241,37);
         check.Click+=(_,_)=>Command("Check");
-        Place(new Label{Text="Reload without saving.",TextAlign=ContentAlignment.MiddleLeft,
-              ForeColor=Color.FromArgb(135,63,20)},526,261,240,32);
+        var switches=new Button{Text="Test AMP switches",UseVisualStyleBackColor=true};
+        buttons.Add("Switches",switches);Place(switches,524,259,241,37);
+        switches.Click+=(_,_)=>Command("Switches");
+        Place(new Label{Text="Reload without saving.",TextAlign=ContentAlignment.MiddleRight,
+              ForeColor=Color.FromArgb(135,63,20)},524,15,241,32);
         blockLabel.Text="Overall progress";modelLabel.Text="Current block";
         blockLabel.TextAlign=modelLabel.TextAlign=ContentAlignment.MiddleLeft;
         Place(blockLabel,22,310,145,28);Place(families,170,314,594,19);
@@ -157,9 +160,10 @@ sealed class Dashboard : Form
                     active.ReportRequested=true;
                     Note("Refreshing reports after the current step. Wait for the update before copying files.");
                 }
-                Directory.CreateDirectory(reports);
+                var selected=switchReports?Path.Combine(reports,"Switches"):reports;
+                Directory.CreateDirectory(selected);
                 var pi=new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe")){UseShellExecute=false};
-                pi.ArgumentList.Add(reports);
+                pi.ArgumentList.Add(selected);
                 using var viewer=Process.Start(pi);return;
             }
             if(mode=="Export") {
@@ -176,10 +180,11 @@ sealed class Dashboard : Form
             }
             Check(muted.Checked && firmware.Text.Trim()!="","Confirm the safety conditions.");
             var progress=new Progress<Update>(Display);
+            switchReports=mode=="Switches";
             if(mode=="Check"){
                 exporting=true;
                 RefreshButtons();
-                var lines=new List<string>{"AM4 Parameter Mapper 0.2.8",DateTime.UtcNow.ToString("O")};
+                var lines=new List<string>{"AM4 Parameter Mapper 0.2.9",DateTime.UtcNow.ToString("O")};
                 string output=Path.Combine(reports,"picker-check.txt");
                 try {
                     Directory.CreateDirectory(reports);
@@ -200,7 +205,7 @@ sealed class Dashboard : Form
                 Note("Open Reports for picker-check.txt. No MIDI scan ran.");
                 return;
             }
-            var run=new Scan(reports,firmware.Text.Trim(),mode,capture.Checked,call,((IProgress<Update>)progress).Report,Uncover);
+            var run=new Scan(switchReports?Path.Combine(reports,"Switches"):reports,firmware.Text.Trim(),mode,capture.Checked,call,((IProgress<Update>)progress).Report,Uncover);
             last=null;active=run;
             families.Value=models.Value=0;
             counts.Text="Checking the starting panel…";
@@ -222,13 +227,13 @@ sealed class Dashboard : Form
     }
     internal async void Smoke()
     {
-        Check(Visible && buttons.Count==11 && !buttons["Check"].Enabled && !buttons["Full"].Enabled && !buttons["Resume"].Enabled && !buttons["Stop"].Enabled,"Unsafe initial state.");
+        Check(Visible && buttons.Count==12 && !buttons["Switches"].Enabled && !buttons["Check"].Enabled && !buttons["Full"].Enabled && !buttons["Resume"].Enabled && !buttons["Stop"].Enabled,"Unsafe initial state.");
         firmware.Text="fixture";
         Check(!buttons["Full"].Enabled,"Missing mute acknowledgement.");
         muted.Checked=true;
-        Check(buttons["Check"].Enabled && buttons["Full"].Enabled && buttons["Type"].Enabled && buttons["Resume"].Enabled,"Scan controls unavailable.");
+        Check(buttons["Switches"].Enabled && buttons["Check"].Enabled && buttons["Full"].Enabled && buttons["Type"].Enabled && buttons["Resume"].Enabled,"Scan controls unavailable.");
         muted.Checked=false;
-        Check(!buttons["Type"].Enabled && !buttons["Full"].Enabled,"Stale acknowledgement.");
+        Check(!buttons["Switches"].Enabled && !buttons["Type"].Enabled && !buttons["Full"].Enabled,"Stale acknowledgement.");
         IntPtr handle=Handle;
         await Task.Run(()=>Editor.ReadTestWindow(handle));
         SmokePassed=true;Close();

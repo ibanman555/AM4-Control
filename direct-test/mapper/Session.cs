@@ -54,7 +54,7 @@ sealed partial class Mapper : IDisposable
             }
         }catch(Exception e){log?.Log("rx_error",e.Message);}
     }
-    async Task Open(bool logging){
+    async Task Open(bool logging,bool switches=false){
         Require(input==null&&!Engine.Router(),"Stop other AM4 bridges before scanning.");
         Require(Compatibility.MidiService()=="running","Check Windows MIDI Service (MidiSrv).");
         var i=await Engine.Find(true);var o=await Engine.Find(false);
@@ -65,7 +65,8 @@ sealed partial class Mapper : IDisposable
         await Compatibility.CheckShared(i,o);
         Directory.CreateDirectory(Local);
 #if DESKTOP_MAPPER
-        string folder=Path.Combine(Local,"Desktop-028");
+        string folder=Path.Combine(Local,"Desktop-029");
+        if(switches)folder=Path.Combine(folder,"Switches");
         Directory.CreateDirectory(folder);
         log=new TraceLog(logging?Path.Combine(folder,"capture.jsonl"):null,500000000);
 #else
@@ -101,7 +102,7 @@ sealed partial class Mapper : IDisposable
         }
         if(op=="close"){Dispose();return new{ok=true};}
         if(op=="open"){
-            try{Open(q.GetProperty("log").GetBoolean()).GetAwaiter().GetResult();}
+            try{Open(q.GetProperty("log").GetBoolean(),q.TryGetProperty("switches",out var sw) && sw.GetBoolean()).GetAwaiter().GetResult();}
             catch{Dispose();throw;}
             return new{ok=true,count=table.Count};
         }
@@ -109,7 +110,7 @@ sealed partial class Mapper : IDisposable
         if(op=="menu"||op=="wheel"){ScopedMessage(q,op=="menu");return new{ok=true};}
 #if DESKTOP_MAPPER
         object result;
-        if(op is "refresh" or "probe" or "reverse" or "extend" or "finishReverse")Require(!Engine.Router(),"Another bridge is running.");
+        if(op is "refresh" or "ampSwitch" or "probe" or "reverse" or "extend" or "finishReverse")Require(!Engine.Router(),"Another bridge is running.");
         dispatch=null;
         lock(history) result=traffic.Handle(q,history,index);
         // No WinRT call under the receive lock. The scan has one worker.

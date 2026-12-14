@@ -13,11 +13,12 @@ static partial class Checks
         public readonly List<int> Actions=[];
         public bool Conflict,Stop,Hidden;
         Knob Target=>v.Items[0];
-        public LowCutSim(int side){
+        public LowCutSim(int side,string model="5F1 Tweed Champlifier"){
+            v.Model=model;
             this.side=side;
             v.Items=[new("Low Cut","knob","20.0 Hz","cut",true,side)];
             var key=v.Catalog(Target);
-            Recipe r=new(key,"62/"+(52+side),$"DIRECT 62 {52+side} 3 1",$"DIRECT 62 {52+side} 5 1",[Target.Layout],20,20000);
+            Recipe r=new(key,"62/"+(52+side),$"DIRECT 62 {52+side} 3 1",$"DIRECT 62 {52+side} 5 1",[Target.Layout],20,200,"hz");
             traffic=new(new Dictionary<string,Recipe>{{key,r}},(label,b)=>{
                 int act=b[10];Actions.Add(act);
                 Check(act is 13 or 3 or 5,"Unexpected fine step.");
@@ -39,14 +40,15 @@ static partial class Checks
             var row=new JsonObject{["conditional"]=""};
             var probe=new Probe(this,Call,_=>{},()=>Stop && Actions.Contains(3));
             string key=v.Catalog(Target);
-            probe.Run(v,Target,row,1,new Recipe(key,"62/"+(52+side),"","",[Target.Layout],20,20000));
+            probe.Run(v,Target,row,1,new Recipe(key,"62/"+(52+side),"","",[Target.Layout],20,200,"hz"));
             Check(raw==0,"Low Cut not restored.");
             return row;
         }
     }
     static void LowCutTests(){
+        foreach(var model in new[]{"5F1 Tweed Champlifier","5F1 Tweed EC Champlifier","5F8 Tweed Bright"})
         foreach(var side in new[]{1,2}){
-            var sim=new LowCutSim(side);
+            var sim=new LowCutSim(side,model);
             var row=sim.Run();
             Check(Results.Valid(row) && sim.Actions.SequenceEqual(new[]{13,3,3,5,5}),"Low Cut sequence failed.");
             row.Remove("midRestore");Check(!Results.Valid(row),"Incomplete restore accepted.");

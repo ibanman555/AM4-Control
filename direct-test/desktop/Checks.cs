@@ -113,6 +113,7 @@ static partial class Checks
         var bypass=RecipeFor("Amp","Bypass","toggle");
         TrafficTests(RecipeFor("Amp","Gain"));
         LowCutTests();
+        AmpSwitchTests(RecipeFor("GEQ","Off / On","toggle"),RecipeFor("Extras","Out Boost","toggle"));
         Check(bypass.layout.Length==3 && RecipeFor("GEQ","62").layout.Length==11 &&
             RecipeFor("Cab","Level").layout.Length==16,"Unexpected 5F1 reference.");
         var caseDir=Directory.CreateTempSubdirectory("AM4-bad-feedback-").FullName;
