@@ -4,12 +4,12 @@ using static Guard;
 record TypePlan(string[] Names,GridShape Grid)
 {
     public bool IsGrid => Grid!=null;
-    public int Count => IsGrid?Grid.Columns*Grid.Rows:Names.Length;
+    public int Count => IsGrid?Grid.Count:Names.Length;
 }
 
 partial class Editor
 {
-    record Popup(Surface State,GridShape Grid,Peer[] Rows);
+    record Popup(Surface State,GridShape Grid,Peer[] Rows,Surface Before=null);
     readonly Dictionary<(string,string),(GridShape Board,Cell Cell)> visited=new();
 
     static Peer[] NamedRows(Surface surface,Peer[] choices,string current)
@@ -23,6 +23,49 @@ partial class Editor
     }
     static bool Marker(Peer p)=>p.Kind=="Button" && p.Name is "btnClose" or "Filter by Color";
     bool checking;
+    string listReason;
+    static bool Owned(U.AutomationElement item,Peer list)
+    {
+        var parent=U.TreeWalker.RawViewWalker.GetParent(item);
+        for(int i=0;parent!=null && i<6;i++,parent=U.TreeWalker.RawViewWalker.GetParent(parent)){
+            if(Id(parent)==list.Id)return true;
+            if(parent.Current.ControlType==U.ControlType.List)return false;
+        }
+        return false;
+    }
+    GridShape ReadList(Surface before,Surface now,View source,bool verbose)
+    {
+        var added=now.Peers.Where(p=>!before.Nodes.ContainsKey(p.Id)).ToArray();
+        var grid=ListPicker.Match(added,source.Family,out listReason);
+        if(grid==null)return null;
+        if(verbose)Trace($"Reconstructed {grid.Count} actual TYPE items across {grid.Columns} columns with up to {grid.Rows} rows.");
+        var head=added.Single(p=>p.Kind=="Button" && p.Name=="Filter by Color");
+        var inputs=added.Where(p=>p.Kind=="Edit" && p.Box.Left>head.Box.Right &&
+            p.Box.Width>3*head.Box.Height && Math.Abs(p.Box.Top-head.Box.Top)<head.Box.Height).ToArray();
+        Check(inputs.Length==1,"Missing or ambiguous TYPE search field.");
+        var search=now.Get(inputs[0]);
+        // The accessible Name can be the field label. Read the actual
+        // content when the provider exposes it, never clear or edit it.
+        var query=Value(search)?.Current.Value ??
+            Pattern<U.TextPattern>(search,U.TextPattern.Pattern)?.DocumentRange.GetText(100);
+        Check(string.IsNullOrWhiteSpace(query),"TYPE search contains text. Clear the filter first.");
+        var list=now.Get(grid.ListOwner);
+        Check(list.Current.IsEnabled && !list.Current.IsOffscreen && list.Current.ProcessId==start.Pid,
+            "Inactive TYPE list.");
+        var members=list.FindAll(U.TreeScope.Descendants,new U.PropertyCondition(U.AutomationElement.ControlTypeProperty,
+            U.ControlType.ListItem)).Cast<U.AutomationElement>().Select(Id).ToHashSet();
+        Check(members.Count==grid.Count && members.SetEquals(grid.Items.Values.Select(p=>p.Id)),
+            $"List owns {members.Count} IDs. Expected the exact set of {grid.Count} entries.");
+        if(verbose){
+            var current=grid.Visible.Values.First();var item=now.Get(current);
+            var far=now.Get(grid.Items[grid.All.Last()]);
+            var scroll=Pattern<U.ScrollPattern>(list,U.ScrollPattern.Pattern);
+            Trace($"TYPE list confirmed {grid.Count} owned items, {grid.Visible.Count} centers visible. Search value {(query==null?"unavailable, full count checked":"empty")}.");
+            Trace($"List item capabilities. Invoke {Invoke(item)!=null}, Select {Selectable(item)!=null}, ScrollItem {Pattern<U.ScrollItemPattern>(far,U.ScrollItemPattern.Pattern)!=null}, horizontal scroll {scroll?.Current.HorizontallyScrollable==true}, range {grid.Scroll!=null && Range(now.Get(grid.Scroll))?.Current.IsReadOnly==false}.");
+            Trace($"Model button expansion {Pattern<U.ExpandCollapsePattern>(source.ModelButton,U.ExpandCollapsePattern.Pattern)?.Current.ExpandCollapseState}.");
+        }
+        return grid;
+    }
     static bool Picker(Surface s)=>s.Peers.Any(Marker);
     void Describe(Surface before,Surface after)
     {
@@ -81,11 +124,12 @@ partial class Editor
         } else if(!checking && !acted && popup?.Rows is {Length:>0}){
             var same=popup.Rows.Where(p=>p.Name==source.Model && after.Nodes.ContainsKey(p.Id)).ToArray();
             if(same.Length==1){Recheck(source);Choose(after,same[0]);}
-        } else if(!acted && source.ModelButton!=null &&
+        } else if((!acted || (popup?.Grid?.Items!=null && Picker(after))) && source.ModelButton!=null &&
             Pattern<U.ExpandCollapsePattern>(source.ModelButton,U.ExpandCollapsePattern.Pattern) is {} box &&
             box.Current.ExpandCollapseState==U.ExpandCollapseState.Expanded)box.Collapse();
         else if(!acted && (popup==null || checking))throw new InvalidOperationException("Could not prove that the TYPE selector closed. No block change attempted.");
         var owned=popup?.Rows.Select(x=>x.Id).ToHashSet()??new HashSet<string>();
+        if(popup?.Grid?.ListOwner!=null)owned.Add(popup.Grid.ListOwner.Id);
         for(int i=0;i<9;i++){
             Thread.Sleep(85);
             var now=Inspect(true);
@@ -113,6 +157,7 @@ partial class Editor
         PickerUncertain=true;
         try {
             if(invoke!=null)invoke.Invoke();else expand.Expand();
+            listReason=null;
             int newCount=0;
             bool appeared=false;
             Surface last=before;
@@ -128,6 +173,12 @@ partial class Editor
                 }
                 if(Picker(now)){
                     if(n>=2){
+                        var list=ReadList(before,now,source,checking);
+                        if(list!=null){popup=new(now,list,[],before);break;}
+                        // Never treat a partial grid of accessible list items as
+                        // an ordinary row menu, even when a name happens to match.
+                        if(now.Peers.Any(p=>p.Kind=="List" && !before.Nodes.ContainsKey(p.Id)) &&
+                           now.Peers.Any(p=>p.Kind=="ListItem" && !before.Nodes.ContainsKey(p.Id)))continue;
                         var names=PopupRows(before,now,source);
                         if(names.Length!=0){popup=new(now,null,names);break;}
                     }
@@ -145,17 +196,78 @@ partial class Editor
             }
             if(checking || popup==null)Describe(before,last);
             if(popup==null){
+                if(listReason!=null)Trace(listReason);
                 var sizes=last.Peers.Where(p=>p.Kind=="Custom" && p.Name=="" && !before.Nodes.ContainsKey(p.Id))
                     .GroupBy(p=>(p.Box.Width,p.Box.Height)).OrderByDescending(g=>g.Count()).Take(10)
                     .Select(g=>$"{g.Key.Width}x{g.Key.Height} ({g.Count()})");
                 Trace($"{source.Family} TYPE unrecognized. {newCount} named choices. Peers {before.Peers.Length} to {last.Peers.Length}. Headers {string.Join(", ",last.Peers.Where(Marker).Select(p=>p.Name))}. Cells {string.Join(", ",sizes)}. No selection attempted.");
                 throw new InvalidOperationException("No confirmed named list or model grid.");
             }
-            if(checking && popup.Grid!=null && popup.Grid.Canvas.Width>popup.Grid.Viewport.Width+3)
+            if(checking && popup.Grid!=null && popup.Grid.Items==null && popup.Grid.Canvas.Width>popup.Grid.Viewport.Width+3)
                 Trace(popup.Grid.Scroll==null?"No scroll control exposed. Some cells cannot be reached.":"Horizontal scroll control present. Scrolling remains untested.");
+            if(popup.Grid?.Items!=null && !select){
+                var owner=popup.State.Get(popup.Grid.ListOwner);
+                var selected=Pattern<U.SelectionPattern>(owner,U.SelectionPattern.Pattern)?.Current.GetSelection();
+                if(selected?.Length==1){
+                    var matching=popup.Grid.Items.Where(k=>k.Value.Id==Id(selected[0])).ToArray();
+                    if(matching.Length==1){
+                        Recheck(source);
+                        visited[(source.Family,source.Model)]=(popup.Grid,matching[0].Key);
+                        Trace("Original TYPE has one selected item. Restoration requires exact model readback.");
+                    }
+                }
+                if(checking)CheckAccess(source,popup);
+            }
             var result=body(popup);acted=select;
             return result;
         } finally {CloseType(before,source,popup,acted);}
+    }
+    void CheckAccess(View source,Popup popup)
+    {
+        var board=popup.Grid;
+        var state=popup.State;
+        var target=board.All.FirstOrDefault(c=>!board.Visible.ContainsKey(c));
+        if(target==null){Trace("All list item centers are visible.");return;}
+        var list=state.Get(board.ListOwner);
+        var bar=board.Scroll==null?null:state.Get(board.Scroll);
+        var scroll=Pattern<U.ScrollPattern>(list,U.ScrollPattern.Pattern);
+        var range=bar==null?null:Range(bar);
+        Action move,restore;
+        if(scroll?.Current.HorizontallyScrollable==true && scroll.Current.HorizontalScrollPercent is >=0 and <=100){
+            double pos=scroll.Current.HorizontalScrollPercent;
+            move=()=>scroll.SetScrollPercent(100*board.Fraction(target.Column),U.ScrollPattern.NoScroll);
+            restore=()=>scroll.SetScrollPercent(pos,U.ScrollPattern.NoScroll);
+        }else if(range!=null && !range.Current.IsReadOnly && bar.Current.IsEnabled && !bar.Current.IsOffscreen){
+            double pos=range.Current.Value;
+            move=()=>ScrollRange(state,board,target);
+            restore=()=>range.SetValue(pos);
+        }else{
+            Trace("No reversible scroll test available. Offscreen access remains untested.");
+            return;
+        }
+        // Change only the scroll position. No item activation in check mode.
+        bool reached=false;
+        try{
+            Recheck(source);
+            move();
+            for(int i=0;i<5;i++){
+                Thread.Sleep(125);
+                var now=Inspect(true);
+                var next=ReadList(popup.Before,now,source,false);
+                if(board.SameLayout(next) && next.Visible.ContainsKey(target)){reached=true;break;}
+            }
+        }finally{
+            Recheck(source);
+            if(list.Current.ProcessId!=source.Pid || list.Current.IsOffscreen)
+                throw new InvalidOperationException("TYPE list changed during scroll check.");
+            restore();
+            Thread.Sleep(220);
+        }
+        var restored=ReadList(popup.Before,Inspect(true),source,false);
+        Check(board.SameLayout(restored) && Math.Abs(board.Canvas.Left-restored.Canvas.Left)<=3,
+            "Cannot confirm the starting scroll position.");
+        Check(reached,"Scroll did not expose the requested TYPE item.");
+        Trace("Scroll reached an offscreen item and returned to the starting position.");
     }
     public void CheckPicker()
     {
@@ -186,7 +298,8 @@ partial class Editor
         if(s.Model=="" || s.ModelButton==null)return new([],null);
         var plan=WithType(s,p=>new TypePlan(p.Rows.Select(r=>r.Name).Distinct().ToArray(),p.Grid),false);
         Locked(s);
-        if(plan.IsGrid)Trace($"{s.Family} TYPE grid {plan.Grid.Columns} x {plan.Grid.Rows}. Each choice requires a live model read.");
+        if(plan.Grid?.Items!=null)Trace($"{s.Family} TYPE list with {plan.Count} choices. Each actual model must be read back from Edit.");
+        else if(plan.IsGrid)Trace($"{s.Family} TYPE grid {plan.Grid.Columns} x {plan.Grid.Rows}. Each choice requires a live model read.");
         else Trace($"{s.Family} TYPE list, {plan.Names.Length} visible entries.");
         return plan;
     }
@@ -216,33 +329,56 @@ partial class Editor
             var grid=p.Grid;
             Check(board.SameLayout(grid),"TYPE grid changed, rescan required.");
             if(!grid.Visible.ContainsKey(cell)){
-                Check(grid.Scroll!=null,"TYPE column is off screen without a scrollbar.");
-                var range=Range(now.Get(grid.Scroll));
-                Check(now.Get(grid.Scroll).Current.IsEnabled && !now.Get(grid.Scroll).Current.IsOffscreen &&
-                    range!=null && !range.Current.IsReadOnly,"TYPE scrollbar is read only or hidden.");
-                double lo=range.Current.Minimum, hi=range.Current.Maximum;
-                Check(double.IsFinite(lo) && double.IsFinite(hi) && hi>lo,"Invalid scroll range.");
-                range.SetValue(lo+(hi-lo)*grid.Fraction(cell.Column));
-                for(int i=0;i<6;i++){
+                if(grid.Items!=null){
+                    var row=now.Get(grid.Items[cell]);
+                    Check(Owned(row,grid.ListOwner),"Different TYPE list before scrolling.");
+                    var scroll=Pattern<U.ScrollPattern>(now.Get(grid.ListOwner),U.ScrollPattern.Pattern);
+                    var itemScroll=Pattern<U.ScrollItemPattern>(row,U.ScrollItemPattern.Pattern);
+                    if(scroll?.Current.HorizontallyScrollable==true)
+                        scroll.SetScrollPercent(100*grid.Fraction(cell.Column),U.ScrollPattern.NoScroll);
+                    else if(grid.Scroll!=null && Range(now.Get(grid.Scroll))?.Current.IsReadOnly==false)
+                        ScrollRange(now,grid,cell);
+                    else if(itemScroll!=null)itemScroll.ScrollIntoView();
+                    else throw new InvalidOperationException("No verified way to scroll TYPE items.");
+                }else ScrollRange(now,grid,cell);
+                for(int i=0;i<8;i++){
                     Thread.Sleep(115);now=Inspect(true);
-                    grid=GridShape.Match(now.Peers,source.Family);
+                    grid=board.Items==null?GridShape.Match(now.Peers,source.Family):ReadList(p.Before,now,source,false);
                     if(board.SameLayout(grid) && grid.Visible.ContainsKey(cell))break;
                 }
             }
             Check(board.SameLayout(grid) && grid.Visible.ContainsKey(cell),"Cannot verify scrolled TYPE cell.");
             var item=grid.Visible[cell];
             var node=now.Get(item);
-            Check(node.Current.Name=="" && node.Current.BoundingRectangle==Bounds(node) && node.Current.IsEnabled && !node.Current.IsOffscreen,
+            Check(node.Current.ProcessId==start.Pid && node.Current.Name==Name(node) &&
+                node.Current.BoundingRectangle==Bounds(node) && node.Current.IsEnabled && !node.Current.IsOffscreen,
                 "TYPE cell moved.");
+            if(grid.Items!=null)Check(node.Current.ControlType==U.ControlType.ListItem &&
+                Owned(node,grid.ListOwner),"TYPE item changed owner.");
+            else Check(node.Current.Name=="","Unexpected named cell.");
             Recheck(source);CancelPoint();
-            if(Selectable(node)!=null || Invoke(node)!=null)Select(node);
+            if(grid.Items!=null && Invoke(node) is {} invoke)invoke.Invoke();
+            else if(Selectable(node)!=null || Invoke(node)!=null)Select(node);
             else LocalClick(source,node,false);
             return true;
         },true);
         var actual=Settled(source,expected);
-        if(actual.Model!=source.Model)visited[(actual.Family,actual.Model)]=(board,cell);
+        if(board.Items!=null && actual.Family=="AMP")
+            Check(Models.Contains(actual.Model),"Unrecognized model after TYPE selection.");
+        if(actual.Model!=source.Model)
+            visited[(actual.Family,actual.Model)]=(board,cell);
         Trace($"{actual.Family} cell {cell.Column+1}/{cell.Row+1} read {actual.Model}.");
         return actual;
+    }
+    static void ScrollRange(Surface now,GridShape grid,Cell cell)
+    {
+        Check(grid.Scroll!=null,"TYPE column is off screen without a scrollbar.");
+        var range=Range(now.Get(grid.Scroll));
+        Check(now.Get(grid.Scroll).Current.IsEnabled && !now.Get(grid.Scroll).Current.IsOffscreen &&
+            range!=null && !range.Current.IsReadOnly,"TYPE scrollbar is read only or hidden.");
+        double lo=range.Current.Minimum, hi=range.Current.Maximum;
+        Check(double.IsFinite(lo) && double.IsFinite(hi) && hi>lo,"Invalid scroll range.");
+        range.SetValue(lo+(hi-lo)*grid.Fraction(cell.Column));
     }
     public View Model(View family,string name)
     {

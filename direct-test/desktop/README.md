@@ -1,4 +1,4 @@
-# AM4 Parameter Mapper 0.2.5 for Windows x64
+# AM4 Parameter Mapper 0.2.6 for Windows x64
 
 Private development review. Windows downloads remain on hold. This directory builds the standalone mapper. The Stream Deck plugin, editor worker, router, production downloads and website have no runtime dependency on it.
 
@@ -10,13 +10,19 @@ The shared Session.cs retains the port selection, USB guard, observation history
 
 The checkpoint directory is separate from older builds. Resume and Retry validate the original scope including the model, page and channel. Review exports require a unique address and evidence of direct feedback and restoration. Missing controls, ambiguous menus or failed confirmation can stop discovery or leave gaps. No hardware acceptance is implied.
 
+## 0.2.6 accessible TYPE list
+
+On AM4-Edit 1.01.01 the 5F1 picker exposed a List with 251 ListItem controls, zero exact AMP catalog labels and a horizontal scrollbar. The older anonymous grid and named-row paths remain available. The accessible list path is restricted to the expected AMP, DRV and REV catalog counts. It checks list ownership, item bounds, distinct positions and the live search value if available. A field name alone cannot establish the search text. Geometry enumerates existing entries only, including a partial final column. It never supplies a model name or MIDI address.
+
+Check TYPE and switches opens no MIDI ports and makes no model selection. If a horizontal scroll position can be read and restored, the check tests reaching an offscreen item and returning. The check records unsupported scrolling separately. During a scan each selection requires the same grid layout and a live item in the owning list. The resulting model has to settle in Edit before parameter work. Original-model recovery uses confirmed selection evidence and exact readback. Always reload a disposable preset without saving after a scan.
+
 ## 0.2.5 picker check and Low Cut handling
 
 Start with Check TYPE and switches on the single AMP. Its worker cannot dispatch MIDI. It probes the two switch hit regions without clicking, restores the page, then inspects the picker. It will not choose a model to dismiss it. Open Reports contains picker-check.txt with geometry, action availability and the result. The check may leave an unknown picker open. Close it manually before doing anything else. The check does not confirm traversal. Named AMP choices under the filter header require a known current model, unique catalog names, one parent, an empty search and an identifiable close control. Unknown targets and ambiguous close buttons still stop navigation.
 
 The 0.2.4 results showed raw 0 to 64 with identical 20.0 Hz captions on both individual 5F1 Cab Low Cuts. Only after that exact response, a matching Edit value, an earlier observed wheel step of 640 and a fresh identity check can one additional fine step be sent. It must reach raw 128 and produce a real caption change in both Edit and hardware to verify. The return to 64 is checked before the last inverse step. A conflict stops the run. A rounded change alone cannot pass. The step size beyond the first detent is a test hypothesis.
 
-Desktop-025 stores its own optional capture with its reports. Logged MIDI scans overwrite it. The picker check and unlogged runs do not refresh it. The default is capture enabled.
+Desktop-026 stores its own optional capture with its reports. Logged MIDI scans overwrite it. The picker check and unlogged runs do not refresh it. The default is capture enabled.
 
 ## Verification carried forward from 0.2.4
 
@@ -30,7 +36,7 @@ The independent test uses the catalog's original command. A confirmed fine deten
 
 The disabled, NA-valued Cab 1 Blend and Cab 2 Blend pair remains in reports and can be omitted from a Cab layout comparison only when both matching live placeholders are present. The active Blend controls are conditional observations. Their commands remain unapproved. A switch without a standard toggle action may use its own checked Edit control for AMP GEQ Off / On or Extras Out Boost only. The TYPE reader includes structural geometry separately from checks of each actionable cell. An unchanged panel can receive one checked local button activation. An unconfirmed picker closure still stops the scan.
 
-For the first MIDI test use Scan Selected Type on a single disposable model with physical outputs muted. This mode avoids the TYPE picker and block replacement. Keep results.json and summary.txt from Desktop-025. Optional capture.jsonl is capped at 500,000,000 bytes and is overwritten on a logged run. Conditional discoveries are excluded from verified.json. Never import an unreviewed result into a working catalog.
+For the first MIDI test use Scan Selected Type on a single disposable model with physical outputs muted. This mode avoids the TYPE picker and block replacement. Keep results.json and summary.txt from Desktop-026. Optional capture.jsonl is capped at 500,000,000 bytes and is overwritten on a logged run. Conditional discoveries are excluded from verified.json. Never import an unreviewed result into a working catalog.
 
 ## Verification and progress
 

@@ -31,8 +31,47 @@ static partial class Checks
         public View GridModel(View previous,GridShape board,Cell cell,string expected=null)=>throw new Exception("Unexpected grid switch.");
         public View Model(View family,string name){Check(name==S.Model,"Unexpected model change.");return S;}
     }
+    // Reconstruction from aggregate picker-check dimensions. Item labels,
+    // exact locations not present in the report, and IDs are synthetic.
+    static void AccessiblePickerTests()
+    {
+        var added=new List<Peer>{
+            new("panel","Custom","",new(1,29,1146,687)),
+            new("cab","Button","Cab Lock",new(116,80,64,23)),
+            new("multi","Button","Multi-select for colors",new(540,80,24,23)),
+            new("filter","Button","Filter by Color",new(572,81,86,23)),
+            new("pin1","Button","Pin window open",new(969,82,19,20)),
+            new("pin2","Button","Pin window open",new(998,82,19,20)),
+            new("search","Edit","Search",new(694,83,217,22)),
+            new("clear","Button","Clear search",new(913,87,13,13)),
+            new("owner","List","Types",new(114,113,919,518)),
+            new("area","Custom","",new(114,113,919,518)),
+            new("scroll","ScrollBar","",new(114,621,919,10))};
+        for(int n=0;n<251;n++){
+            int x=n/24,y=n%24;
+            int w=x%2==0 && x<10?190:189;
+            int h=y is 6 or 14 or 21?21:22;
+            added.Add(new($"peer{n}","ListItem",$"Item {n}",new(114+(int)(189.5*x),113+(int)(y*508.0/24)-(y==6?1:0),w,h)));
+        }
+        var grid=ListPicker.Match(added,"AMP",out var why);
+        Check(added.Count==262 && grid!=null && grid.Count==251 && grid.Rows==24 && grid.Columns==11 &&
+              grid.All.Count()==251 && grid.All.Last()==new Cell(10,10) && grid.Visible.Count==120 &&
+              !grid.Visible.ContainsKey(new Cell(10,10)) && grid.Close==null,"TYPE list recognition. "+why);
+        var shifted=added.Select(p=>p.Kind=="ListItem"?p with{Box=new(p.Box.Left-1166,p.Box.Top,p.Box.Width,p.Box.Height)}:p).Reverse().ToArray();
+        var scrolled=ListPicker.Match(shifted,"AMP",out _);
+        Check(grid.SameLayout(scrolled) && scrolled.Visible[new(10,10)].Id=="peer250" &&
+              !scrolled.Visible.ContainsKey(new(0,0)),"Scroll changed items.");
+        var duplicate=added.ToArray();
+        duplicate[^1]=duplicate[^1] with{Box=duplicate[^2].Box};
+        Check(ListPicker.Match(added.SkipLast(1).ToArray(),"AMP",out _)==null &&
+            ListPicker.Match(added.Where(p=>p.Id!="cab").ToArray(),"AMP",out _)==null &&
+            ListPicker.Match(added.Append(added[8] with{Id="other"}).ToArray(),"AMP",out _)==null &&
+            ListPicker.Match(duplicate,"AMP",out _)==null &&
+            ListPicker.Match(added,"DRV",out _)==null,"Ambiguous list accepted.");
+    }
     static void NavigationTests(Recipe recipe)
     {
+        AccessiblePickerTests();
         foreach(var name in Editor.Families.Keys){
             var plan=Scan.Order(name,"Full");
             Check(plan.Length==19 && plan[0]==name && plan.Distinct().Count()==19 && Scan.Order(name,"Type").SequenceEqual(new[]{name}),

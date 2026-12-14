@@ -119,10 +119,11 @@ partial class Editor
                     // canvas. They are never themselves a selection authority.
                     string name=geometry?Name(el).Trim():Name(el);
                     if(geometry && c.ControlType==ControlType.Button && c.AutomationId=="btnClose" && name=="")name="btnClose";
-                    bool structure=geometry && (c.ControlType==ControlType.Custom ||
+                    bool structure=geometry && (c.ControlType==ControlType.Custom || c.ControlType==ControlType.ListItem ||
                         c.ControlType==ControlType.ScrollBar || c.ControlType==ControlType.Edit ||
                         name is "Filter by Color" or "Cab Lock" or "btnClose" or "Close");
                     if((c.IsOffscreen || !c.IsEnabled) && !structure)continue;
+                    if(c.ControlType==ControlType.ListItem && !c.IsEnabled)continue;
                     var b=c.BoundingRectangle;
                     if(b.IsEmpty || b.Width<=0 || b.Height<=0)continue;
                     string id=Id(el);

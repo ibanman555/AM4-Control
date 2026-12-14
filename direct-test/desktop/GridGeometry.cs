@@ -8,11 +8,15 @@ record Cell(int Column,int Row);
 record GridShape(Peer Close,RectangleF Viewport,RectangleF Canvas,int Columns,int Rows,
                  Dictionary<Cell,Peer> Visible,Peer Scroll,bool Filtered)
 {
-    public IEnumerable<Cell> All => Enumerable.Range(0,Columns)
+    public Peer ListOwner {get;init;}
+    public Dictionary<Cell,Peer> Items {get;init;}
+    public int Count => Items?.Count??Rows*Columns;
+    public IEnumerable<Cell> All => Items!=null ? Items.Keys.OrderBy(k=>k.Column).ThenBy(k=>k.Row) : Enumerable.Range(0,Columns)
         .SelectMany(i=>Enumerable.Range(0,Rows).Select(j=>new Cell(i,j)));
     public double Fraction(int col) => Math.Clamp(((col+.5)*Canvas.Width/Columns-Viewport.Width/2)/
         Math.Max(1,Canvas.Width-Viewport.Width),0,1);
-    public bool SameLayout(GridShape a) => a!=null && Columns==a.Columns && Rows==a.Rows &&
+    public bool SameLayout(GridShape a) => a!=null && Columns==a.Columns && Rows==a.Rows && Count==a.Count &&
+        (Items==null ? a.Items==null : a.Items!=null && Items.All(kv=>a.Items.ContainsKey(kv.Key))) &&
         !Filtered && !a.Filtered && Math.Abs(Canvas.Width-a.Canvas.Width)<=3 && Math.Abs(Canvas.Height-a.Canvas.Height)<=3 &&
         Math.Abs(Viewport.Width-a.Viewport.Width)<=3 && Math.Abs(Viewport.Height-a.Viewport.Height)<=3;
     public static Peer CloseButton(IReadOnlyList<Peer> all)
@@ -90,5 +94,67 @@ record GridShape(Peer Close,RectangleF Viewport,RectangleF Canvas,int Columns,in
         }
         if(cells.Count<3)return null;
         return new(close,view,board,cols,rows,cells,bars.SingleOrDefault(),!string.IsNullOrWhiteSpace(inputs[0].Name));
+    }
+}
+
+// Edit 1.01.01 can expose the same picker as one List with individually
+// addressable ListItems. The accessibility names need not be model names.
+// Reconstruct only real cells. Never create a target in an unfilled column.
+static class ListPicker
+{
+    public static int Expected(string family)=>family switch {"AMP"=>251,"DRV"=>78,"REV"=>79,_=>0};
+    public static GridShape Match(IReadOnlyList<Peer> added,string family,out string reason)
+    {
+        reason="No compatible TYPE list.";
+        int count=Expected(family);
+        if(count==0)return null;
+        var heads=added.Where(p=>p.Kind=="Button" && p.Name=="Filter by Color").ToArray();
+        if(heads.Length!=1)return null;
+        var header=heads[0].Box;
+        var h=header.Height;
+        if(h<6 || (family=="AMP" && !added.Any(p=>p.Kind=="Button" && p.Name=="Cab Lock" &&
+            p.Box.Right<header.Left && Math.Abs(p.Box.Top-header.Top)<h)))return null;
+        var lists=added.Where(p=>p.Kind=="List" && p.Box.Left<header.Left && p.Box.Right>header.Right &&
+            p.Box.Top>=header.Bottom-1 && p.Box.Top<=header.Bottom+2*h && p.Box.Height>3*h && p.Box.Width>10*h).ToArray();
+        reason=$"Found {lists.Length} matching lists.";
+        if(lists.Length!=1)return null;
+        var list=lists[0];var v=list.Box;
+        var bars=added.Where(p=>p.Kind=="ScrollBar" && Math.Abs(p.Box.Left-v.Left)<=3 &&
+            Math.Abs(p.Box.Right-v.Right)<=3 && Math.Abs(p.Box.Bottom-v.Bottom)<=3 && p.Box.Height<h).ToArray();
+        if(bars.Length>1){reason="Ambiguous TYPE scroll area.";return null;}
+        var bottom=bars.Length==1?bars[0].Box.Top:v.Bottom;
+        var items=added.Where(p=>p.Kind=="ListItem" && p.Box.Top>=v.Top-3 && p.Box.Bottom<=bottom+3).ToArray();
+        reason=$"{family} list has {items.Length} items. Expected {count}. Check TYPE filters.";
+        if(items.Length!=count || items.Select(p=>p.Id).Distinct().Count()!=count)return null;
+        reason="Inconsistent TYPE item bounds.";
+        var first=items.Min(p=>p.Box.Left);
+        var last=items.Max(p=>p.Box.Right);
+        var w=items.Average(p=>p.Box.Width);
+        var height=bottom-v.Top;
+        if(w<h*2 || w>v.Width*.5 || height<=0)return null;
+        int columns=(int)Math.Round((last-first)/w);
+        if(columns<1 || columns>64 || first>v.Left+3 || last<Math.Min(v.Right-3,v.Left+w))return null;
+        double dx=(last-first)/columns;
+        // Use distinct row starts instead of average rounded cell heights.
+        var rows=items.Where(p=>p.Box.Left<first+dx*.5).Count();
+        if(rows<3 || rows>96 || count>rows*columns || count<=rows*(columns-1))return null;
+        double dy=height/rows;
+        if(dy<h*.5 || dy>h*1.65)return null;
+        var all=new Dictionary<Cell,Peer>();
+        var visible=new Dictionary<Cell,Peer>();
+        var viewport=new RectangleF(v.Left,v.Top,v.Width,height);
+        foreach(var item in items){
+            var b=item.Box;
+            int x=(int)Math.Round((b.Left-first)/dx),y=(int)Math.Round((b.Top-v.Top)/dy);
+            var cell=new Cell(x,y);
+            if(x<0 || x>=columns || y<0 || y>=rows || x*rows+y>=count ||
+               Math.Abs(b.Left-first-x*dx)>3 || Math.Abs(b.Top-v.Top-y*dy)>3 ||
+               Math.Abs(b.Width-dx)>3 || Math.Abs(b.Height-dy)>3 || !all.TryAdd(cell,item))return null;
+            if(viewport.Contains(b.Left+b.Width/2,b.Top+b.Height/2))visible.Add(cell,item);
+        }
+        if(visible.Count<3)return null;
+        reason="";
+        return new GridShape(GridShape.CloseButton(added),viewport,new(first,v.Top,last-first,height),
+            columns,rows,visible,bars.SingleOrDefault(),false){Items=all,ListOwner=list};
     }
 }
