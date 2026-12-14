@@ -165,7 +165,7 @@ sealed class Dashboard : Form
         catch(Exception ex){Note("Stopped. "+ex.Message+" Keep outputs muted. Discard changes without saving.");}
         finally{RefreshButtons();}
     }
-    internal void Smoke()
+    internal async void Smoke()
     {
         Check(Visible && buttons.Count==10 && !buttons["Full"].Enabled && !buttons["Resume"].Enabled && !buttons["Stop"].Enabled,"Unsafe initial state.");
         firmware.Text="fixture";
@@ -174,6 +174,8 @@ sealed class Dashboard : Form
         Check(buttons["Full"].Enabled && buttons["Type"].Enabled && buttons["Resume"].Enabled,"Scan controls unavailable.");
         muted.Checked=false;
         Check(!buttons["Type"].Enabled && !buttons["Full"].Enabled,"Stale acknowledgement.");
+        IntPtr handle=Handle;
+        await Task.Run(()=>Editor.ReadTestWindow(handle));
         SmokePassed=true;Close();
     }
 }

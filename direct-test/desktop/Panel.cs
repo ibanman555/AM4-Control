@@ -92,6 +92,18 @@ sealed partial class Editor(Func<object,JsonElement> rpc)
                                E.BoundingRectangleProperty,E.LabeledByProperty}) cache.Add(p);
         return cache;
     }
+    // Exercise the deployed automation stack against our own test window only.
+    // This also catches missing UIAutomation client providers in the publish folder.
+    internal static void ReadTestWindow(IntPtr handle)
+    {
+        Check(Thread.CurrentThread.GetApartmentState()==ApartmentState.MTA,"UI Automation must run on the worker.");
+        var root=E.FromHandle(handle);
+        Check(root.Current.ProcessId==Environment.ProcessId,"Unexpected test window owner.");
+        E[] nodes;
+        using(Request().Activate()) nodes=Descendants(root);
+        Check(nodes.Any(e=>IsButton(e) && Name(e)=="Scan Selected Type" && !e.Cached.IsEnabled) &&
+              nodes.Any(e=>IsButton(e) && Name(e)=="Open Reports" && e.Cached.IsEnabled),"UI Automation control state.");
+    }
     static P Pattern<P>(E el,U.AutomationPattern what) where P:class =>
         el.TryGetCurrentPattern(what,out var obj)?obj as P:null;
     static U.TogglePattern Toggle(E el) => Pattern<U.TogglePattern>(el,U.TogglePattern.Pattern);

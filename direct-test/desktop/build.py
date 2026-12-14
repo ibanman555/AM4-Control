@@ -1,5 +1,6 @@
 """Compile and validate the private desktop app. No downloads are published."""
 import sys,shutil,subprocess,json,zipfile,struct,re
+from xml.etree import ElementTree
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from verify import run,restore,normalize_manifest,content,files,bundle,raw,digest,stage,dist,win
@@ -10,6 +11,25 @@ catalog='92dd2d816e7eeeaaa319e1aea6325aef15ec95b20378b872f8def86693c74a1a'
 amp='11547e80301c1601a0a61a6e74e3df211275d2c5107695bbdb910f62aa747e5e'
 out=Path('build/desktop')
 extract=Path('build/Mapper package check')
+
+def desktop_versions(assets):
+    # Cross-publish infers two file versions from managed metadata differently
+    # from the Windows SDK. Use the runtime pack's own file list. Never edit DLLs.
+    name='Microsoft.WindowsDesktop.App.Runtime.win-x64/8.0.34'
+    rel=name.lower()+'/data/RuntimeList.xml'
+    source=next(Path(f)/rel for f in assets['packageFolders'] if (Path(f)/rel).is_file())
+    entries={Path(f.get('Path')).name:f for f in ElementTree.parse(source).iter('File') if f.get('Type')=='Managed'}
+    path=out/(appname+'.deps.json')
+    data=json.loads(raw(path))
+    target=data['targets'][data['runtimeTarget']['name']]['runtimepack.'+name]['runtime']
+    exceptions={'Accessibility.dll':'4.0.0.0','System.Diagnostics.EventLog.Messages.dll':'8.0.3426.52217'}
+    for dll,meta in target.items():
+        entry=entries[dll]
+        assert meta['assemblyVersion']==entry.get('AssemblyVersion')
+        expected=entry.get('FileVersion')
+        assert expected and meta['fileVersion'] in (expected,exceptions.get(dll)),dll
+        meta['fileVersion']=expected
+    path.write_bytes(json.dumps(data,separators=(',',':'),sort_keys=True).encode('utf8'))
 
 def audit(app):
     tree=files(app)
@@ -57,6 +77,7 @@ def main():
     (out/'createdump.exe').unlink(missing_ok=True)
     for f in out.glob('*.json'):normalize_manifest(f)
     assets=json.loads(raw('desktop/obj/project.assets.json'))
+    desktop_versions(assets)
     for name,src,dst in [('netcore','LICENSE.TXT','LICENSE.txt'),('netcore','THIRD-PARTY-NOTICES.TXT','THIRD-PARTY-NOTICES.txt'),
                          ('windowsdesktop','LICENSE','LICENSE-WindowsDesktop.txt')]:
         rel=f'microsoft.{name}.app.runtime.win-x64/8.0.34/{src}'
@@ -80,7 +101,7 @@ def main():
         check(app,'--self-test')
         print('PASS extracted desktop app, 19 block labels, W2 Bypass reversible probe, missing readback, ambiguity, stale control, stop, failed restore, hidden slot, checkpoint, resume and review export')
         check(app,'--ui-smoke')
-        print('PASS native Windows Forms shown, 10 controls, mute and firmware gates, idle close, no MIDI opened, no script files')
+        print('PASS native Windows Forms shown, 10 controls, live UIA read on MTA, mute and firmware gates, idle close, no MIDI opened, no script files')
         check(app,'--unexpected',2)
         print('PASS unrecognized arguments rejected')
     else:
