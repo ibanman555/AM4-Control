@@ -65,7 +65,7 @@ sealed partial class Mapper : IDisposable
         await Compatibility.CheckShared(i,o);
         Directory.CreateDirectory(Local);
 #if DESKTOP_MAPPER
-        string folder=Path.Combine(Local,"Desktop-029");
+        string folder=Path.Combine(Local,"Desktop-0210");
         if(switches)folder=Path.Combine(folder,"Switches");
         Directory.CreateDirectory(folder);
         log=new TraceLog(logging?Path.Combine(folder,"capture.jsonl"):null,500000000);

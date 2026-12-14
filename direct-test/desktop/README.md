@@ -1,4 +1,4 @@
-# AM4 Parameter Mapper 0.2.9 for Windows x64
+# AM4 Parameter Mapper 0.2.10 for Windows x64
 
 Private development review. Windows downloads remain on hold. This directory builds the standalone mapper. The Stream Deck plugin, editor worker, router, production downloads and website have no runtime dependency on it.
 
@@ -10,9 +10,13 @@ The shared Session.cs retains the port selection, USB guard, observation history
 
 The checkpoint directory is separate from older builds. Resume and Retry validate the original scope including the model, page and channel. Review exports require a unique address and evidence of direct feedback and restoration. Missing controls, ambiguous menus or failed confirmation can stop discovery or leave gaps. No hardware acceptance is implied.
 
+## 0.2.10 Final Edit readback
+
+One 0.2.8 recording shows a physical reversal to 3.00 dB and a display reply at AMP 58/8 before Edit selection validation stopped the scan. The mapper now saves that physical result before reading Edit. After hardware confirmation only, it can retry up to six incomplete selection snapshots within the existing bounded wait. It issues no command to restore a second time. It requires two consecutive complete matching snapshots with the same live control, layout, and original value. A changed context or a replaced control stops verification immediately. If confirmation cannot be recovered, discard the muted scratch edits without saving. A hardware response alone never qualifies.
+
 ## 0.2.9 AMP switch verification
 
-Use **Test AMP switches** on one saved disposable AMP in FX Edit with physical outputs muted. The short run checks GEQ Off / On and Extras Out Boost on the current model, then returns to the starting page on normal completion. It opens the physical MIDI ports. It never enters TYPE, changes the model, or replaces a block. Its reports and optional capture use Desktop-029/Switches, separate from regular scans. The existing **Check TYPE and switches** remains an accessibility check without MIDI.
+Use **Test AMP switches** on one saved disposable AMP in FX Edit with physical outputs muted. The short run checks GEQ Off / On and Extras Out Boost on the current model, then returns to the starting page on normal completion. It opens the physical MIDI ports. It never enters TYPE, changes the model, or replaces a block. Its reports and optional capture use Desktop-0210/Switches, separate from regular scans. The existing **Check TYPE and switches** remains an accessibility check without MIDI.
 
 The 0.2.8 run traversed three amp models. Local clicks and the wheel retry produced no movement on any of the five switch tests. All 251 models already have matching catalog recipes for AMP GEQ enable (58/133) and Out Boost (58/150). In all scan modes these two controls now use explicit action 2 state setting from those recipes. Verification requires an exact model, page, control identity, layout and fresh hardware display matching Edit before writing. The mapper sends the opposite state once, observes the action and the following display, checks Edit and requests the original state. The original state must be confirmed by another action, display and Edit readback. Missing action feedback or an unsafe reversal stops the scan. No fallback click, wheel, raw write or inferred address is allowed.
 
@@ -40,7 +44,7 @@ Start with Check TYPE and switches on the single AMP. Its worker cannot dispatch
 
 The 0.2.4 results showed raw 0 to 64 with identical 20.0 Hz captions on both individual 5F1 Cab Low Cuts. Only after that exact response, a matching Edit value, an earlier observed wheel step of 640 and a fresh identity check can one additional fine step be sent. It must reach raw 128 and produce a real caption change in both Edit and hardware to verify. The return to 64 is checked before the last inverse step. A conflict stops the run. A rounded change alone cannot pass. The step size beyond the first detent is a test hypothesis.
 
-Desktop-029 stores its own optional capture with its reports. Logged MIDI scans overwrite it. The picker check and unlogged runs do not refresh it. The default is capture enabled.
+Desktop-0210 stores its own optional capture with its reports. Logged MIDI scans overwrite it. The picker check and unlogged runs do not refresh it. The default is capture enabled.
 
 ## Verification carried forward from 0.2.4
 
@@ -54,7 +58,7 @@ The independent test uses the catalog's original command. A confirmed fine deten
 
 The disabled, NA-valued Cab 1 Blend and Cab 2 Blend pair remains in reports and can be omitted from a Cab layout comparison only when both matching live placeholders are present. The active Blend controls are conditional observations. Their commands remain unapproved. The 0.2.9 catalog checks above supersede the earlier switch click tests. The TYPE reader includes structural geometry separately from checks of each actionable cell. An unchanged panel can receive one checked local button activation. An unconfirmed picker closure still stops the scan.
 
-For a broader MIDI test use Scan Selected Type on a single disposable model with physical outputs muted. This mode avoids the TYPE picker and block replacement. Keep results.json and summary.txt from Desktop-029. Optional capture.jsonl is capped at 500,000,000 bytes and is overwritten on a logged run. Conditional discoveries are excluded from verified.json. Never import an unreviewed result into a working catalog.
+For a broader MIDI test use Scan Selected Type on a single disposable model with physical outputs muted. This mode avoids the TYPE picker and block replacement. Keep results.json and summary.txt from Desktop-0210. Optional capture.jsonl is capped at 500,000,000 bytes and is overwritten on a logged run. Conditional discoveries are excluded from verified.json. Never import an unreviewed result into a working catalog.
 
 ## Verification and progress
 

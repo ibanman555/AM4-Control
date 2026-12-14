@@ -13,7 +13,17 @@ static partial class Checks
         public readonly View Panel=new(){Pid=17,Preset=96,Scene="S1",Slot=0,Selected=0,
             Identity="Amp 1A",Channel="A",Blocks=["AMP","","",""],Model="5F1 Tweed Champlifier",Page="Amp"};
         public Knob Gain=>Panel.Items.Single(x=>x.Name=="Gain");
-        public int Wheels,Clock;
+        public int Wheels,Clock,RestoreReads,PartialCount;
+        public string ChangedField;
+        public View AfterReverse(View s){
+            RestoreReads++;
+            if(RestoreReads>PartialCount && ChangedField==null)return Panel;
+            return new View{Pid=Panel.Pid,Preset=Panel.Preset,Slot=Panel.Slot,Scene=Panel.Scene,
+                Blocks=Panel.Blocks,Selected=ChangedField==null?-1:Panel.Selected,Identity=Panel.Identity,
+                Channel=ChangedField=="channel"?"B":Panel.Channel,Page=ChangedField=="page"?"Extras":Panel.Page,
+                Model=ChangedField=="model"?"Shiver Clean":Panel.Model,
+                Items=ChangedField=="control"?Panel.Items.Select(x=>x with{Id="new"}).ToArray():Panel.Items};
+        }
         public bool Delayed,NoEdit,NoRead,NoFollow,Drift,ChangedScope,StopAfterWrite;
         int displayTick;
         ProbeTraffic traffic;
@@ -79,7 +89,7 @@ static partial class Checks
             var row=new JsonObject{["key"]=r.key,["conditional"]=""};
             var p=new Probe(this,Call,Wait,()=>StopAfterWrite && Commands.Contains(3));
             try {p.Run(Panel,Gain,row,attempt,r,attempt>1);}
-            catch(InvalidOperationException) when(ChangedScope || Drift || NoFollow && NoRead){
+            catch(InvalidOperationException) when(ChangedScope || Drift || NoFollow && NoRead || PartialCount>0 || ChangedField!=null){
                 row["halted"]=p.Unsafe;
             }
             return row;
@@ -94,6 +104,18 @@ static partial class Checks
                 sim.Commands.Where(a=>a!=13).SequenceEqual(new[]{3,5}) &&
                 sim.Commands.Count(a=>a==13)==(sim.NoFollow?3:1),"Independent write or reversal failed.");
             Reject(()=>sim.Call(new{op="reverse",scope="wrong"}));
+        }
+        var transient=new SimulatedGain(recipe){PartialCount=2};
+        var settled=transient.Run();
+        Check(Results.Valid(settled) && (int)settled["incompleteRestoreReads"]==2 &&
+            transient.RestoreReads==4 && transient.Commands.SequenceEqual(new[]{13,3,5}),
+            "Failed to recover the restored Edit selection without another command.");
+        foreach(string field in new[]{"channel","page","model","control",null}){
+            var changed=new SimulatedGain(recipe){ChangedField=field,PartialCount=20};
+            var halted=changed.Run();
+            Check((bool)halted["halted"] && changed.RestoreReads==(field==null?7:1) &&
+                (bool)halted["restored"]["verified"] && !Results.Valid(halted) &&
+                changed.Commands.SequenceEqual(new[]{13,3,5}),"Unsafe retry after restoration.");
         }
         var quiet=new SimulatedGain(recipe){NoRead=true};
         Check(!Results.Valid(quiet.Run()) && quiet.Commands.SequenceEqual(new[]{13}),"Missing baseline authorized a write.");

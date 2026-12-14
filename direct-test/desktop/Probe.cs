@@ -6,9 +6,15 @@ using static Guard;
 interface IProbeUI
 {
     View Locked(View s);
+    View AfterReverse(View s)=>Locked(s);
     void Step(Knob p,int direction,Knob restore=null);
 }
-partial class Editor : IProbeUI {}
+partial class Editor : IProbeUI
+{
+    // A partial snapshot is permissible only while observing a completed
+    // hardware restoration. No selection, Edit step or MIDI send is made here.
+    public View AfterReverse(View s)=>Read(true);
+}
 // Newest first. An old frame or a reply from a different parameter cannot
 // satisfy the wait. Eligibility still comes exclusively from the MIDI session.
 record PhaseReading(long boundary,int decoded,int matches,Observation latest)
@@ -167,6 +173,59 @@ sealed class Probe(IProbeUI editor,Func<object,JsonElement> rpc,Action<int> wait
         Independent(s,p,row,original,key,scope,d,layout,changedLayout,after,write,
             beforeIssue,changeIssue,returnIssue,layoutIssue);
     }
+    static bool CompleteContext(View expected,View actual)
+    {
+        // A missing UIA field can recover. A different, populated field
+        // means an actual context change and must never be retried.
+        Check(actual.Pid==expected.Pid && actual.Preset==expected.Preset &&
+            actual.Scene==expected.Scene && actual.Slot==expected.Slot &&
+            actual.Blocks.SequenceEqual(expected.Blocks) &&
+            (actual.Selected<0 || actual.Selected==expected.Selected) &&
+            (actual.Identity=="" || actual.Identity==expected.Identity) &&
+            (actual.Channel=="" || actual.Channel==expected.Channel) &&
+            (actual.Model=="" || actual.Model==expected.Model) &&
+            (actual.Page=="" || actual.Page==expected.Page),
+            "Edit context changed during restore. No further commands.");
+        return actual.Context==expected.Context;
+    }
+    void VerifyRestored(View s,Knob original,string[] layout,JsonObject row)
+    {
+        int incomplete=0,stable=0;
+        var confirmation=rpc(new{op="restored"});
+        if(!confirmation.GetProperty("verified").GetBoolean())
+            row["restoreRead"]=JsonSerializer.SerializeToNode(rpc(new{op="refresh",key=s.Catalog(original),phase="restored"}));
+        for(int i=0;i<=19;i++){
+            if(i>0){
+                wait(190);
+                confirmation=rpc(new{op="restored"});
+            }
+            bool hardware=confirmation.GetProperty("verified").GetBoolean();
+            // Retain the hardware evidence even when the Edit read fails.
+            row["restored"]=JsonSerializer.SerializeToNode(confirmation);
+            var view=hardware?editor.AfterReverse(s):editor.Locked(s);
+            if(!CompleteContext(s,view)){
+                Check(hardware,"Incomplete Edit context before physical restoration.");
+                stable=0;
+                row["incompleteRestoreReads"]=++incomplete;
+                row["missingContext"]=JsonSerializer.SerializeToNode(new{
+                    selection=view.Selected<0,identity=view.Identity=="",channel=view.Channel=="",
+                    model=view.Model=="",page=view.Page==""});
+                Check(incomplete<=6,"Hardware restored. Edit selection, channel, model or page still missing.");
+                continue;
+            }
+            var k=view.Find(original);
+            if(!hardware || !k.Same(original)){
+                Check(stable==0,"Late movement after independent test.");
+                continue;
+            }
+            Check(Layout(view).Order().SequenceEqual(layout.Order()),"Layout changed after independent test.");
+            if(++stable<2)continue;
+            row["restoredEdit"]=k.Value;
+            row["restoreSnapshots"]=stable;
+            return;
+        }
+        throw new InvalidOperationException("Could not confirm a stable restoration in both Edit and hardware.");
+    }
     void Independent(View s,Knob p,JsonObject row,Knob original,string key,string scope,int d,
         string[] layout,string[] changedLayout,string after,bool write,string beforeIssue=null,
         string changeIssue=null,string returnIssue=null,string layoutIssue=null)
@@ -261,20 +320,7 @@ sealed class Probe(IProbeUI editor,Func<object,JsonElement> rpc,Action<int> wait
                         row["finalReverse"]=JsonSerializer.SerializeToNode(rpc(new{op="finishReverse",scope,key,value=check.Value,layout=Layout(panel)}));
                         wait(410);
                     }
-                    var confirmation=rpc(new{op="restored"});
-                    if(!confirmation.GetProperty("verified").GetBoolean())
-                        row["restoreRead"]=JsonSerializer.SerializeToNode(rpc(new{op="refresh",key,phase="restored"}));
-                    for(int i=0;i<18;i++){
-                        if(editor.Locked(s).Find(original).Same(original) && confirmation.GetProperty("verified").GetBoolean())break;
-                        wait(190);confirmation=rpc(new{op="restored"});
-                    }
-                    wait(190);confirmation=rpc(new{op="restored"});
-                    row["restored"]=JsonSerializer.SerializeToNode(confirmation);
-                    Check(confirmation.GetProperty("verified").GetBoolean(),"No physical confirmation of original value.");
-                    var final=editor.Locked(s);
-                    Check(final.Find(p).Same(original) && Layout(final).Order().SequenceEqual(layout.Order()),
-                        "Late movement or layout change after independent test.");
-                    if(known)row["restoredEdit"]=final.Find(p).Value;
+                    VerifyRestored(s,original,layout,row);
                 } catch { Unsafe=true;throw; }
             }
         }
