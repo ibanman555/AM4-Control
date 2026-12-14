@@ -15,7 +15,10 @@ sealed class Results(string dir, Scope scope)
     public int Verified {get;private set;}
     public int Failed {get;private set;}
     public int Other => rows.Count-Verified-Failed;
-    public string Counts => $"Verified  {Verified}       Failed  {Failed}       Unresolved or unavailable  {Other}";
+    public int Pending {get;private set;}
+    public int Inactive {get;private set;}
+    public int Unresolved => Other-Pending-Inactive;
+    public string Counts => $"Verified {Verified}     Failed {Failed}     Unresolved {Unresolved}     Inactive {Inactive}     Pending {Pending}";
     static string Digest(string text) => Sha(Encoding.UTF8.GetBytes(text));
     static void Write(string file,string text)
     {
@@ -27,6 +30,8 @@ sealed class Results(string dir, Scope scope)
     {
         if((string)r["status"]=="verified") Verified+=sign;
         if((string)r["status"]=="failed") Failed+=sign;
+        if((string)r["status"]=="pending") Pending+=sign;
+        if((string)r["status"]=="disabled") Inactive+=sign;
     }
     public static bool Valid(JsonObject r)
     {
@@ -42,7 +47,7 @@ sealed class Results(string dir, Scope scope)
     }
     public void Begin(string mode)
     {
-        string bucket=Path.Combine(dir,"scans-022",Digest(JsonSerializer.Serialize(scope)));
+        string bucket=Path.Combine(dir,"scans-023",Digest(JsonSerializer.Serialize(scope)));
         Directory.CreateDirectory(bucket);
         string current=Path.Combine(bucket,"current.json");
         bool resume=mode is "Resume" or "Retry";
@@ -113,7 +118,7 @@ sealed class Results(string dir, Scope scope)
         string header="status,key,block,model,page,name,identifier,side,kind,channel,scene,value,min,max,units,conditional,expected,address,encoding,reason,firmware,editVersion,choices";
         var fields=header.Split(',');
         var csv=new StringBuilder().AppendLine(header);
-        var summary=new StringBuilder().AppendLine($"AM4 Parameter Mapper 0.2.2    AM4 {scope.firmware}    Edit {scope.editVersion}")
+        var summary=new StringBuilder().AppendLine($"AM4 Parameter Mapper 0.2.3    AM4 {scope.firmware}    Edit {scope.editVersion}")
             .AppendLine(Counts).AppendLine("Sampled directions only. No production changes. Review every gap.").AppendLine();
         foreach(var r in all){
             csv.AppendLine(string.Join(",",fields.Select(k=>Cell(k=="choices" && r[k] is JsonArray a ?

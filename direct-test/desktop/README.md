@@ -1,4 +1,4 @@
-# AM4 Parameter Mapper 0.2.2 for Windows x64
+# AM4 Parameter Mapper 0.2.3 for Windows x64
 
 Private development review. Windows downloads remain on hold. This directory builds the standalone mapper. The Stream Deck plugin, editor worker, router, production downloads and website have no runtime dependency on it.
 
@@ -9,6 +9,16 @@ The 0.2.0 executable delegated its form to an unsigned PowerShell script. Its lo
 The shared Session.cs retains the port selection, USB guard, observation history, command lookup, gate for independent probes and async capture. The existing Evidence.cs, native sources and generated 13,572-entry catalog are used directly. Desktop starts with both physical ports closed. The mute and scratch-preset acknowledgement and firmware field must be set before a scan. Stop does not interrupt a restoration in progress. The app cannot rebuild scratch preset contents after changing blocks. Always reload without saving. See START-HERE.txt and ../kit/MAPPER.md.
 
 The checkpoint directory is separate from older builds. Resume and Retry validate the original scope including the model, page and channel. Review exports require a unique address and evidence of direct feedback and restoration. Missing controls, ambiguous menus or failed confirmation can stop discovery or leave gaps. No hardware acceptance is implied.
+
+## 0.2.3 verification and progress
+
+The first model shows a moving indicator while its model count is unknown. The status line shows the current control number within the page. The overall bar advances by completed block families. Pending, inactive and unresolved entries now have separate counts. Final failures and unresolved probes show a reason in the activity window. Open Reports requests a fresh snapshot at the next safe step, including during a pause. Each row is still checkpointed independently.
+
+The 0.2.2 scanner could proceed after a change in Edit alone. In an automatic sweep with zero verifications, the scanner now stops at the end of a model once it has attempted at least two distinct eligible addresses. This gives controls on other pages of the same model a chance to verify. A failed restoration still stops immediately. Single-type scans stay on the loaded model. An incomplete run can have pending entries.
+
+For a known address, results.json records the latest hardware observation from each phase, the number of decoded frames, matching address count, extra wait and mismatches. A late initial response can get up to 480 ms of extra time on the first attempt or 2,880 ms on the second. A restored display can get up to 2,560 ms extra before a write. All checks are passive. The same session still requires an isolated change and reversal, the exact approved layout and command, and fresh display confirmation. A new wait cannot make an old frame eligible. A layout discrepancy lists the extra and missing names. This change adds no addresses or parameter writes.
+
+Checkpoints are isolated in Desktop-023. Preserve the previous raw capture before another logged run. The same 500 MB raw file is reused. Simulated tests cover the 5F1 panel counts, missing feedback after a change, a control that does not move, a mismatched layout, a delayed reply, and refusal to leave the initial model when no mapping verifies. These tests cannot determine the failure reasons on a physical 0.2.2 session.
 
 ## 0.2.2 navigation and recovery
 

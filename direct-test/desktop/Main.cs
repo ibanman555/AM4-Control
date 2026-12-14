@@ -7,7 +7,22 @@ partial class Mapper
     internal JsonElement Call(object request)
     {
         // Both ends live in the same process. Only compiled scan operations reach Handle.
-        try {return JsonSerializer.SerializeToElement(Handle(JsonSerializer.SerializeToElement(request)));}
+        try {
+            var q=JsonSerializer.SerializeToElement(request);
+            if(q.GetProperty("op").GetString()=="observe"){
+                Require(input!=null&&!wi.Removed&&!wo.Removed,"AM4 disconnected during readback.");
+                string key=q.GetProperty("key").GetString();
+                Require(table.TryGetValue(key,out var entry),"Unknown observation target.");
+                long boundary=q.GetProperty("phase").GetString() switch{
+                    "before"=>begin, "changed"=>change, "returned"=>undo,
+                    _=>throw new InvalidOperationException("Invalid observation phase.")};
+                // Read the same passive history as the authorizer. Never issue a query.
+                Observation[] recent;
+                lock(history)recent=history.Reverse().TakeWhile(x=>x.index>boundary).ToArray();
+                return JsonSerializer.SerializeToElement(PhaseReading.Read(recent,entry.target,boundary));
+            }
+            return JsonSerializer.SerializeToElement(Handle(q));
+        }
         catch(Exception ex){log?.Log("error",ex.Message);throw;}
     }
     [STAThread]
@@ -30,7 +45,7 @@ partial class Mapper
                     Task.Run(()=>Checks.Run(mapper)).GetAwaiter().GetResult();
                     return 0;
                 }
-                using var form=new Dashboard(mapper.Call,Path.Combine(Local,"Desktop-022"));
+                using var form=new Dashboard(mapper.Call,Path.Combine(Local,"Desktop-023"));
                 if(smoke)form.Shown+=(_,_)=>form.BeginInvoke((Action)form.Smoke);
                 Application.Run(form);
                 Check(!smoke || (form.SmokePassed && mapper.input==null && mapper.output==null),"Startup smoke failed.");
@@ -52,6 +67,7 @@ sealed class Dashboard : Form
     readonly CheckBox muted=new(){Text="Muted, disposable preset (0 or 1 block). Full and Validate may delete and replace its block."};
     readonly CheckBox capture=new(){Text="Capture MIDI locally (500 MB maximum)"};
     readonly ProgressBar families=new(),models=new();
+    readonly Label blockLabel=new(),modelLabel=new();
     readonly Label current=new(){Text="Idle. Keep AM4-Edit visible beside this window.",AutoEllipsis=true};
     readonly Label counts=new(){Text="Verified  0       Failed  0       Unresolved  0"};
     readonly TextBox activity=new(){ReadOnly=true,Multiline=true,ScrollBars=ScrollBars.Vertical,BackColor=Color.White};
@@ -62,7 +78,7 @@ sealed class Dashboard : Form
     public Dashboard(Func<object,JsonElement> rpc,string directory)
     {
         call=rpc;reports=directory;
-        Text="AM4 Parameter Mapper    •    0.2.2    •    Development";
+        Text="AM4 Parameter Mapper    •    0.2.3    •    Development";
         StartPosition=FormStartPosition.CenterScreen;
         Font=new Font("Segoe UI",10);
         AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;
@@ -90,8 +106,10 @@ sealed class Dashboard : Form
         }
         Place(new Label{Text="Do not save. Reload the scratch preset after scanning.",TextAlign=ContentAlignment.MiddleLeft,
               ForeColor=Color.FromArgb(135,63,20)},278,261,490,32);
-        LabelAt("Overall progress",310);Place(families,170,314,594,19);
-        LabelAt("Current block",341);Place(models,170,345,594,19);
+        blockLabel.Text="Overall progress";modelLabel.Text="Current block";
+        blockLabel.TextAlign=modelLabel.TextAlign=ContentAlignment.MiddleLeft;
+        Place(blockLabel,22,310,145,28);Place(families,170,314,594,19);
+        Place(modelLabel,22,341,145,28);Place(models,170,345,594,19);
         Place(current,22,380,745,25);Place(counts,22,409,745,25);
         Place(activity,22,440,744,160);
         firmware.TextChanged+=(_,_)=>RefreshButtons();
@@ -132,13 +150,22 @@ sealed class Dashboard : Form
         if(u.Current!=null)current.Text=u.Current;
         if(u.Counts!=null)counts.Text=u.Counts;
         if(u.Blocks.HasValue)families.Value=u.Blocks.Value;
-        if(u.Models.HasValue)models.Value=u.Models.Value;
+        if(u.BlockLabel!=null)blockLabel.Text=u.BlockLabel;
+        if(u.ModelLabel!=null)modelLabel.Text=u.ModelLabel;
+        if(u.Models is int n){
+            models.Style=n<0 && active!=null?ProgressBarStyle.Marquee:ProgressBarStyle.Continuous;
+            models.Value=Math.Max(0,n);
+        }
     }
     async void Command(string mode)
     {
         if(!buttons[mode].Enabled)return;
         try {
             if(mode=="Reports"){
+                if(active!=null){
+                    active.ReportRequested=true;
+                    Note("Refreshing reports after the current step. Wait for the update before copying files.");
+                }
                 Directory.CreateDirectory(reports);
                 var pi=new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe")){UseShellExecute=false};
                 pi.ArgumentList.Add(reports);
@@ -161,6 +188,8 @@ sealed class Dashboard : Form
             var run=new Scan(reports,firmware.Text.Trim(),mode,capture.Checked,call,((IProgress<Update>)progress).Report,Uncover);
             last=null;active=run;
             families.Value=models.Value=0;
+            counts.Text="Checking the starting panel…";
+            blockLabel.Text="Overall progress";modelLabel.Text="Current block";
             current.Text="Checking AM4-Edit and disposable preset…";
             RefreshButtons();
             try{
@@ -168,6 +197,7 @@ sealed class Dashboard : Form
                 last=run;
             } finally {
                 active=null;
+                models.Style=ProgressBarStyle.Continuous;
                 current.Text="Idle. Reload the disposable preset without saving.";
                 if(WindowState==FormWindowState.Minimized)WindowState=FormWindowState.Normal;
             }

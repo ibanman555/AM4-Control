@@ -13,18 +13,23 @@ static partial class Checks
     sealed partial class Fixture(Recipe recipe) : IScanEditor
     {
         public bool FailRestore,NoReadback,StopAfterStep,Block,Stopped;
-        public int Steps,Sent;
+        public int Steps,Sent,Delay,Observations;
+        public bool MissingDisplay,WrongPanel;
+        public Recipe Second;
         public readonly Knob P=new("Bypass","toggle","Off","4.2",true);
         public readonly View S=new(){Pid=77,Preset=89,Slot=0,Selected=0,Scene="S1",Identity="Amp 1A",Channel="A",
             Blocks=["AMP","","",""],Model="Shiver Clean",Page="Amp"};
         public void Set(string value)
         {
-            S.Items=recipe.layout.Select(k=>k=="Bypass#0"?P with{Value=value}:new Knob(k.Split('#')[0],"knob","5.00",k,false)).ToArray();
+            var layout=WrongPanel?recipe.layout.Append("Unexpected#0"):recipe.layout;
+            S.Items=layout.Select(k=>k=="Bypass#0"?P with{Value=value}:
+                new Knob(k.Split('#')[0],"knob","5.00",k,Second!=null && k=="Gain#0")).ToArray();
         }
         public View Locked(View reference) {Check(reference.Context==S.Context,"Context");return S;}
         public void Step(Knob p,int d,Knob restore)
         {
             Steps++;
+            if(Second!=null && p.Name=="Gain")return;  // Edit exposes no change on this control.
             if(restore!=null && FailRestore)return;
             Set(restore?.Value??"On");
             if(StopAfterStep)Stopped=true;
@@ -33,7 +38,17 @@ static partial class Checks
         {
             var q=JsonSerializer.SerializeToElement(query);
             switch(q.GetProperty("op").GetString()){
-                case "lookup":return JsonSerializer.SerializeToElement(new{entry=q.GetProperty("key").GetString()==recipe.key?recipe:null});
+                case "lookup":
+                    string key=q.GetProperty("key").GetString();
+                    return JsonSerializer.SerializeToElement(new{entry=key==recipe.key?recipe:key==Second?.key?Second:null});
+                case "observe":
+                    string phase=q.GetProperty("phase").GetString();
+                    Observations++;
+                    bool gain=q.GetProperty("key").GetString()==Second?.key;
+                    var frame=new Wire.Display(58,gain?11:3,13,gain?500:phase=="changed"?1000:0,
+                        gain?"5.00":phase=="changed"?"BYPASSED":"ENGAGED");
+                    return JsonSerializer.SerializeToElement(PhaseReading.Read(
+                        Observations<=Delay || (MissingDisplay && phase=="returned")?[]:[new(10,frame)],gain?"58/11":"58/3",9));
                 case "open":return JsonSerializer.SerializeToElement(new{count=1});
                 case "close":Closed=true;return JsonSerializer.SerializeToElement(new{ok=true});
                 case "probe":
@@ -55,7 +70,7 @@ static partial class Checks
             Set("Off");
             var row=new JsonObject{["key"]=recipe.key,["conditional"]=condition,["value"]="Off"};
             var probe=new Probe(this,Simulate,_=>{},()=>Stopped);
-            try{probe.Run(S,P,row,1);}
+            try{probe.Run(S,P,row,1,recipe);}
             catch(InvalidOperationException)when(FailRestore && probe.Unsafe){return row;}
             Check(!FailRestore && !probe.Unsafe && S.Find(P).Value=="Off","Unrestored fixture.");
             return row;
@@ -71,6 +86,46 @@ static partial class Checks
         Check(recipe.target=="58/3" && recipe.layout.Length==9,"Unexpected W2 mapping.");
         Reject(()=>mapper.Call(new{op="probe"}));
         NavigationTests(recipe);
+        var late=new Fixture(recipe){Delay=2};
+        var delayed=late.Test();
+        Check(Results.Valid(delayed) && late.Sent==1 && (int)delayed["beforeMidi"]["extraWaitMs"]==320,
+            "Delayed passive reply caused another change or was ignored.");
+        var silent=new Fixture(recipe){MissingDisplay=true};
+        var unproven=silent.Test();
+        Check(!Results.Valid(unproven) && silent.Sent==0 && silent.Observations==19 &&
+              unproven["reason"].ToString().Contains("no decoded"),"Missing restored display.");
+        var mismatch=new Fixture(recipe){WrongPanel=true};
+        Check(mismatch.Test()["reason"].ToString().Contains("Unexpected#0") && mismatch.Sent==0,"Unapproved layout.");
+        var stale=new Observation(12,new Wire.Display(58,11,13,500,"5.00"));
+        var unrelated=new Observation(13,new Wire.Display(58,12,13,500,"5.00"));
+        var otherOnly=PhaseReading.Read([unrelated,stale],"58/11",12);
+        Check(otherOnly.matches==0 && otherOnly.decoded==1 && !otherOnly.Matches("5.00",false),"Wrong address or stale reply.");
+        var ack=stale with{index=14,frame=stale.frame with{action=3}};
+        var action=PhaseReading.Read([ack,unrelated,stale],"58/11",11);
+        Check(action.Matches("5.00",false) && !action.Matches("5.00",true),"Action cannot stand in for a display.");
+        Recipe RecipeFor(string page,string name,string kind="knob")=>mapper.Call(new{op="lookup",
+            key=$"AMP|5F1 Tweed Champlifier|{page}|{name}|{kind}|0"}).GetProperty("entry").Deserialize<Recipe>();
+        var bypass=RecipeFor("Amp","Bypass","toggle");
+        Check(bypass.layout.Length==3 && RecipeFor("GEQ","62").layout.Length==11 &&
+            RecipeFor("Cab","Level").layout.Length==16,"Unexpected 5F1 reference.");
+        var caseDir=Directory.CreateTempSubdirectory("AM4-bad-feedback-").FullName;
+        try {
+            var sim=new Fixture(bypass){Second=RecipeFor("Amp","Gain"),NoReadback=true,Reports=caseDir};
+            sim.S.Model="5F1 Tweed Champlifier";
+            var updates=new List<Update>();
+            var run=new Scan(caseDir,"3.00","Full",false,sim.Simulate,updates.Add,null,sim,_=>{});
+            Reject(run.Run);
+            string summary=File.ReadAllText(Path.Combine(caseDir,"summary.txt"));
+            Check(sim.Sent==1 && sim.Closed && !sim.CalledTypes && !sim.CalledNext &&
+                summary.Contains("No verified round trip for 2 known addresses") && summary.Contains("Failed 2") &&
+                summary.Contains("Pending 0") && updates.Any(u=>u.Counts?.Contains("Pending 2")==true) &&
+                updates.Any(u=>u.Current?.StartsWith("1/3")==true) &&
+                updates.Any(u=>u.Message?.Contains("No movement exposed by Edit")==true) &&
+                updates.Any(u=>u.Message?.Contains("Missing matching hardware")==true),
+                "Zero-verification run continued or hid an error.");
+            Check(JsonNode.Parse(File.ReadAllText(Path.Combine(caseDir,"verified.json")))["mappings"].AsArray().Count==0,
+                "Unverified candidate exported.");
+        } finally {Directory.Delete(caseDir,true);}
         var f=new Fixture(recipe);
         var row=f.Test();
         Check(f.Sent==1 && f.Steps==3 && Results.Valid(row),"Reversible proof.");
