@@ -1,5 +1,4 @@
 using namespace System.Windows.Automation
-using namespace System.Windows.Forms
 param([int]$ParentId,[switch]$TestOnly,[switch]$Smoke,[switch]$FormTest)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.Windows.Forms
@@ -22,14 +21,14 @@ function Rpc($op,$fields=@{}) {
 }
 function Wait-UI([int]$ms=200) {
     $timer=[Diagnostics.Stopwatch]::StartNew()
-    do { [Application]::DoEvents();Start-Sleep -Milliseconds 20 } while($timer.ElapsedMilliseconds -lt $ms)
+    do { [System.Windows.Forms.Application]::DoEvents();Start-Sleep -Milliseconds 20 } while($timer.ElapsedMilliseconds -lt $ms)
 }
 function Note($text) {
     if($console.TextLength -gt 24000){$console.Clear()}
-    $console.AppendText("$text`r`n");[Application]::DoEvents()
+    $console.AppendText("$text`r`n");[System.Windows.Forms.Application]::DoEvents()
 }
 function Boundary {
-    [Application]::DoEvents()
+    [System.Windows.Forms.Application]::DoEvents()
     while($script:pause -and !$script:stop){Wait-UI 80}
     if(!$ack.Checked){$script:stop=$true}
     if($script:stop){throw 'Stopped at a restoration boundary'}
@@ -64,34 +63,34 @@ function Target-Message($op,$element,[int]$direction=0) {
     $c=$element.Current;$rect=$c.BoundingRectangle
     if($c.ProcessId -ne $script:editLock -or !$c.IsEnabled -or $c.IsOffscreen -or $rect.IsEmpty){throw 'Target unavailable'}
     $x=[int]($rect.Left+$rect.Width/2);$y=[int]($rect.Top+$rect.Height/2)
-    $node=[AutomationElement]::FromPoint([Windows.Point]::new($x,$y))
+    $node=[System.Windows.Automation.AutomationElement]::FromPoint([System.Windows.Point]::new($x,$y))
     $id=($element.GetRuntimeId() -join '.')
     for($h=0;$h -lt 12 -and $node;$h++){
         if(($node.GetRuntimeId() -join '.') -ceq $id){
             [void](Rpc $op @{x=$x;y=$y;direction=$direction;pid=$script:editLock});return
         }
-        $node=[TreeWalker]::RawViewWalker.GetParent($node)
+        $node=[System.Windows.Automation.TreeWalker]::RawViewWalker.GetParent($node)
     }
     throw 'Keep the target visible and unobstructed'
 }
 function Select-Item($e) {
     if($e.Current.ProcessId -ne $script:editLock -or !$e.Current.IsEnabled){throw 'Unconfirmed choice'}
     if($e.Current.IsOffscreen){
-        $scroll=Pattern $e ([ScrollItemPattern]::Pattern)
+        $scroll=Pattern $e ([System.Windows.Automation.ScrollItemPattern]::Pattern)
         if(!$scroll){throw 'Offscreen item has no ScrollItem pattern'}
         $scroll.ScrollIntoView();Wait-UI 90
     }
-    $selection=Pattern $e ([SelectionItemPattern]::Pattern);$invoke=Pattern $e ([InvokePattern]::Pattern)
+    $selection=Pattern $e ([System.Windows.Automation.SelectionItemPattern]::Pattern);$invoke=Pattern $e ([System.Windows.Automation.InvokePattern]::Pattern)
     if($selection){$selection.Select()}elseif($invoke){$invoke.Invoke()}else{throw 'No supported selection pattern'}
 }
 # Reuse the mapper's process-scoped popup enumeration and peer identities.
 function Popup-Rows {
-    $condition=[PropertyCondition]::new([AutomationElement]::ProcessIdProperty,$script:editLock)
-    foreach($win in [AutomationElement]::RootElement.FindAll([TreeScope]::Children,$condition)){
-        foreach($e in $win.FindAll([TreeScope]::Descendants,[Condition]::TrueCondition)){
+    $condition=[System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty,$script:editLock)
+    foreach($win in [System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children,$condition)){
+        foreach($e in $win.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition)){
             try{
                 $c=$e.Current
-                if($c.ControlType -in [ControlType]::ListItem,[ControlType]::MenuItem,[ControlType]::RadioButton,[ControlType]::DataItem,[ControlType]::Button -and $c.Name -and $c.IsEnabled){
+                if($c.ControlType -in [System.Windows.Automation.ControlType]::ListItem,[System.Windows.Automation.ControlType]::MenuItem,[System.Windows.Automation.ControlType]::RadioButton,[System.Windows.Automation.ControlType]::DataItem,[System.Windows.Automation.ControlType]::Button -and $c.Name -and $c.IsEnabled){
                     [pscustomobject]@{id=($e.GetRuntimeId() -join '.');name=$c.Name;node=$e;kind=$c.ControlType}
                 }
             }catch{}
@@ -102,8 +101,8 @@ function Get-Menu($target,[string]$current,[switch]$Block){
     $known=@{};foreach($r in Popup-Rows){$known[$r.id]=1}
     if($Block){Target-Message 'menu' $target}
     else{
-        $expand=Pattern $target ([ExpandCollapsePattern]::Pattern)
-        $invoke=Pattern $target ([InvokePattern]::Pattern)
+        $expand=Pattern $target ([System.Windows.Automation.ExpandCollapsePattern]::Pattern)
+        $invoke=Pattern $target ([System.Windows.Automation.InvokePattern]::Pattern)
         if($expand){$expand.Expand()}elseif($invoke){$invoke.Invoke()}else{throw 'No selector pattern'}
     }
     Wait-UI 380
@@ -115,7 +114,7 @@ function Get-Menu($target,[string]$current,[switch]$Block){
     }
     $match=@($new | Where-Object {$_.name -ceq $current})
     if($match.Count -ne 1){throw 'Current choice was not unique in picker'}
-    $walker=[TreeWalker]::ControlViewWalker
+    $walker=[System.Windows.Automation.TreeWalker]::ControlViewWalker
     $parentId=$walker.GetParent($match[0].node).GetRuntimeId() -join '.'
     return @($new | Where-Object {$_.kind -eq $match[0].kind -and ($walker.GetParent($_.node).GetRuntimeId() -join '.') -ceq $parentId})
 }
@@ -130,7 +129,7 @@ function Section-Buttons {
     foreach($b in $script:navButtons){
         $c=$b.Current;$r=$c.BoundingRectangle
         if(!$c.IsEnabled -or $c.IsOffscreen -or $r.Top -lt $a.Bottom -or $r.Left -gt $a.Left -or $r.Right -le $a.Left){continue}
-        if((Pattern $b ([TogglePattern]::Pattern)) -and (Pattern $b ([InvokePattern]::Pattern))){$b}
+        if((Pattern $b ([System.Windows.Automation.TogglePattern]::Pattern)) -and (Pattern $b ([System.Windows.Automation.InvokePattern]::Pattern))){$b}
     }
 }
 function Select-Page($s,$page) {
@@ -139,7 +138,7 @@ function Select-Page($s,$page) {
     if($now.section -cne $page){
         $tab=@(Section-Buttons | Where-Object {$_.Current.Name -ceq $page})
         if($tab.Count -ne 1){throw "Page unavailable $page"}
-        (Pattern $tab[0] ([InvokePattern]::Pattern)).Invoke();Wait-UI
+        (Pattern $tab[0] ([System.Windows.Automation.InvokePattern]::Pattern)).Invoke();Wait-UI
         $now=Read-Panel
     }
     if($now.section -cne $page -or $now.identity -cne $s.identity -or ($now.model -and $now.model -cne $s.model)){throw 'Page did not settle'}
@@ -151,10 +150,10 @@ function Select-Family($name) {
         # An empty slot may expose a second grid below FX Edit.
         Select-Item $script:tiles[$script:slot];Wait-UI 280
         $s=Read-Panel -Loose
-        $picker=@(foreach($e in $script:editorRoot.FindAll([TreeScope]::Descendants,[Condition]::TrueCondition)){
+        $picker=@(foreach($e in $script:editorRoot.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition)){
             $c=$e.Current
             if($c.IsOffscreen -or !$c.IsEnabled -or $c.BoundingRectangle.Top -lt $script:navAnchor.Bottom){continue}
-            if($c.ControlType -eq [ControlType]::RadioButton -and $c.Name -match '^Grid row [0-9]+ column [0-9]+: *(.+)$'){
+            if($c.ControlType -eq [System.Windows.Automation.ControlType]::RadioButton -and $c.Name -match '^Grid row [0-9]+ column [0-9]+: *(.+)$'){
                 $blockName=Read-BlockName $Matches[1]
                 if($families.Contains($blockName)){[pscustomobject]@{name=$blockName;node=$e}}
             }
@@ -202,7 +201,7 @@ function List-Types($s) {
 }
 function Read-Choices($v) {
     $el=$v.element
-    $children=@($el.FindAll([TreeScope]::Descendants,[Condition]::TrueCondition) | Where-Object {$_.Current.ControlType -eq [ControlType]::ListItem -and $_.Current.IsEnabled})
+    $children=@($el.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition) | Where-Object {$_.Current.ControlType -eq [System.Windows.Automation.ControlType]::ListItem -and $_.Current.IsEnabled})
     if($children.Count){return @($children|ForEach-Object {$_.Current.Name})}
 }
 function Set-Step($v,$step,$restore=$null) {
@@ -226,7 +225,7 @@ function Set-Step($v,$step,$restore=$null) {
             $at=[array]::IndexOf($choices,$v.value)
             if($at -lt 0){throw 'Unknown current enum value'}
             $next=if($restore){$restore.value}else{$choices[[math]::Max(0,[math]::Min($choices.Count-1,($at+$step)))]}
-            $entry=@($v.element.FindAll([TreeScope]::Descendants,[Condition]::TrueCondition) | Where-Object {$_.Current.ControlType -eq [ControlType]::ListItem -and $_.Current.Name -ceq $next})
+            $entry=@($v.element.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition) | Where-Object {$_.Current.ControlType -eq [System.Windows.Automation.ControlType]::ListItem -and $_.Current.Name -ceq $next})
             if($entry.Count -ne 1){throw 'No unique enum selection'}
             Select-Item $entry[0];return
         }
@@ -548,27 +547,27 @@ function Run-Scan($mode) {
     }
 }
 if($TestOnly){return}
-[Application]::EnableVisualStyles()
+[System.Windows.Forms.Application]::EnableVisualStyles()
 [void][IO.Directory]::CreateDirectory($rootDir)
-$form=[Form]::new();$form.Text='AM4 Parameter Mapper   |   Local development test'
-$form.ClientSize=[Drawing.Size]::new(762,604);$form.StartPosition='CenterScreen'
+$form=[System.Windows.Forms.Form]::new();$form.Text='AM4 Parameter Mapper   |   Local development test'
+$form.ClientSize=[System.Drawing.Size]::new(762,604);$form.StartPosition='CenterScreen'
 $form.FormBorderStyle='FixedSingle';$form.MaximizeBox=$false
-$form.Font=[Drawing.Font]::new('Segoe UI',10)
-$form.BackColor=[Drawing.Color]::FromArgb(23,28,36);$form.ForeColor=[Drawing.Color]::White
+$form.Font=[System.Drawing.Font]::new('Segoe UI',10)
+$form.BackColor=[System.Drawing.Color]::FromArgb(23,28,36);$form.ForeColor=[System.Drawing.Color]::White
 function Place($control,$x,$y,$w,$h,$text=''){
     $control.SetBounds($x,$y,$w,$h);$control.Text=$text
     $form.Controls.Add($control);return $control
 }
 function ButtonAt($x,$y,$name,$click){
-    $b=Place ([Button]::new()) $x $y 232 35 $name
-    $b.FlatStyle='Flat';$b.BackColor=[Drawing.Color]::FromArgb(32,65,79)
+    $b=Place ([System.Windows.Forms.Button]::new()) $x $y 232 35 $name
+    $b.FlatStyle='Flat';$b.BackColor=[System.Drawing.Color]::FromArgb(32,65,79)
     $b.Add_Click($click)
 }
-[void](Place ([Label]::new()) 20 14 715 26 'AM4   /   Parameter Mapper     0.2.0      |      Standalone Windows experiment')
-$ack=Place ([CheckBox]::new()) 20 44 715 27 'I have muted all outputs and selected a disposable preset with zero or one block.'
-[void](Place ([Label]::new()) 20 79 125 26 'AM4 firmware')
-$firmware=Place ([TextBox]::new()) 150 76 160 29
-$diagnostics=Place ([CheckBox]::new()) 345 74 385 29 'Capture MIDI locally (500 MB maximum)'
+[void](Place ([System.Windows.Forms.Label]::new()) 20 14 715 26 'AM4   /   Parameter Mapper     0.2.0      |      Standalone Windows experiment')
+$ack=Place ([System.Windows.Forms.CheckBox]::new()) 20 44 715 27 'I have muted all outputs and selected a disposable preset with zero or one block.'
+[void](Place ([System.Windows.Forms.Label]::new()) 20 79 125 26 'AM4 firmware')
+$firmware=Place ([System.Windows.Forms.TextBox]::new()) 150 76 160 29
+$diagnostics=Place ([System.Windows.Forms.CheckBox]::new()) 345 74 385 29 'Capture MIDI locally (500 MB maximum)'
 $diagnostics.Checked=$true
 ButtonAt 20 114 'Start Full Automatic Scan' {Run-Scan 'Full'}
 ButtonAt 265 114 'Scan Selected Block' {Run-Scan 'Block'}
@@ -580,19 +579,19 @@ ButtonAt 20 202 'Pause' {$script:pause=$true;Note 'Pause requested at the next s
 ButtonAt 265 202 'Resume' {if($script:running){$script:pause=$false}else{Run-Scan 'Resume'}}
 ButtonAt 510 202 'Export Verified Mappings' {if(!$script:running -and $script:rows.Count){Export-Results}}
 ButtonAt 20 246 'Open Reports' {Start-Process -FilePath (Join-Path $env:WINDIR 'explorer.exe') -ArgumentList ('"'+$rootDir+'"')}
-[void](Place ([Label]::new()) 20 298 140 24 'All blocks')
-$overall=Place ([ProgressBar]::new()) 159 298 582 19;$overall.Step=1
-[void](Place ([Label]::new()) 20 326 140 24 'Current block')
-$modelBar=Place ([ProgressBar]::new()) 159 326 582 19;$modelBar.Step=1
-$caption=Place ([Label]::new()) 20 359 724 28 'Idle. Keep AM4-Edit visible beside this window.'
-$counts=Place ([Label]::new()) 20 390 724 24 'Verified 0     Failed 0     Unresolved 0'
-$console=Place ([TextBox]::new()) 20 420 722 163
+[void](Place ([System.Windows.Forms.Label]::new()) 20 298 140 24 'All blocks')
+$overall=Place ([System.Windows.Forms.ProgressBar]::new()) 159 298 582 19;$overall.Step=1
+[void](Place ([System.Windows.Forms.Label]::new()) 20 326 140 24 'Current block')
+$modelBar=Place ([System.Windows.Forms.ProgressBar]::new()) 159 326 582 19;$modelBar.Step=1
+$caption=Place ([System.Windows.Forms.Label]::new()) 20 359 724 28 'Idle. Keep AM4-Edit visible beside this window.'
+$counts=Place ([System.Windows.Forms.Label]::new()) 20 390 724 24 'Verified 0     Failed 0     Unresolved 0'
+$console=Place ([System.Windows.Forms.TextBox]::new()) 20 420 722 163
 $console.Multiline=$true;$console.ReadOnly=$true;$console.ScrollBars='Vertical'
 $console.Height=163
 $form.Add_FormClosing({param($sender,$ev)if($script:running){$ev.Cancel=$true;$script:stop=$true;Note 'Stopping. Close again after restoration.'}})
 if($FormTest){$form.Dispose();return}
 if($Smoke){
-    if(@($form.Controls|Where-Object {$_ -is [Button]}).Count -ne 10){throw 'Incorrect action count'}
+    if(@($form.Controls|Where-Object {$_ -is [System.Windows.Forms.Button]}).Count -ne 10){throw 'Incorrect action count'}
     $reply=Rpc 'lookup' @{key='AMP|Shiver Clean|Amp|Bypass|toggle|0'}
     if($reply.entry.target -ne '58/3'){throw 'Mapper did not resolve W2'}
     $form.Dispose()
