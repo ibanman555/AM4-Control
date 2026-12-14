@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
     <AssemblyName>AM4.Editor</AssemblyName>
-    <Version>0.2.54.2</Version>
+    <Version>0.2.54.3</Version>
     <DebugType>none</DebugType>
     <Deterministic>true</Deterministic>
     <AutomaticallyUseReferenceAssemblyPackages>false</AutomaticallyUseReferenceAssemblyPackages>

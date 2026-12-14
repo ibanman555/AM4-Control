@@ -33,7 +33,12 @@ jobs:
         run: |
           try { $s=Get-MpComputerStatus -ErrorAction Stop } catch { Write-Host 'Defender unavailable on this runner. Security hold remains.'; return }
           if (!$s.AntivirusEnabled -or !$s.AMServiceEnabled) { Write-Host 'No active Defender service. Security hold remains.'; return }
+          try {
+            Update-MpSignature -ErrorAction Stop
+            $s=Get-MpComputerStatus -ErrorAction Stop
+          } catch { Write-Host 'Signature refresh unavailable. Checking installed intelligence only.' }
           Write-Host ('Defender version ' + $s.AntivirusSignatureVersion)
+          Write-Host ('Signature age in days ' + $s.AntivirusSignatureAge)
           $since=Get-Date
           foreach ($path in 'dist','build/mapper','build/extracted') {
             $target=(Resolve-Path $path).Path

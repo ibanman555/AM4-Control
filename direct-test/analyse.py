@@ -36,7 +36,9 @@ def sweeps(rx,hz):
             if arm is not None and 0<=(t-arm)*1000/hz<=50:opened=t
             arm=None
         elif opened is not None and k in ((62,2022),(1,2022),(206,63)):
-            yield opened,min(t,opened+hz*.024)
+            # Measure the entire observed interval. Never truncate the
+            # evidence at the very timeout under investigation.
+            yield opened,t
             opened=None
 
 def arrival(r):return r['data'].get('arrival',r['qpc'])
@@ -54,6 +56,14 @@ def run(archive):
     print('Plugin events',dict(Counter(r['event'] for r in p)))
     print('Engine events',dict(Counter(r['evt'] for r in h)))
     print('Motion modes',dict(Counter(r['mode'] for r in groups['motion'])))
+    if groups['hardware_readback']:
+        by_id={r['id']:r for r in groups['pipe_send']}
+        shown=groups['hardware_readback']
+        report('First eligible event to display readback accepted',
+               [r['ms']-by_id[r['id']]['firstEventMs'] for r in shown
+                if r['id'] in by_id and by_id[r['id']].get('firstEventMs') is not None])
+        print('Display sends by source',dict(Counter(r.get('source','editor') for r in groups['display_send'])))
+        print('Editor behind intervals',len(groups['editor_behind']),'readback exits',dict(Counter(r['reason'] for r in groups['readback_end'])))
     print('Dropped lines',groups['stop'][-1].get('dropped') if groups['stop'] else '?',h[-1]['data']['dropped'] if h[-1]['evt']=='stop' else '?')
     # Rechecks use the same turn ID. Keep the original queue metric distinct.
     first={}
@@ -82,6 +92,13 @@ def run(archive):
         if r.get('turnId') is None or not tx.get(r.get('id')):continue
         i=sweep(tx[r['id']][0])
         if i is not None:hits[i].append(r['id'])
+    report('Observed marker interval (uncapped)',[(b-a)*1000/hz for a,b in boundaries])
+    tails=[(cmd,(firstTx-starts[i])*1000/hz,(boundaries[i][1]-firstTx)*1000/hz)
+           for i,cmds in hits.items() for cmd in cmds for firstTx in [tx[cmd][0]]
+           if (firstTx-starts[i])*1000/hz>=24]
+    print('Transmissions after the old 24 ms cutoff and before the end',len(tails))
+    for cmd,elapsed,left in tails[:50]:
+        print(f'  id={cmd} at {elapsed:.3f} ms, {left:.3f} ms remaining')
     print('Native sweep windows',len(starts),'encoder commands beginning inside',sum(map(len,hits.values())))
     pairs=[];last={}
     for c in groups['candidate_response']:
@@ -92,6 +109,12 @@ def run(archive):
         if delay>=0:pairs.append(delay*1000/hz)
     report('Transmit to candidate input by frame order (native clock)',pairs)
     print('Unpaired transmit frames',sum(map(len,tx.values())))
+    for row in groups['stale_turn']:
+        key=row['turnId']
+        first=next((i for i in groups['turn_enqueue'] if i['turnId']==key),None)
+        if first:
+            ticks=first['ticks']+sum(i['ticks'] for i in groups['turn_merge'] if i['turnId']==key)
+            print('Expired turn',key,row.get('name'),ticks,'signed ticks at',row['utc'])
     changes=defaultdict(list);missing=0
     for r in groups['edit_value']:
         k=r.get('block'),r.get('address')
@@ -112,7 +135,11 @@ def run(archive):
         report('Display response interval within same view',[dt for a,dt in gaps])
         long=[(a,dt) for a,dt in gaps if dt>=3000]
         print('Gaps >=3s',len(long),'starting in a sweep with encoder TX',sum(sweep(a) in hits for a,dt in long))
-        for a,dt in long:print('  Gap at %.3f s, %.2f ms, same-sweep command IDs'%((a-h[0]['qpc'])/hz,dt),hits.get(sweep(a),[]))
+        for a,dt in long:
+            print('  Gap at %.3f s, %.2f ms, same-sweep command IDs'%((a-h[0]['qpc'])/hz,dt),hits.get(sweep(a),[]))
+            test=[r for r in candidates if r['index'] in rx and a<arrival(rx[r['index']])<a+dt*hz/1000]
+            if test:
+                print('  Matching write responses during panel gap',len(test),'first',test[0]['text'],'last',test[-1]['text'])
         # Only compare isolated changes. A subsequent detent, reset or navigation
         # closes the window so a different preset cannot appear to confirm one.
         windows=[];render=[];unmatched=0
@@ -126,7 +153,7 @@ def run(archive):
             match=next((r for r in rs if start<=r['ms']<end and norm(r['value'])==norm(c['text']) and 'old' in r),None)
             if not match:unmatched+=1;continue
             windows.append(match['ms']-start)
-            shown=next((r for r in groups['display_send'] if match['ms']<=r['ms']<end and r.get('index')==match['index'] and r.get('name')==match['name'] and norm(r.get('value'))==norm(match['value'])),None)
+            shown=next((r for r in groups['display_send'] if match['ms']<=r['ms']<end and r.get('source')!='hardware' and r.get('index')==match['index'] and r.get('name')==match['name'] and norm(r.get('value'))==norm(match['value'])),None)
             if shown:render.append(shown['ms']-match['ms'])
         report('Isolated response to matching Edit caption',windows)
         report('Observed Edit change to Deck send',render)

@@ -54,7 +54,7 @@ internal sealed partial class Engine
             if (RefreshMarker(frame))
                 Say($"MARK {epoch} {index} {frame.block} {frame.address} {(long)Stopwatch.GetElapsedTime(0,arrival).TotalMicroseconds}");
             if(frame.address<1024 && Wire.Blocks.Contains(frame.block))
-                Say($"RX {epoch} {index} "+JsonSerializer.Serialize(frame));
+                Say($"RX {epoch} {index} {arrival} "+JsonSerializer.Serialize(frame));
         } else if(bytes.Length==2 && bytes[0]==0xC0) Say($"RESET {epoch}");
         else if(bytes.Length>=6 && bytes[0]==240 && bytes[4]==21 && bytes[5]==1 && !Wire.Frame(bytes))
             log.Log("rejected_frame",new{index,epoch});
@@ -71,6 +71,7 @@ internal sealed partial class Engine
         log.Log("command",new{id,epoch,command});
         string status;
         int count=0;
+        long sentAt=0;
         lock(gate){
             bool expired()=>DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()>deadline;
             if(id<=lastId)status="duplicate";
@@ -82,6 +83,7 @@ internal sealed partial class Engine
                     status=Wire.Run(command,b=>{
                         if(stop.IsCancellationRequested || expired() || lost())throw new OperationCanceledException();
                         long start=Stopwatch.GetTimestamp();
+                        sentAt=start;
                         output(b);
                         count++;
                         if(log.Active)log.Log("tx",new{id,epoch,count,start,end=Stopwatch.GetTimestamp(),hex=Convert.ToHexString(b)});
@@ -91,7 +93,7 @@ internal sealed partial class Engine
             }
         }
         log.Log(status=="sent"?"reply":"rejected_command",new{id,epoch,status,count});
-        Say($"REPLY {id} {epoch} {status} {count}");
+        Say($"REPLY {id} {epoch} {status} {count} {sentAt}");
     }
     void Read()
     {
@@ -190,7 +192,7 @@ internal sealed partial class Engine
             try{Directory.CreateDirectory(dir);path=Path.Combine(dir,"engine.jsonl");}catch(Exception){}
         }
         var log=new TraceLog(path);
-        log.Log("start",new{pid=Environment.ProcessId,owner=pid,frequency=Stopwatch.Frequency,version="0.2.54.2",os=Environment.OSVersion.VersionString,arch=System.Runtime.InteropServices.RuntimeInformation.OSArchitecture.ToString()});
+        log.Log("start",new{pid=Environment.ProcessId,owner=pid,frequency=Stopwatch.Frequency,version="0.2.54.3",os=Environment.OSVersion.VersionString,arch=System.Runtime.InteropServices.RuntimeInformation.OSArchitecture.ToString()});
         Say("START "+(log.Active?"log":"quiet"));
         var app=new Engine(log,fixture);
         try { app.Run(parent).GetAwaiter().GetResult(); }

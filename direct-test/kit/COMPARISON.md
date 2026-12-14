@@ -1,4 +1,24 @@
-# Direct Test 0.2.54.2 compared with 0.2.54.1
+# Direct Test 0.2.54.3 compared with 0.2.54.2
+
+This private Windows encoder test remains under security hold. The Direct Test identity, profile, physical MIDI endpoints, parameter catalogs, acceleration curve and original 100 ms turn deadline are unchanged. Keep using the supported version pending clearance. No new Mapper installer is required.
+
+## Encoder freezes
+
+Two recorded AMP refresh gaps exceeded three seconds. Outgoing MIDI and corresponding hardware responses continued while the original plugin waited for Edit to change its caption. Both gaps started during a panel refresh with a write between the last AMP switch and the end of the panel. These writes occurred 25.332 ms and 24.849 ms after the start marker. The earlier 24 ms timer had already expired. The close markers arrived 2.554 ms and 2.440 ms after those writes. Other late writes did not always precede a stall, so timing is a plausible trigger and does not prove the editor's internal cause.
+
+- Wait for the existing end marker before revalidating a turn. A missing marker times out at 40 ms from opening. The longest observed paired refresh was 31.70 ms. Short cycles release as soon as they finish. Neither the MIDI callback nor the transmit thread sleeps.
+- Display exact numeric SET readbacks for the same verified control immediately, including the meter. Require a successful native send, a matching physical value and action, ordered native timestamps, no overlap, a response within 40 ms, and the same live layout, scene, channel and encoder context. There is no protocol transaction ID. These remain associations. Relative turns, switches and ambiguous responses continue to use Edit for their display.
+- Reconcile with live Edit observations independently of the display. A new unrelated Edit value wins. Delayed captions from the last few detents have a 160 ms grace period. A missing confirmation expires after 2.5 seconds from the last readback. The screen cannot update the write cache or send anything. Diagnostics retain the actual Edit reading and report editor_behind separately.
+- Wait for 1.2 seconds of quiet before a background layout scan. If a turn arrives during the scan, the editor helper can abandon it at a checkpoint and keep its previous complete layout. It still validates against live UI Automation before any transmission. Initial discovery, genuine recovery and deliberate navigation remain mandatory. A single blocked UI Automation call cannot be interrupted. Stale input still expires.
+- The offline analyzer measures the full distance between the opening and closing markers instead of truncating evidence at the timeout. It reports late transmissions, matching responses and lost ticks.
+
+## Offline evidence
+
+The previous session contained 290 encoder events. One merged three-tick Bass turn expired while a routine read occupied the worker for 228.57 ms. The read started after only 419 ms of quiet. The new quiet interval would defer that read. A separate timing replay using tests/window.cjs found 9 potential holds across 288 recorded commands, including both suspect writes. These are marker intervals only and exclude the additional identity check. The replay does not predict hardware timing or prove an Edit fix.
+
+The original script and compiled application are preserved at the 0.2.54.2 source revision listed in README.md and in the separate private review archive. This is a new build. The tests do not establish malware clearance, Windows 11 cold-start behavior or hardware acceptance.
+
+## Previous changes in Direct Test 0.2.54.2 from 0.2.54.1
 
 This is an unsigned, private engineering build under security hold. The baseline was preserved locally before edits at 89272b8cc0d32e3205cd2bb6de2f0904c01a27e1 with its source and original SHA-256 checked ZIP. No baseline binary is included.
 

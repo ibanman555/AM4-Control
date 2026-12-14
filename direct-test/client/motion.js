@@ -43,7 +43,11 @@ function motion(clock=now){
       record('edit_value',{index,block,address,name:p.name,old,value:p.value,model:s.model,preset:s.preset,channel:s.channel,scene:s.scene});
     }
   }
-  function receive(frame,index){
+  function sent(id,started){
+    if(!Number.isSafeInteger(started)||started<=0)return;
+    for(const w of pending.values())if(w.id===id)w.started=started;
+  }
+  function receive(frame,index,arrival){
     if(!key||clock()-readyAt<15)return;
     const {block,address,action,value,caption:text}=frame,k=block+'/'+address;
     const t=clock(),sample=samples.get(k),wait=pending.get(k);
@@ -63,6 +67,15 @@ function motion(clock=now){
     // They can seed only when the freshly validated Edit caption also agrees.
     if(action===13 && sample?.following && t-sample.at<110 && sample.value===value)return;
     samples.set(k,{at:t,value,text,action,following});
+    // Only a matching numeric SET response can lead the screen. The native
+    // timestamps order the frame after the send on the same clock. An early
+    // RX, unsolicited frame, nudge, missing send result or overlap stays on
+    // the normal Edit display path. Never expose a requested/predicted value.
+    if(following && action===2 && wait.expect===value && wait.turn &&
+       t-wait.at<40 && Number.isSafeInteger(arrival) && arrival>wait.started &&
+       /^[+−-]?\d/.test(text)){
+      return {turn:wait.turn,key,block,address,text,index,id:wait.id};
+    }
   }
   function expire(){
     for(const [k,w] of pending)if(clock()-w.at>=120){
@@ -96,10 +109,10 @@ function motion(clock=now){
       record('motion',{id,k,ticks,step,expect,mode:action===2?'confirmed':'relative',sampleAge:sample?t-sample.at:null});
     }
     if(prev)record('overlap',{id,k,previous:prev.id,age:t-prev.at});
-    pending.set(k,{id,turnId:turn?.traceId,at:t,remaining,action,expect,overlap:!!prev});
+    pending.set(k,{id,turn:expect!==undefined?turn:null,turnId:turn?.traceId,at:t,remaining,action,expect,overlap:!!prev});
     samples.delete(k);
     return command;
   }
-  return {reset,observe,prepare,receive,expire};
+  return {reset,observe,prepare,sent,receive,expire};
 }
 module.exports={target,accelerate,motion,parse};

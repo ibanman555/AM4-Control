@@ -13,7 +13,7 @@ const pushLabels = ['Channel (-)', 'Channel (+)', 'Scene (-)', 'Scene (+)'];
 const pageCount = 32;
 // Always retain the live Active-Layout checks for each turn and visible sample.
 // Only the expensive unsolicited full layout discovery is deferred by movement.
-const idleLayoutMs=900, motionQuietMs=400;
+const idleLayoutMs=900, motionQuietMs=1200;
 function idleScanDecision({now,nextLayout,lastMotion,hasFeedback,needsRecovery}) {
   if(needsRecovery || !hasFeedback) return now>=nextLayout?'read':'wait';
   if(now>=nextLayout && now-lastMotion>=motionQuietMs)return 'read';
@@ -47,10 +47,10 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
   const steps = [];
   let pendingPreset, running, peekTimer, pendingFeedback, waitingTurn;
   function trace(line){latency.record('detail',{line});}
-  const letters=channels();
+  const letters=channels(),screen=require('./readback').readbacks();
   let status='Initializing MIDI',attempt=0,retryAt=0,retiring,revision=0,workerTimeout;
   function invalidate(reason){
-    revision++;
+    revision++;screen.reset(reason);
     stopFeedback();feedbackView=undefined;
     gainBridge.reset(reason);dials?.reset?.();
     for(let i=queue.length-1;i>=0;i--)if(['turn','peek','toggleBypass'].includes(queue[i].op))queue.splice(i,1);
@@ -115,6 +115,11 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
   let worker, busy = false, last, signature, readGap, enabled=true;
   const readGraceMs=1200;
   const dials=makeDials?.(gainBridge,()=>{for(const [c,v] of visible) paint(c,v);});
+  gainBridge.onReadback?.(sample=>{
+    const c=sample.turn.context,v=visible.get(c);
+    if(!enabled || readGap || pendingPreset || steps.length || activeTypePress(v))return;
+    if(screen.accept(sample,last,v,revision))paint(c,v);
+  });
   function send(event, device, context, payload) {
     if(host.readyState===undefined || host.readyState===1)host.send(JSON.stringify({event, device, context, payload}));
   }
@@ -157,7 +162,8 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
       const title=name==='—' || Object.hasOwn(symbols,name) ? '' : name;
       if(view.title!==title){send('setTitle',device,c,{title});view.title=title;}
     } else if (role === 'param') {
-      const p = s?.params[4*page + col];
+      const raw = s?.params[4*page + col];
+      const p = screen.shown(c,view,s,raw);
       if(view.gain && (!p || p.name!=='Gain' || s?.slots[s.selected]!=='AMP')){
         const info={caption:'AMP Gain',value:enabled?'Select Amp':status,indicator:{value:0,enabled:false}};
         if(view.feedback!==JSON.stringify(info)){send('setFeedback',device,c,info);view.feedback=JSON.stringify(info);}
@@ -191,7 +197,7 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
         else feedback.value=view.problem.text;
       }
       const encoded=JSON.stringify(feedback);
-      if(encoded!==view.feedback){send('setFeedback',device,c,feedback);view.feedback=encoded;latency.record('display_send',{context:c,name:p?.name,value:feedback.value,rawValue:p?.value,preset:s?.preset,identity:s?.identity,model:s?.model,section:s?.section,index:4*page+col,meter:feedback.indicator?.value});}
+      if(encoded!==view.feedback){send('setFeedback',device,c,feedback);view.feedback=encoded;latency.record('display_send',{context:c,name:p?.name,value:feedback.value,rawValue:raw?.value,source:p===raw?'editor':'hardware',preset:s?.preset,identity:s?.identity,model:s?.model,section:s?.section,index:4*page+col,meter:feedback.indicator?.value});}
     }
   }
   function refresh(s) {
@@ -252,6 +258,14 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
       model:last.model,identity:last.identity,section:last.section,preset:last.preset}:undefined;
   }
   function pump(idleCommand) {
+    // Only interrupt a background audit. The worker discards its partial
+    // scan, replies once and validates the queued turn against live peers.
+    if(busy && enabled && worker && running?.idleScan && !running.yieldRequested &&
+       queue.some(q=>q.op==='turn')){
+      running.yieldRequested=true;
+      latency.record('layout_interrupt',{workerId:running.traceWorkerId});
+      worker.stdin.write('{"op":"yield"}\n');
+    }
     if (!enabled || !visible.size || busy || retiring || monotonic()<retryAt) return;
     for(let i=queue.length-1;i>=0;i--){
       const q=queue[i];
@@ -315,6 +329,13 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
           }
           latency.record('worker_reply',{validationMs:state.validationMs,workerId:running?.traceWorkerId,op:running?.op,turnId:running?.traceId,elapsedMs:latency.now()-running?.traceStart,queue:queue.length,fast:state.fastRead,validated:!!state.turnTicks,samples:state.samples?.map(p=>({index:p.index,value:p.value,enabled:p.enabled})),value:state.params?.[running?.index]?.value,hint:state.hint});
           delete state.validationMs;
+          if(state.yielded){
+            if(!running?.idleScan||!running.yieldRequested)throw Error('unexpected layout interruption');
+            latency.record('layout_yielded',{workerId:running.traceWorkerId,elapsedMs:latency.now()-running.traceStart});
+            nextLayout=0;busy=false;
+            if(queue.length)pump();
+            return;
+          }
           if(running?.op==='visibleFeedback'){
             if(feedbackView && running.generation===generation){
               let availabilityChanged=false;
@@ -459,7 +480,12 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
   }
   let nextLayout=0;
   const timer=setInterval(()=>{
-    if(!enabled || busy || !visible.size)return;
+    if(!enabled || !visible.size)return;
+    screen.poll(c=>{
+      const v=visible.get(c);
+      if(v)paint(c,v);else screen.discard(c,'gone');
+    });
+    if(busy)return;
     if(queue.length){pump();return;}
     const now=monotonic();
     const hasFeedback=!!feedbackView;
@@ -468,7 +494,7 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
       nextLayout=now+(hasFeedback&&!readGap?idleLayoutMs:450);
       deferLogged=false;
       latency.record('layout_scan',{reason:hasFeedback&&!readGap?'idle':'recovery-or-discovery',quietMs:Number.isFinite(lastMotion)?now-lastMotion:null});
-      pump({op:'read'});
+      pump({op:'read',idleScan:hasFeedback&&!readGap});
     } else if(decision==='feedback'){
       if(now>=nextLayout&&!deferLogged){deferLogged=true;latency.record('layout_deferred',{quietMs:now-lastMotion});}
       pump(feedbackView);
@@ -494,7 +520,7 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
   }
   function armTypePress(context,v,press){
     if(readGap || typePresses.get(context)!==press || visible.get(context)!==v || !sameTypeTarget(press))return false;
-    press.armed=true;stopFeedback();
+    press.armed=true;stopFeedback();screen.reset('TYPE');
     // No hidden parameter adjustments should be applied while TYPE mode is visible.
     for(let i=queue.length-1;i>=0;i--)if(queue[i].op==='turn' && visible.get(queue[i].context)?.device===v.device)queue.splice(i,1);
     paintTypeDevice(v.device);return true;
@@ -561,9 +587,9 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
       send('setTitle',device,context,{title:'Back'});
     }
     if (!['param','slot'].includes(role)) return true;
-    if (event==='willDisappear') { trace('diagnostic view disappear role='+role+' page='+visible.get(context)?.page+' col='+visible.get(context)?.col);typeExitDown.delete(context);clearTimeout(blockPresses.get(context)?.timer);blockPresses.delete(context);const endedType=clearTypePress(context);visible.delete(context);if(endedType?.armed)paintTypeDevice(device); locateControls(); if (!visible.size) { steps.length=0; pendingPreset=undefined; gainBridge?.watch(false); } }
+    if (event==='willDisappear') { screen.discard(context,'gone');trace('diagnostic view disappear role='+role+' page='+visible.get(context)?.page+' col='+visible.get(context)?.col);typeExitDown.delete(context);clearTimeout(blockPresses.get(context)?.timer);blockPresses.delete(context);const endedType=clearTypePress(context);visible.delete(context);if(endedType?.armed)paintTypeDevice(device); locateControls(); if (!visible.size) { steps.length=0; pendingPreset=undefined; gainBridge?.watch(false); } }
     if (event==='willAppear') {
-      typeExitDown.delete(context);clearTimeout(blockPresses.get(context)?.timer);blockPresses.delete(context);const endedType=clearTypePress(context);if(endedType?.armed)paintTypeDevice(device);
+      screen.discard(context,'new context');typeExitDown.delete(context);clearTimeout(blockPresses.get(context)?.timer);blockPresses.delete(context);const endedType=clearTypePress(context);if(endedType?.armed)paintTypeDevice(device);
       const col=gain?0:payload.coordinates?.column, page=gain?0:payload.settings?.page;
       if (!Number.isInteger(col)||col<0||col>3||!Number.isInteger(page)||page<0||page>=pageCount) return true;
       if (role==='param') {
@@ -704,7 +730,7 @@ function blockView(host, pluginUUID, gainBridge, makeDials) {
   }
   function setEnabled(value){
     if(enabled===value)return;
-    enabled=value;stopFeedback();feedbackView=undefined;queue.length=0;steps.length=0;pendingPreset=waitingTurn=undefined;
+    enabled=value;screen.reset('connection');stopFeedback();feedbackView=undefined;queue.length=0;steps.length=0;pendingPreset=waitingTurn=undefined;
     for(const p of tunerPresses.values())clearTimeout(p.timer);tunerPresses.clear();
     for(const p of blockPresses.values())clearTimeout(p.timer);blockPresses.clear();
     for(const c of typePresses.keys())clearTypePress(c);typeExitDown.clear();

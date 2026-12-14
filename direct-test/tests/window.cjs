@@ -1,7 +1,7 @@
 // Developer-only offline trace replay. Input stays local. No MIDI or UIA.
 // Model a turn at the first native TX. Retries, IPC delay, additional UIA
 // cost and changes to subsequent device behavior are deliberately excluded.
-const {refreshWindow}=require('../client/refresh');
+const {refreshWindow,fallbackMs}=require('../client/refresh');
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const rows=fs.readFileSync(process.argv[2],'utf8').trim().split(/\r?\n/).map(s=>JSON.parse(s));
 const {frequency}=rows[0].data, origin=rows[0].qpc;
@@ -20,7 +20,7 @@ for(const {evt,d,t} of events){
   }
 }
 assert.equal(active,0,'incomplete/missing marker in historical data');
-assert.ok(holds.every(([,delta])=>delta>=0&&delta<=24));
+assert.ok(holds.every(([,delta])=>delta>=0&&delta<=fallbackMs));
 const costs=holds.map(x=>x[1]).sort((a,b)=>a-b);
 console.log('Original commands',commands.size,'shift candidates',costs.length,'unaffected',commands.size-costs.length);
 console.log('Marker interval remaining, ms',JSON.stringify({median:(costs[Math.floor(costs.length/2)]+costs[Math.floor((costs.length-1)/2)])/2,p95:costs[Math.ceil(costs.length*.95)-1],max:costs.at(-1)}));

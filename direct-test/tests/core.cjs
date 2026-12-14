@@ -149,11 +149,13 @@ test('idle policy boundary conditions and accessible target recovery',()=>{
   const b={now:1000,nextLayout:900,lastMotion:995,hasFeedback:true,needsRecovery:false};
   assert.equal(f(b),'feedback');
   assert.equal(f({...b,lastMotion:601}),'feedback');
-  assert.equal(f({...b,lastMotion:600}),'read');
+  assert.equal(f({...b,lastMotion:581}),'feedback'); // the observed 419 ms pause
+  assert.equal(f({...b,lastMotion:-199}),'feedback');
+  assert.equal(f({...b,lastMotion:-200}),'read');
   assert.equal(f({...b,hasFeedback:false}),'read');
   assert.equal(f({...b,needsRecovery:true}),'read');
   assert.equal(f({...b,nextLayout:1100,hasFeedback:false}),'wait');
-  assert.equal(f({...b,nextLayout:1100,lastMotion:0}),'feedback');
+  assert.equal(f({...b,nextLayout:1100,lastMotion:-500}),'feedback');
 });
 test('effect catalog parity, exact Pitch restrictions and disabled/empty safeguards',()=>{
   const baseline=require('../../streamdeck/com.ibanman555.am4-control-response-test.sdPlugin/direct.js');
@@ -182,9 +184,9 @@ test('only first paired display markers gate a turn, missed end times out, reset
   w.mark(9,206,2022,30000);assert.equal(check(),false);
   w.mark(10,2,2022,31000);w.mark(11,206,2022,35000);
   assert.ok(check());w.reset();await sleep(40);assert.equal(n,1);
-  w.mark(1,2,2022,1000);w.mark(2,206,2022,2000);t+=24;assert.equal(check(),false);
+  w.mark(1,2,2022,1000);w.mark(2,206,2022,2000);t+=40;assert.equal(check(),false);
   w.mark(3,2,2022,30000);w.mark(4,206,2022,32000);
-  assert.ok(check());await sleep(45);assert.equal(n,2);assert.equal(log.at(-1).reason,'timeout');
+  assert.ok(check());await sleep(70);assert.equal(n,2);assert.equal(log.at(-1).reason,'timeout');
   w.mark(5,62,2022,60000);assert.equal(n,2);
 });
 test('deferred turn checks identity again, keeps direction order, cancels on navigation and USB removal',()=>{
@@ -277,4 +279,111 @@ test('W2 Shiver Clean Bypass both directions, pending retries and one wire toggl
   p.value='Unknown';assert.equal(d.turn(s,p,1),'unconfirmed');
   s.slots[0]='DRV';s.identity=s.slotLabels[0]='Drive 1A';s.model='NoAmp Bass Pre';
   assert.equal(d.turn(s,{name:'Drive',kind:'knob'},1),'unmapped');
+});
+
+test('both AMP freezes fall outside 24 ms but before the panel close',()=>{
+  const {refreshWindow}=load('refresh');
+  for(const [id,elapsed,left] of [[29,25.332,2.554],[260,24.849,2.440],[231,29.491,2.206]]){
+    let t=0,rechecks=0;
+    const gate=refreshWindow(()=>t,()=>{});
+    gate.mark(1,2,2022,0);gate.mark(2,1,2022,1000);gate.mark(3,206,2022,2000);
+    t=elapsed;
+    assert.equal(gate.wait(id,()=>rechecks++),true);
+    gate.mark(4,1,151,Math.floor((t+2.1)*1000));assert.equal(rechecks,0);
+    t+=left;
+    gate.mark(5,62,2022,Math.floor((t+2)*1000));
+    assert.equal(rechecks,1);
+    assert.equal(gate.wait(id+1,()=>assert.fail()),false);
+  }
+});
+test('exact readback needs a native send and a later matching response, never a passive, early, relative or ambiguous value',()=>{
+  const s=state(),turn={value:'5.00',index:0,id:'x0',traceId:21};
+  function run(opts={}){
+    let t=0;const m=motion(()=>t);m.observe(s);t=20;
+    const rx={block:58,address:11,value:500,caption:'5.00',action:13};
+    if(!opts.nudge)assert.equal(m.receive(rx,1,1000),undefined);
+    t=30;
+    const cmd=m.prepare('TURN 1',1,turn);
+    assert.equal(cmd,opts.nudge?'DIRECT 58 11 3 1':'SET 11 501');
+    if(!opts.noSend)m.sent(1,1100);
+    if(opts.overlap)m.prepare('TURN 1',2,turn);
+    if(opts.reset)m.reset('usb');
+    t+=opts.delay||2;
+    return m.receive({...rx,action:2,value:501,caption:'5.01',...opts.frame},2,opts.arrival||1200);
+  }
+  assert.equal(run().text,'5.01');
+  for(const o of [{arrival:1099},{arrival:1100},{noSend:true},{reset:true},{delay:41},{frame:{value:500}},
+    {nudge:true,frame:{action:3}},{frame:{address:12}},{frame:{block:54}},{frame:{action:13}},
+    {frame:{caption:''}},{overlap:true}])assert.equal(run(o),undefined,JSON.stringify(o));
+});
+test('display-only samples reconcile with Edit and expire without seeding writes or hiding a real change',()=>{
+  let t=0;const log=[],r=load('readback').readbacks(()=>t,(tag,row)=>log.push({tag,row}));
+  const s=state(),v={token:1,role:'param',page:0,col:0},q={id:'x0',name:'Gain',context:'knob',token:1,index:0,revision:4,traceId:1};
+  const sample={turn:q,id:1,key:load('motion').target(s),block:58,address:11,text:'5.10'};
+  const accept=(patch={})=>r.accept({...sample,...patch},s,v,4);
+  const show=()=>r.shown('knob',v,s,s.params[0]).value;
+  assert.ok(accept());assert.equal(show(),'5.10');assert.equal(s.params[0].value,'5.00');
+  t=52;assert.ok(accept({text:'5.20'}));
+  s.params[0].value='5.10';assert.equal(show(),'5.20');
+  s.params[0].value='5.20';assert.equal(show(),'5.20');assert.equal(log.at(-1).row.reason,'caught up');
+  assert.ok(accept());s.params[0].value='2.00';assert.equal(show(),'2.00');
+  assert.ok(accept());t+=350;r.poll(show);assert.ok(log.some(e=>e.tag==='editor_behind'));
+  t+=2200;r.poll(show);assert.equal(show(),'2.00');
+  assert.ok(accept());s.scene='S2';assert.equal(show(),'2.00');assert.equal(accept(),false);
+  s.scene='S1';assert.equal(accept({address:12}),false);
+  assert.equal(accept({turn:{...q,token:2}}),false);
+  assert.equal(accept({turn:{...q,revision:3}}),false);
+  assert.ok(accept());r.reset('program');assert.equal(show(),'2.00');
+});
+test('idle audit yields to a turn, live readback paints the knob and meter, new turns still validate against Edit',async()=>{
+  process.env.SystemRoot||='Windows';
+  const writes=[],requests=[],deck=[],child=new EventEmitter(),launch=cp.spawn;
+  child.stdout=new PassThrough();child.stdin=new EventEmitter();
+  child.stdin.write=x=>requests.push(JSON.parse(x));child.kill=()=>child.killed=true;
+  cp.spawn=()=>child;
+  delete require.cache[require.resolve(path.join(dir,'blocks.js'))];
+  const {blockView}=load('blocks');cp.spawn=launch;
+  let cb;
+  const b={send:c=>{writes.push(c);return true;},observe(){},reset(){},watch(){},status:()=>'connected',onReadback:f=>cb=f};
+  const v=blockView({send:m=>deck.push(JSON.parse(m))},'test',b,directDials);
+  const send=(...args)=>v.handle(ev(...args));
+  const reply=m=>child.stdout.write(JSON.stringify(m)+'\n');
+  try{
+    send('param','willAppear');ready(child);reply(state());
+    for(let i=0;i<20&&requests.length===1;i++)await sleep(5);
+    assert.equal(requests.at(-1).idleScan,true);
+    send('param','dialRotate');assert.equal(requests.at(-1).op,'yield');
+    const n=requests.length;send('param','dialRotate');assert.equal(requests.length,n);
+    reply({yielded:true});const turn=requests.at(-1);
+    assert.equal(turn.op,'turn');assert.equal(turn.ticks,2);assert.equal(writes.length,0);
+    reply({...state(),turnIndex:0,turnTicks:2,fastRead:true});
+    assert.deepEqual(writes,['TURN 2']);
+    cb({turn,key:load('motion').target(state()),block:58,address:11,text:'6.57',id:4,index:801});
+    assert.equal(deck.at(-1).payload.value,'6.57');assert.equal(deck.at(-1).payload.indicator.value,66);
+    send('param','dialRotate',0,0,-1);assert.equal(requests.at(-1).op,'turn');
+    reply({...state(),turnIndex:0,turnTicks:-1,fastRead:true,scene:'S3'});
+    assert.equal(writes.length,1);assert.equal(deck.at(-1).payload.value,'5.00');
+  }finally{v.close();}
+});
+test('production IPC readback requires an in-order native response on the active USB generation',async()=>{
+  const child=new EventEmitter();
+  child.stdout=new PassThrough();child.stdin=new PassThrough();child.pid=123;
+  const b=load('managed').embedded(()=>{},()=>child,true);
+  const line=s=>child.stdout.write(s+'\n'), samples=[];
+  const rx=(epoch,i,t,action,value)=>line('RX '+epoch+' '+i+' '+t+' '+JSON.stringify(
+    {action,block:58,address:11,value,caption:(value/100).toFixed(2)}));
+  b.onReadback(s=>samples.push(s));
+  try{
+    b.start();line('ONLINE 1');b.observe(state());
+    await sleep(25);
+    rx(1,1,100,13,500);
+    const turn={traceId:1,value:'5.00',traceFirstMs:log.now()};
+    assert.ok(log.withTurn(turn,()=>b.send('TURN 1')));
+    assert.match(child.stdin.read().toString(),/ SET 11 501/);
+    line('REPLY 1 1 sent 1 130');
+    rx(2,2,162,2,501);assert.equal(samples.length,0);
+    rx(1,3,170,2,501);assert.equal(samples.length,1);assert.equal(samples[0].text,'5.01');
+    rx(1,4,180,2,501);assert.equal(samples.length,1);
+    line('OFFLINE 1');rx(1,5,190,2,501);assert.equal(samples.length,1);
+  }finally{b.close();child.emit('close',0);}
 });

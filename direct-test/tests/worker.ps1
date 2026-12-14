@@ -30,3 +30,23 @@ try {
     $env:LOCALAPPDATA=$prior
     if(Test-Path $demo){Remove-Item $demo -Recurse -Force}
 }
+# Run the shipped PS 5.1 interruption path without an attached editor.
+& {
+    . "$plugin\editor.ps1" -Mapper
+    $saved=[Console]::In
+    $script:modelElement='original model'
+    $script:layout=@{preset=89}
+    $script:items=@('prior')
+    try {
+        [Console]::SetIn([IO.StringReader]::new("{`"op`":`"yield`"}`n{`"op`":`"turn`"}`n"))
+        $pending=[AM4EditorInput]::ReadAhead()
+        if (!$pending.Wait(3000)) {throw 'Idle preemption input stalled'}
+        $r=Snapshot -Ahead $pending
+        if (!$r.yielded -or $script:modelElement -ne 'original model' -or $script:items[0] -ne 'prior' -or $script:layout.preset -ne 89) {
+            throw 'Interrupted scan changed the live layout'
+        }
+        if (($pending.GetAwaiter().GetResult() | ConvertFrom-Json).op -ne 'yield') {throw 'Lost interrupt'}
+        if (([Console]::ReadLine() | ConvertFrom-Json).op -ne 'turn') {throw 'Lost turn'}
+    } finally { [Console]::SetIn($saved) }
+}
+Write-Output 'PASS idle scan interruption, one-line read ahead, live layout preserved and next command intact'

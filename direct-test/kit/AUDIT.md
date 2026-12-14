@@ -4,7 +4,7 @@ The automated audit uses the 0.2.53 production files verified against baseline.j
 
 | Evidence category | Controls |
 | --- | ---: |
-| Verified on physical 0.2.54.2 hardware | 0 |
+| Verified on physical 0.2.54.3 hardware | 0 |
 | Observed communication or targeting failure on 0.2.54.1 | 7 |
 | Mapped, still unverified | 13,581 |
 | Unmapped | 127 |

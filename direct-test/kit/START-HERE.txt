@@ -1,4 +1,4 @@
-AM4 Control Direct Test 0.2.54.2   |   Windows x64   |   Private evaluation
+AM4 Control Direct Test 0.2.54.3   |   Windows x64   |   Private evaluation
 
 SECURITY HOLD. The previous 0.2.54.1 ZIP triggered a reported Trojan alert.
 Keep it quarantined. Do not run this unsigned replacement until independent
@@ -13,7 +13,7 @@ After clearance
    testing. Leave any loopbacks in place. A fresh PC needs no extra router,
    loopback, MIDI Tools, standalone .NET runtime, startup task or setup script.
 3. Keep AM4-Edit on AM4 MIDI In and AM4 MIDI Out. Show FX Edit.
-4. Extract this ZIP. Install AM4-Control-Direct-Test-0.2.54.2.streamDeckPlugin
+4. Extract this ZIP. Install AM4-Control-Direct-Test-0.2.54.3.streamDeckPlugin
    with Stream Deck. It updates Direct Test only. Accept the Direct Test
    profile and place Open AM4 Control Direct Test on an unused key.
 5. Open the test profile. Wait for the parameter values. Use Back to stop.
@@ -22,4 +22,5 @@ After clearance
    on your desktop after Back. Nothing is uploaded. Logging-Off.cmd and
    Logging-On.cmd take effect on the next session.
 
+For the encoder freeze changes and limitations, see COMPARISON.md.
 The mapper is separate. It is never required to use the plugin.

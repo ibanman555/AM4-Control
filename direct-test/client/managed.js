@@ -9,6 +9,7 @@ const roles=new Set(['param','slot','back','preset-up','preset-down','tuner','ga
 function embedded(onState,launch=spawn,fixture=false){
   let wanted=false,child,stopping=false,epoch=0,sequence=0,state='inactive',timer,closing=false;
   const pending=new Map(),cache=motion(),refresh=refreshWindow();
+  let onReadback;
   function status(next){
     if(next===state)return;
     state=next;
@@ -27,7 +28,10 @@ function embedded(onState,launch=spawn,fixture=false){
     if(tag==='RESET'&&epoch===+a){refresh.reset();cache.reset('physical preset');onState('reset');}
     if(tag==='MARK'&&epoch===+a&&epoch)refresh.mark(+b,+c,+d,+us);
     if(tag==='RX'&&epoch===+a && epoch){
-      try{cache.receive(JSON.parse(s.slice(s.indexOf('{'))),+b);}
+      try{
+        const sample=cache.receive(JSON.parse(s.slice(s.indexOf('{'))),+b,+c);
+        if(sample)onReadback?.(sample);
+      }
       catch{log.record('rejected_rx',{seq:b});}
     }
     if(tag==='REPLY'){
@@ -36,6 +40,7 @@ function embedded(onState,launch=spawn,fixture=false){
       pending.delete(+a);
       log.record('pipe_reply',{...item,status:c,count:+d,elapsedMs:log.now()-item.sentMs});
       if(c!=='sent')cache.reset('transport '+c);
+      else if(+d===1)cache.sent(+a,+us);
     }
   }
   function start(){
@@ -94,7 +99,7 @@ function embedded(onState,launch=spawn,fixture=false){
       if(child&&!stopping)child.kill();
     }
   },60);watch.unref();
-  return {start,stop,status:()=>state,send,waitForRefresh:refresh.wait,observe:cache.observe,reset:cache.reset,watch(){},
+  return {start,stop,onReadback(fn){onReadback=fn;},status:()=>state,send,waitForRefresh:refresh.wait,observe:cache.observe,reset:cache.reset,watch(){},
     close(){clearInterval(watch);stop();}};
 }
 function manager(blocks,engine){

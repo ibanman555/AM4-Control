@@ -31,7 +31,7 @@ function start(enabled,folder=base){
     const current=fs.createWriteStream(path.join(folder,'plugin.jsonl'),{flags:'w'});
     stream=current;seq=used=dropped=0;busy=false;
     current.on('error',()=>{if(current===stream){stream=undefined;lines=[];}});
-    record('start',{pid:process.pid,version:'0.2.54.2',timeOrigin:performance.timeOrigin});
+    record('start',{pid:process.pid,version:'0.2.54.3',timeOrigin:performance.timeOrigin});
   }catch{}
 }
 const timer=setInterval(flush,100);timer.unref();

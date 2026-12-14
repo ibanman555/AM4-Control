@@ -1,6 +1,8 @@
-# AM4 Control Direct Test 0.2.54.2
+# AM4 Control Direct Test 0.2.54.3
 
 **Security hold.** A user reported a Microsoft Defender Trojan detection on the complete 0.2.54.1 Windows ZIP. Keep that package quarantined. The specific detection is unresolved. This branch is for source review and tests. It has no release or artifact publishing step. No production installer, router, README or website is changed.
+
+The 0.2.54.3 change is specific to encoder freezes. See kit/COMPARISON.md. The source at dea0ce6594f98ab284811b9f96b9179cf89d54a3 remains the 0.2.54.2 baseline. The standalone mapper is built for regression testing only. There is no new mapper release.
 
 Only use a reviewed build after clearance. Direct Test keeps the 0.2.54.1 experimental identity and its separate profile. It starts a private Windows MIDI engine with the profile, reads AM4-Edit through its accessibility interface and releases the engine on Back. The independent Mapper uses its own folder and local reports. It cannot be run alongside an active Direct Test profile or Bridge.
 

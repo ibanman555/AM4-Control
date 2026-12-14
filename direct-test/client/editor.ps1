@@ -164,21 +164,27 @@ function Merge-ParameterSlots($fresh,$panelKey) {
     }
     return $result
 }
-function Snapshot {
+function Snapshot($Ahead=$null) {
+    # Only the optional idle pass is interruptible. Stage all live peers in
+    # locals until discovery completes, so a cancelled scan cannot mix layouts.
+    if ($Ahead -and $Ahead.IsCompleted) { return @{yielded=$true} }
     $proc = @(Get-Process -Name 'AM4-Edit','AM4 Edit','AM4-Editor','AM4-Edit-x64' -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0)
     if ($proc.Count -ne 1) { throw 'Open AM4-Edit' }
-    $script:editHandle=$proc[0].MainWindowHandle
-    $root=[AutomationElement]::FromHandle($script:editHandle)
+    $editHandle=$proc[0].MainWindowHandle
+    $root=[AutomationElement]::FromHandle($editHandle)
+    if ($Ahead -and $Ahead.IsCompleted) { return @{yielded=$true} }
     $cache.Push()
     try { $nodes=$root.FindAll([TreeScope]::Descendants,[Condition]::TrueCondition) }
     finally { $cache.Pop() }
-    $script:presetElement=$null
-    $script:modelElement=$null
-    $script:typeElement=$null
-    $script:typeCandidates=@()
-    $script:typeLabelElement=$null
+    if ($Ahead -and $Ahead.IsCompleted) { return @{yielded=$true} }
+    $presetElement=$null
+    $modelElement=$null
+    $typeElement=$null
+    $typeCandidates=@()
+    $typeLabelElement=$null
     if ($Inspect) {
         foreach ($e in $nodes) {
+            if ($Ahead -and $Ahead.IsCompleted) { return @{yielded=$true} }
             $c=$e.Cached
             if (!$c.IsOffscreen) {
                 [Console]::WriteLine(('{0} | {1} | {2} | {3}' -f $c.ControlType.ProgrammaticName,$c.Name,$c.BoundingRectangle,(($e.GetSupportedPatterns() | ForEach-Object ProgrammaticName) -join ', ')))
@@ -200,13 +206,14 @@ function Snapshot {
     $gridRows=@()
     $knownModel=$null; $knownElement=$null
     foreach ($e in $nodes) {
+        if ($Ahead -and $Ahead.IsCompleted) { return @{yielded=$true} }
         $n=$e.Cached.Name
         if ($e.Cached.IsOffscreen) { continue }
         if ($e.Cached.ControlType -eq [ControlType]::Edit -and $n -cmatch '^([A-Z])([1-4]):$') {
-            $script:presetElement=$e
+            $presetElement=$e
             $preset=4*([int][char]$Matches[1]-65)+[int]$Matches[2]-1
         }
-        if ($n -ceq 'TYPE' -and $e.Cached.ControlType -eq [ControlType]::Text) { $typeLabel=$e.Cached.BoundingRectangle; $script:typeLabelElement=$e }
+        if ($n -ceq 'TYPE' -and $e.Cached.ControlType -eq [ControlType]::Text) { $typeLabel=$e.Cached.BoundingRectangle; $typeLabelElement=$e }
         if ($n -and $e.Cached.ControlType -eq [ControlType]::Button) {
             $namedButtons+=$e
             if ($ampMap.PSObject.Properties[$n]) { $knownModel=$n; $knownElement=$e }
@@ -220,6 +227,7 @@ function Snapshot {
     }
     # The empty-slot picker has its own grid below the FX Edit tab.
     foreach ($e in $gridRows) {
+        if ($Ahead -and $Ahead.IsCompleted) { return @{yielded=$true} }
         if (!$anchor -or $e.Cached.BoundingRectangle.Bottom -gt $anchor.Top) { continue }
         $n=$e.Cached.Name
         if ($n -notmatch '^Grid row 0 column ([0-3]):\s*(.*)$') { continue }
@@ -233,6 +241,7 @@ function Snapshot {
     }
     $typeDiagnostic='TYPE label missing'
     if ($typeLabel -and !$typeLabel.IsEmpty) {
+        if ($Ahead -and $Ahead.IsCompleted) { return @{yielded=$true} }
         # Pair the label with the model button immediately below it. UIA bounds
         # can differ by DPI and by the editor's window size.
         $candidates=@($namedButtons | Where-Object {
@@ -245,7 +254,7 @@ function Snapshot {
         $typeDiagnostic='TYPE model button missing'
         if ($candidates.Count -eq 1) {
             $candidate=$candidates[0]
-            $model=$candidate.Cached.Name; $script:modelElement=$candidate
+            $model=$candidate.Cached.Name; $modelElement=$candidate
             $cr=$candidate.Cached.BoundingRectangle
             # The model button may acquire a new runtime ID after a model change.
             # Discover its small focusable Custom ancestor on each fresh read.
@@ -262,7 +271,7 @@ function Snapshot {
             $header=Get-TypeHeader $containers $typeLabel $cr
             if (!$candidate.Cached.IsEnabled) { $typeDiagnostic='TYPE button disabled' }
             elseif ($header) {
-                $script:typeCandidates=@($containers)
+                $typeCandidates=@($containers)
                 # A unique structural ancestor helps distinguish peers, but
                 # the model button can expose Invoke without it.
                 try {
@@ -271,15 +280,15 @@ function Snapshot {
                         $parent=[TreeWalker]::RawViewWalker.GetParent($parent)
                         if (!$parent) { break }
                         $id=$parent.GetRuntimeId() -join '.'
-                        if (@($containers | Where-Object { ($_.GetRuntimeId() -join '.') -eq $id }).Count -eq 1) { $script:typeElement=$parent;break }
+                        if (@($containers | Where-Object { ($_.GetRuntimeId() -join '.') -eq $id }).Count -eq 1) { $typeElement=$parent;break }
                     }
                 } catch { }
-                if (!$script:typeElement -and $containers.Count -eq 1) { $script:typeElement=$containers[0] }
+                if (!$typeElement -and $containers.Count -eq 1) { $typeElement=$containers[0] }
                 $typeDiagnostic='ready: shared TYPE header ('+$containers.Count+')'
             } else { $typeDiagnostic='TYPE header not resolved ('+$containers.Count+')' }
         } elseif ($candidates.Count -gt 1) { $typeDiagnostic='TYPE model button ambiguous ('+$candidates.Count+')' }
     }
-    if ($sel -ge 0 -and $names[$sel] -eq 'AMP' -and $knownModel -and (!$model -or !$ampMap.PSObject.Properties[$model])) { $model=$knownModel; $script:modelElement=$knownElement }
+    if ($sel -ge 0 -and $names[$sel] -eq 'AMP' -and $knownModel -and (!$model -or !$ampMap.PSObject.Properties[$model])) { $model=$knownModel; $modelElement=$knownElement }
     $controls=@()
     $pitchLabels=@()
     if ($sel -ge 0 -and $names[$sel] -eq 'PIT' -and $anchor) {
@@ -294,6 +303,7 @@ function Snapshot {
     }
     if ($anchor -and $sel -ge 0) {
         foreach ($e in $nodes) {
+            if ($Ahead -and $Ahead.IsCompleted) { return @{yielded=$true} }
             $c=$e.Cached
             if ($c.IsOffscreen) { continue }
             # Disabled controls still occupy their original parameter slots.
@@ -368,9 +378,10 @@ function Snapshot {
     # Track the selected parameter section for every block, not only AMP.
     # Never carry a disabled placeholder over to another model or section.
     $section=$null; $sectionButtons=@(); $activeSections=@()
-    $script:sectionElement=$null
+    $sectionElement=$null
     if ($sel -ge 0 -and $anchor) {
         foreach ($button in $namedButtons) {
+            if ($Ahead -and $Ahead.IsCompleted) { return @{yielded=$true} }
             $c=$button.Cached; $r=$c.BoundingRectangle
             if ($r.Top -ge $anchor.Bottom -and $r.Left -le $anchor.Left -and $r.Right -gt $anchor.Left) {
                 $tab=Pattern $button ([TogglePattern]::Pattern)
@@ -381,15 +392,15 @@ function Snapshot {
             }
         }
         if ($activeSections.Count -eq 1) {
-            $script:sectionElement=$activeSections[0]
-            $section=$script:sectionElement.Cached.Name
+            $sectionElement=$activeSections[0]
+            $section=$sectionElement.Cached.Name
         } elseif (!$sectionButtons.Count) { $section='__single__' }
         if ($names[$sel] -eq 'AMP') {
             foreach ($button in $namedButtons) {
                 $c=$button.Cached; $r=$c.BoundingRectangle
                 if ($c.Name -in 'Amp','GEQ','Cab','Extras' -and $r.Top -ge $anchor.Bottom -and $r.Left -le $anchor.Left -and $r.Right -gt $anchor.Left) {
                     $tab=Pattern $button ([TogglePattern]::Pattern)
-                    if ($tab -and $tab.Current.ToggleState -eq [ToggleState]::On) { $ampSection=$c.Name; $script:sectionElement=$button; break }
+                    if ($tab -and $tab.Current.ToggleState -eq [ToggleState]::On) { $ampSection=$c.Name; $sectionElement=$button; break }
                 }
             }
             if ($ampSection) { $section=$ampSection }
@@ -430,21 +441,32 @@ function Snapshot {
     if ($sel -ge 0 -and $null -ne $preset -and $identity -and $section) {
         $panelKey=ConvertTo-Json -InputObject @($proc[0].Id,$preset,$sel,$identity,$model,$section) -Compress
     }
-    $ordered=@(Merge-ParameterSlots $ordered $panelKey)
-    $ampPage=$ampPage -or $ordered.name -contains 'Gain' -or $ordered.name -contains 'Treble'
     $sceneCount=0;$channelCount=0
-    $script:scenePeer=$null
-    $script:channelPeer=$null
+    $scenePeer=$null
+    $channelPeer=$null
     foreach ($b in $namedButtons) {
+        if ($Ahead -and $Ahead.IsCompleted) { return @{yielded=$true} }
         $n=$b.Cached.Name;$r=$b.Cached.BoundingRectangle
         if (!$anchor -or $n -cnotmatch '^(S[1-4]|[A-D])$') { continue }
         $t=Pattern $b ([TogglePattern]::Pattern)
         if (!$t -or $t.Current.ToggleState -ne [ToggleState]::On) { continue }
-        if ($n.Length -eq 2 -and $r.Bottom -le $anchor.Top) { $script:scenePeer=$b; $sceneCount++ }
-        if ($n.Length -eq 1 -and $r.Top -ge $anchor.Bottom -and $r.Right -lt $anchor.Left) { $script:channelPeer=$b; $channelCount++ }
+        if ($n.Length -eq 2 -and $r.Bottom -le $anchor.Top) { $scenePeer=$b; $sceneCount++ }
+        if ($n.Length -eq 1 -and $r.Top -ge $anchor.Bottom -and $r.Right -lt $anchor.Left) { $channelPeer=$b; $channelCount++ }
     }
-    if ($channelCount -ne 1) { $script:channelPeer=$null }
-    if ($sceneCount -ne 1) { $script:scenePeer=$null }
+    if ($channelCount -ne 1) { $channelPeer=$null }
+    if ($sceneCount -ne 1) { $scenePeer=$null }
+    if ($Ahead -and $Ahead.IsCompleted) { return @{yielded=$true} }
+    $ordered=@(Merge-ParameterSlots $ordered $panelKey)
+    $ampPage=$ampPage -or $ordered.name -contains 'Gain' -or $ordered.name -contains 'Treble'
+    $script:editHandle=$editHandle
+    $script:presetElement=$presetElement
+    $script:modelElement=$modelElement
+    $script:typeElement=$typeElement
+    $script:typeCandidates=$typeCandidates
+    $script:typeLabelElement=$typeLabelElement
+    $script:sectionElement=$sectionElement
+    $script:scenePeer=$scenePeer
+    $script:channelPeer=$channelPeer
     $script:navButtons=$namedButtons
     $script:navAnchor=$anchor
     $script:editorRoot=$root
@@ -603,9 +625,20 @@ function Read-ActiveControl($cmd,$s) {
 if ($Inspect) { Snapshot; exit }
 if ($Mapper) { return }
 Report-Stage 'ready'
-while ($null -ne ($line=[Console]::ReadLine())) {
+$ahead=$null
+while ($true) {
+    if ($null -ne $ahead) {
+        $line=$ahead.GetAwaiter().GetResult()
+        $ahead=$null
+    } else {
+        $line=[Console]::ReadLine()
+    }
+    if ($null -eq $line) { break }
     try {
         $cmd=ConvertFrom-Json $line
+        # A wake-up never gets a second reply, even when it arrived after
+        # the scan's last checkpoint. The turn itself is still held by Node.
+        if ($cmd.op -eq 'yield') { continue }
         $validateStart=[Diagnostics.Stopwatch]::GetTimestamp()
         if ($cmd.op -eq 'visibleFeedback') {
             $s=Active-Layout $cmd
@@ -632,7 +665,16 @@ while ($null -ne ($line=[Console]::ReadLine())) {
             $cached.slot=$cached.selected
             if (Active-Layout $cached) { $s=$script:layout.Clone();$fast=$true }
         }
-        if (!$fast) { $s=Snapshot }
+        if (!$fast) {
+            if ($cmd.op -eq 'read' -and $cmd.idleScan -and $script:layout) {
+                $ahead=[AM4EditorInput]::ReadAhead()
+                $s=Snapshot -Ahead $ahead
+                if ($s.yielded) {
+                    [Console]::WriteLine('{"yielded":true}')
+                    continue
+                }
+            } else { $s=Snapshot }
+        }
         if ($cmd.op -eq 'select' -and $cmd.slot -in 0,1,2,3 -and $script:tiles[$cmd.slot]) {
             (Pattern $script:tiles[$cmd.slot] ([SelectionItemPattern]::Pattern)).Select()
             $s=Snapshot

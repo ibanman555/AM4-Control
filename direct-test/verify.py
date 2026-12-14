@@ -4,10 +4,10 @@ from pathlib import Path
 from package import root,base,digest,exe,stage,dist,installer,zip_add,raw
 assert __debug__ and sys.version_info>=(3,11)
 sys.stdout.reconfigure(encoding='utf-8',errors='replace')
-version='0.2.54.2'
+version='0.2.54.3'
 source=f'AM4-Control-Direct-Test-{version}-Source.zip'
 kit=f'AM4-Control-Direct-Test-{version}-Windows-x64.zip'
-mapper='AM4-Parameter-Mapper-0.2.0-Windows-x64.zip'
+mapper='AM4-Parameter-Mapper-0.2.0-Regression-Only-'+version+'.zip'
 win=sys.platform=='win32'
 report=['AM4 Control Direct Test '+version+' and Parameter Mapper 0.2.0','Automated validation only',platform.platform(),sys.version]
 def run(*args):
@@ -140,10 +140,11 @@ def main():
     print('Zlib',zlib.ZLIB_RUNTIME_VERSION)
     (dist/'HOST-TEST-RESULTS.txt').write_text('\n'.join(report)+'\n',encoding='utf8',newline='\n')
     # Keep system names, paths and elapsed times outside the sealed archives.
-    facts=['AM4 Direct Test 0.2.54.2 / Mapper 0.2.0    Automated package results',
+    facts=['AM4 Direct Test 0.2.54.3 / Mapper 0.2.0    Automated package results',
            'Security hold. No operating-system or hardware acceptance is implied.',
            'PASS baseline SHA-256, JavaScript syntax and profile checks (8 actions, 32 pages, 384 action instances).',
            'PASS Node portable regression suite, cold startup, channel confidence, stale turns, switch and direction tests.',
+           'PASS both long refresh tails, interrupted idle read, revalidation, active generation and hardware readback guards.',
            'PASS engine frame checksums, parser, physical-port filter, known captures, negative tests and log bounds.',
            'PASS 320 MB engine and 180 MB client limits, repeat sessions and logging disabled.',
            'PASS independent mapper evidence, wrong target, ambiguous candidates and restoration checks with synthetic samples.',

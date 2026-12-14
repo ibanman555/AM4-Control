@@ -32,6 +32,13 @@ On hardware, use a muted disposable copy of a preset
 3. Rotate four encoders, reverse rapidly and stop. There must be no continued
    movement, wrong block writes or jumps. Compare display values and meters.
    Retest Delay Time. NoAmp Bass Pre Drive is intentionally blocked.
+   On Shiver Clean, turn Gain for 10 seconds with quick reversals and repeat
+   with Bass. Pause 0.4 to 0.8 s between bursts, then pause 2 s and repeat.
+   Check the actual numbers on Edit as well as the deck and AM4. Look for
+   a lag after stopping, a stale jump or a missing first turn. Keep the logs
+   before reopening the profile. Independent readback can update the deck
+   even if Edit stalls. Inspect hardware_readback, editor_behind, readback_end,
+   refresh_release, layout_interrupt, layout_yielded and stale_turn records.
 4. Press dials 1/2 for channel, 3/4 for scene. Watch A-D on the tile against
    Edit and hardware during rapid changes and at rest. Confirm no stale writes
    while switching scenes, presets, models or pages. Check swipe, strip taps,
