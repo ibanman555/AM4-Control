@@ -39,19 +39,27 @@ partial class Editor
             Trace(FormattableString.Invariant($"x={group.Key}  {string.Join("  ",entries)}"));
         }
     }
-    static bool Owned(U.AutomationElement item,Peer list)
+    static string[] ChildIds(U.AutomationElement container)
     {
-        var parent=U.TreeWalker.RawViewWalker.GetParent(item);
-        for(int i=0;parent!=null && i<6;i++,parent=U.TreeWalker.RawViewWalker.GetParent(parent)){
-            if(Id(parent)==list.Id)return true;
-            if(parent.Current.ControlType==U.ControlType.List)return false;
-        }
-        return false;
+        U.AutomationElement[] nodes;
+        using(Request().Activate())nodes=Descendants(container);
+        return nodes.Where(n=>n.Cached.ControlType==U.ControlType.ListItem).Select(Id).ToArray();
+    }
+    void CheckItem(Surface now,GridShape grid,Cell cell)
+    {
+        var peer=grid.Items[cell];var item=now.Get(peer);
+        var list=now.Get(grid.ListOwner);
+        Check(Id(item)==peer.Id && item.Current.ControlType==U.ControlType.ListItem &&
+            now.Windows[peer.Id]==now.Windows[grid.ListOwner.Id] &&
+            list.Current.ProcessId==start.Pid && list.Current.IsEnabled && !list.Current.IsOffscreen &&
+            list.Current.BoundingRectangle==Bounds(list) && item.Current.ProcessId==start.Pid &&
+            item.Current.IsEnabled && item.Current.BoundingRectangle==Bounds(item) &&
+            item.Current.Name==Name(item),"TYPE list or item changed.");
     }
     GridShape ReadList(Surface before,Surface now,View source,bool verbose)
     {
         var added=now.Peers.Where(p=>!before.Nodes.ContainsKey(p.Id)).ToArray();
-        if(verbose)CaptureBounds(added);
+        if(verbose){CaptureBounds(added);Describe(before,now);}
         var grid=ListPicker.Match(added,source.Family,out listReason);
         if(grid==null)return null;
         if(verbose)Trace($"Reconstructed {grid.Count} actual TYPE items across {grid.Columns} columns with up to {grid.Rows} rows.");
@@ -69,11 +77,15 @@ partial class Editor
         var list=now.Get(grid.ListOwner);
         Check(list.Current.IsEnabled && !list.Current.IsOffscreen && list.Current.ProcessId==start.Pid,
             "Inactive TYPE list.");
-        var members=list.FindAll(U.TreeScope.Descendants,new U.PropertyCondition(U.AutomationElement.ControlTypeProperty,
-            U.ControlType.ListItem)).Cast<U.AutomationElement>().Select(Id).ToHashSet();
-        if(verbose)Trace($"List contains {members.Count} child item IDs. {grid.Items.Values.Count(p=>members.Contains(p.Id))} matching rectangles.");
-        Check(members.Count==grid.Count && members.SetEquals(grid.Items.Values.Select(p=>p.Id)),
-            $"List owns {members.Count} IDs. Expected the exact set of {grid.Count} entries.");
+        var members=ChildIds(list);
+        if(verbose)Trace($"List subtree exposed {members.Length} items. New peers in {added.Select(a=>now.Windows[a.Id]).Distinct().Count()} windows.");
+        if(members.Length==0){
+            var areas=added.Where(p=>p.Kind=="Custom" && p.Name=="" && p.Box==grid.ListOwner.Box).ToArray();
+            if(areas.Length==1)members=ChildIds(now.Get(areas[0]));
+            if(verbose)Trace($"Matching viewport peers {areas.Length}, subtree items {members.Length}.");
+        }
+        Check(ListPicker.Confirm(added,grid,inputs[0],now.Windows,members,out var method),method);
+        if(verbose)Trace($"TYPE membership by {method}. Checking a second snapshot.");
         if(verbose){
             var current=grid.Visible.Values.First();var item=now.Get(current);
             var far=now.Get(grid.Items[grid.All.Last()]);
@@ -192,7 +204,16 @@ partial class Editor
                 if(Picker(now)){
                     if(n>=2){
                         var list=ReadList(before,now,source,checking);
-                        if(list!=null){popup=new(now,list,[],before);break;}
+                        if(list!=null){
+                            Thread.Sleep(95);
+                            var repeat=last=Inspect(true);
+                            var second=ReadList(before,repeat,source,false);
+                            Check(ListPicker.Stable(list,second) &&
+                                now.Windows[list.ListOwner.Id]==repeat.Windows[second.ListOwner.Id],
+                                "TYPE entries or window changed between snapshots.");
+                            if(checking)Trace($"Stable TYPE window and {second.Count} identical item identities and positions.");
+                            popup=new(repeat,second,[],before);break;
+                        }
                         // Never treat a partial grid of accessible list items as
                         // an ordinary row menu, even when a name happens to match.
                         if(now.Peers.Any(p=>p.Kind=="List" && !before.Nodes.ContainsKey(p.Id)) &&
@@ -212,7 +233,7 @@ partial class Editor
                     LocalClick(source,node,false,"TYPE selector");
                 }
             }
-            if(checking || popup==null)Describe(before,last);
+            if((checking || popup==null) && capturedItems==0)Describe(before,last);
             if(popup==null){
                 if(listReason!=null)Trace(listReason);
                 var sizes=last.Peers.Where(p=>p.Kind=="Custom" && p.Name=="" && !before.Nodes.ContainsKey(p.Id))
@@ -244,6 +265,17 @@ partial class Editor
     {
         var board=popup.Grid;
         var state=popup.State;
+        var first=board.All.First(c=>board.Visible.ContainsKey(c));
+        var peer=state.Get(board.Visible[first]);
+        CheckItem(state,board,first);
+        Check(!peer.Current.IsOffscreen,"First visible TYPE entry reported off screen.");
+        Recheck(source);
+        if(Invoke(peer)!=null || Selectable(peer)!=null)
+            Trace("First visible TYPE entry exposes a selection action. No selection attempted.");
+        else {
+            var pt=Hit(peer,"first TYPE entry");
+            Trace($"First visible TYPE entry hit confirmed at {pt.X},{pt.Y}. No click issued.");
+        }
         var target=board.All.FirstOrDefault(c=>!board.Visible.ContainsKey(c));
         if(target==null){Trace("All list item centers are visible.");return;}
         var list=state.Get(board.ListOwner);
@@ -272,7 +304,10 @@ partial class Editor
                 Thread.Sleep(125);
                 var now=Inspect(true);
                 var next=ReadList(popup.Before,now,source,false);
-                if(board.SameLayout(next) && next.Visible.ContainsKey(target)){reached=true;break;}
+                if(board.SameLayout(next) && next.Visible.ContainsKey(target)){
+                    CheckItem(now,next,target);
+                    reached=true;break;
+                }
             }
         }finally{
             Recheck(source);
@@ -301,7 +336,10 @@ partial class Editor
                 var k=panel.Items.SingleOrDefault(x=>x.Enabled && x.Name==label && x.Kind=="toggle");
                 if(k==null){Trace(label+" unavailable.");continue;}
                 if(Toggle(k.Node)!=null || Invoke(k.Node)!=null)Trace(label+" supports an automation action.");
-                else {Hit(k.Node,label);Trace(label+" exact target confirmed without clicking.");}
+                else {
+                    var pt=Hit(k.Node,label);
+                    Trace($"{label} exact target confirmed without clicking. Bounds {Bounds(k.Node).ToString(Inv)}, hit {pt.X},{pt.Y}.");
+                }
             }catch(InvalidOperationException ex){Trace(ex.Message);}
             finally{Page(panel,s.Page);}
         }
@@ -349,7 +387,7 @@ partial class Editor
             if(!grid.Visible.ContainsKey(cell)){
                 if(grid.Items!=null){
                     var row=now.Get(grid.Items[cell]);
-                    Check(Owned(row,grid.ListOwner),"Different TYPE list before scrolling.");
+                    CheckItem(now,grid,cell);
                     var scroll=Pattern<U.ScrollPattern>(now.Get(grid.ListOwner),U.ScrollPattern.Pattern);
                     var itemScroll=Pattern<U.ScrollItemPattern>(row,U.ScrollItemPattern.Pattern);
                     if(scroll?.Current.HorizontallyScrollable==true)
@@ -371,8 +409,7 @@ partial class Editor
             Check(node.Current.ProcessId==start.Pid && node.Current.Name==Name(node) &&
                 node.Current.BoundingRectangle==Bounds(node) && node.Current.IsEnabled && !node.Current.IsOffscreen,
                 "TYPE cell moved.");
-            if(grid.Items!=null)Check(node.Current.ControlType==U.ControlType.ListItem &&
-                Owned(node,grid.ListOwner),"TYPE item changed owner.");
+            if(grid.Items!=null)CheckItem(now,grid,cell);
             else Check(node.Current.Name=="","Unexpected named cell.");
             Recheck(source);CancelPoint();
             if(grid.Items!=null && Invoke(node) is {} invoke)invoke.Invoke();

@@ -3,7 +3,7 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
     <AssemblyName>AM4-Parameter-Mapper</AssemblyName>
-    <Version>0.2.7.0</Version>
+    <Version>0.2.8.0</Version>
     <DefineConstants>$(DefineConstants);DESKTOP_MAPPER</DefineConstants>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>

@@ -7,6 +7,8 @@ interface IProbeUI
 {
     View Locked(View s);
     void Step(Knob p,int direction,Knob restore=null);
+    void SwitchWheel(View s,Knob p,int direction,bool restoring)
+        =>throw new InvalidOperationException("Switch wheel unavailable.");
 }
 partial class Editor : IProbeUI {}
 // Newest first. An old frame or a reply from a different parameter cannot
@@ -79,12 +81,25 @@ sealed class Probe(IProbeUI editor,Func<object,JsonElement> rpc,Action<int> wait
         return $"Layout mismatch. Expected {recipe.layout.Length}, found {active.Length}. Extra [{string.Join(", ",extra)}]. Missing [{string.Join(", ",missing)}].";
     }
     public bool Unsafe {get;private set;}
-    public void Restore(View s,Knob original,int d)
+    internal static bool SwitchRetry(JsonObject row,string key,string target,bool baseline)
+    {
+        var old=row["firstAttempt"];
+        return baseline && old!=null && (int?)row["attempt"]==2 &&
+            (string)row["conditional"]=="" && row["layoutIssue"]==null &&
+            (key,target) is (("GEQ|Off / On","58/133") or ("Extras|Out Boost","58/150")) &&
+            (string)old["identifier"]==(string)row["identifier"] && (string)old["value"]==(string)row["value"] &&
+            old["alternate"]==null && old["probe"]==null && old["layoutIssue"]==null &&
+            (string)old["reason"]=="No movement exposed by Edit." &&
+            old["beforeMidi"]?["sample"]?["latest"]!=null && old["beforeMidi"]["issue"]==null &&
+            (int?)old["changedMidi"]?["sample"]?["matches"]==0;
+    }
+    public void Restore(View s,Knob original,int d,bool wheel=false)
     {
         try {
             var now=editor.Locked(s).Find(original);
             if(!now.Same(original)){
-                editor.Step(now,-d,original);
+                if(wheel)editor.SwitchWheel(s,now,-d,true);
+                else editor.Step(now,-d,original);
                 wait(410);
                 now=editor.Locked(s).Find(original);
             }
@@ -101,11 +116,11 @@ sealed class Probe(IProbeUI editor,Func<object,JsonElement> rpc,Action<int> wait
         }
         return a.Count==3 && (a[1]-a[0])*(a[2]-a[0])>0;
     }
-    void Undo(View s,Knob original,int d)
+    void Undo(View s,Knob original,int d,bool wheel)
     {
         try {
             try {rpc(new{op="undo"});}
-            finally {Restore(s,original,d);}
+            finally {Restore(s,original,d,wheel);}
             wait(370);
             Check(editor.Locked(s).Find(original).Same(original),"Delayed movement after restoration.");
         } catch { Unsafe=true;throw; }
@@ -129,11 +144,22 @@ sealed class Probe(IProbeUI editor,Func<object,JsonElement> rpc,Action<int> wait
         Check(Layout(active).Order().SequenceEqual(Layout(s).Order()),"Layout changed before step.");
         Check(live.Same(original),"Control changed before step.");
         if(stopped())throw new OperationCanceledException();
+        bool special=s.Family=="AMP" && p.Kind=="toggle" && p.Side==0 &&
+            (s.Page,p.Name) is (("GEQ","Off / On") or ("Extras","Out Boost"));
+        bool wheel=special && SwitchRetry(row,s.Page+"|"+p.Name,recipe?.target,
+            beforeIssue==null && !previouslyMoved && attempt==2);
+        if(special){
+            row["editStep"]=wheel?"checked wheel":"switch action";
+            if(attempt==2 && !previouslyMoved && !wheel)
+                throw new InvalidOperationException("Switch retry skipped. First test or fresh baseline was inconclusive.");
+        }
         rpc(new{op="change"});
         string after;
         string[] changedLayout;
         try {
-            editor.Step(live,d);wait(420);
+            if(wheel)editor.SwitchWheel(s,live,d,false);
+            else editor.Step(live,d);
+            wait(420);
             var alt=editor.Locked(s);
             after=alt.Find(p).Value;
             if(recipe!=null)changeIssue=Observe(row,key,"changed",after,
@@ -143,7 +169,7 @@ sealed class Probe(IProbeUI editor,Func<object,JsonElement> rpc,Action<int> wait
             changedLayout=Layout(alt);
             row["alternateLayout"]=JsonSerializer.SerializeToNode(alt.Items.Where(x=>x.Enabled).Select(x=>x.Key));
             row["alternatePages"]=JsonSerializer.SerializeToNode(alt.Pages.Keys);
-        } finally { Undo(s,original,d); }
+        } finally { Undo(s,original,d,wheel); }
         if(recipe!=null)returnIssue=Observe(row,key,"returned",original.Value,
             beforeIssue==null && changeIssue==null?16:0);
         var restored=editor.Locked(s);

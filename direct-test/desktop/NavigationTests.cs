@@ -57,6 +57,22 @@ static partial class Checks
         Check(added.Count==262 && grid!=null && grid.Count==251 && grid.Rows==24 && grid.Columns==11 &&
               grid.All.Count()==251 && grid.All.Last()==new Cell(10,10) && grid.Visible.Count==120 &&
               !grid.Visible.ContainsKey(new Cell(10,10)) && grid.Close==null,"TYPE list recognition. "+why);
+        var window=added.ToDictionary(p=>p.Id,p=>"Edit");
+        var ids=grid.Items.Values.Select(p=>p.Id).ToArray();
+        bool Confirm(IEnumerable<Peer> peers,params string[] children)
+            =>ListPicker.Confirm(peers.ToArray(),grid,added[6],window,children,out _);
+        Check(Confirm(added,ids) && Confirm(added) &&
+            !Confirm(added,ids[..^1]) && !Confirm(added,ids[..^1].Append("foreign").ToArray()) &&
+            !Confirm(added.Where(p=>p.Id!="area")) &&
+            !Confirm(added.Where(p=>p.Id!="peer1")) &&
+            !Confirm(added.Append(added[9])),"Wrong scope for TYPE items.");
+        window["peer42"]="Other";
+        Check(!Confirm(added) && !Confirm(added,ids),"Mixed TYPE windows.");
+        window["peer42"]="Edit";
+        var repeated=ListPicker.Match(added.AsEnumerable().Reverse().ToArray(),"AMP",out _);
+        var replaced=ListPicker.Match(added.Select(p=>p.Id=="peer2"?p with{Id="new"}:p).ToArray(),"AMP",out _);
+        Check(ListPicker.Stable(grid,repeated) && !ListPicker.Stable(grid,replaced) &&
+            !ListPicker.Stable(grid,null),"TYPE snapshot mismatch.");
         var shifted=added.Select(p=>p.Kind=="ListItem"?p with{Box=new(p.Box.Left-1166,p.Box.Top,p.Box.Width,p.Box.Height)}:p).Reverse().ToArray();
         var scrolled=ListPicker.Match(shifted,"AMP",out _);
         Check(grid.SameLayout(scrolled) && scrolled.Visible[new(10,10)].Id=="peer250" &&
@@ -90,6 +106,18 @@ static partial class Checks
     static void NavigationTests(Recipe recipe)
     {
         AccessiblePickerTests();
+        var retry=JsonNode.Parse("""
+        {"attempt":2,"conditional":"","identifier":"a","value":"Off","firstAttempt":{
+            "identifier":"a","value":"Off","reason":"No movement exposed by Edit.",
+            "beforeMidi":{"sample":{"latest":{}}},"changedMidi":{"sample":{"matches":0}}}}
+        """).AsObject();
+        bool CanTry()=>Probe.SwitchRetry(retry,"GEQ|Off / On","58/133",true);
+        Check(CanTry() && Probe.SwitchRetry(retry,"Extras|Out Boost","58/150",true) &&
+            !Probe.SwitchRetry(retry,"GEQ|Off / On","58/150",true) &&
+            !Probe.SwitchRetry(retry,"GEQ|Off / On","58/133",false),"Switch retry scope.");
+        retry["identifier"]="other";Check(!CanTry(),"Replaced switch.");
+        retry["identifier"]="a";retry["firstAttempt"]["changedMidi"]["sample"]["matches"]=1;
+        Check(!CanTry(),"Repeated input despite MIDI movement.");
         foreach(var name in Editor.Families.Keys){
             var plan=Scan.Order(name,"Full");
             Check(plan.Length==19 && plan[0]==name && plan.Distinct().Count()==19 && Scan.Order(name,"Type").SequenceEqual(new[]{name}),

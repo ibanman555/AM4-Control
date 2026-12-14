@@ -123,6 +123,36 @@ record GridShape(Peer Close,RectangleF Viewport,RectangleF Canvas,int Columns,in
 static class ListPicker
 {
     public static int Expected(string family)=>family switch {"AMP"=>251,"DRV"=>78,"REV"=>79,_=>0};
+    // JUCE may expose rows beside the List, inside a coextensive Custom
+    // peer. Only a complete window delta can stand in for absent child links.
+    // Never substitute it for a partial or contradictory subtree.
+    public static bool Confirm(Peer[] added,GridShape grid,Peer search,
+        IReadOnlyDictionary<string,string> windows,string[] children,out string method)
+    {
+        method="Unconfirmed TYPE popup window or entries.";
+        var list=grid.ListOwner;
+        if(!windows.TryGetValue(list.Id,out string win) || string.IsNullOrEmpty(win) ||
+           added.Count(p=>p.Kind=="List")!=1 || added.Count(p=>p.Kind=="Edit")!=1 ||
+           !added.Contains(search) || search.Kind!="Edit" || !added.Contains(list) ||
+           added.Any(p=>!windows.TryGetValue(p.Id,out string id) || id!=win) ||
+           added.Select(p=>p.Id).Distinct().Count()!=added.Length)return false;
+        var rows=added.Where(p=>p.Kind=="ListItem").ToHashSet();
+        if(rows.Count!=grid.Count || !rows.SetEquals(grid.Items.Values))return false;
+        if(children.Length>0){
+            method="Conflicting TYPE subtree. Expected the complete set of item IDs.";
+            if(children.Length!=grid.Count || !children.ToHashSet().SetEquals(rows.Select(r=>r.Id)))return false;
+            method="complete subtree";
+            return true;
+        }
+        method="No single matching TYPE viewport in the editor window.";
+        if(added.Count(p=>p.Kind=="Custom" && p.Name=="" && p.Box==list.Box)!=1)return false;
+        method="same-window viewport";
+        return true;
+    }
+    public static bool Stable(GridShape first,GridShape next)
+        =>first.SameLayout(next) && first.ListOwner==next.ListOwner &&
+          first.Scroll==next.Scroll && first.Items.All(kv=>next.Items[kv.Key]==kv.Value);
+
     public static GridShape Match(IReadOnlyList<Peer> added,string family,out string reason)
     {
         reason="No compatible TYPE list.";

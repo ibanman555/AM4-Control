@@ -39,6 +39,9 @@ partial class Editor
             if(role is "Off / On" or "Out Boost"){
                 if(node.TryGetClickablePoint(out var pt) && r.Contains(pt))
                     points.Insert(0,((pt.X-r.Left)/r.Width,(pt.Y-r.Top)/r.Height));
+                // The caption is included in the switch rectangle. Prefer
+                // the switch body, still subject to the same hit test.
+                points.Insert(0,(.50,.70));
                 foreach(double y in new[]{.37,.44,.56,.63,.78,.84})
                     foreach(double x in new[]{.50,.42,.58})points.Add((x,y));
             }
@@ -98,18 +101,19 @@ partial class Editor
             "Edit did not accept the selection.");
     }
 
-    sealed record Surface(Peer[] Peers,Dictionary<string,E> Nodes)
+    sealed record Surface(Peer[] Peers,Dictionary<string,E> Nodes,Dictionary<string,string> Windows)
     {
         public E Get(Peer p)=>Nodes[p.Id];
     }
     Surface Inspect(bool geometry=false)
     {
         var items=new Dictionary<string,E>();
+        var windows=new Dictionary<string,string>();
         var peers=new List<Peer>();
         var filter=new PropertyCondition(E.ProcessIdProperty,start.Pid);
         foreach(E win in E.RootElement.FindAll(TreeScope.Children,filter)){
-            E[] all;
-            try{using(Request().Activate())all=Descendants(win);}
+            E[] all;string window;
+            try{window=Id(win);using(Request().Activate())all=Descendants(win);}
             catch(ElementNotAvailableException){continue;}
             foreach(var el in all){
                 try {
@@ -127,13 +131,17 @@ partial class Editor
                     var b=c.BoundingRectangle;
                     if(b.IsEmpty || b.Width<=0 || b.Height<=0)continue;
                     string id=Id(el);
-                    if(!items.TryAdd(id,el))continue;
+                    if(!items.TryAdd(id,el)){
+                        if(windows[id]!=window)windows[id]="";
+                        continue;
+                    }
+                    windows.Add(id,window);
                     peers.Add(new(id,c.ControlType.ProgrammaticName.Split('.').Last(),name,
                         new RectangleF((float)b.Left,(float)b.Top,(float)b.Width,(float)b.Height)));
                 }catch(ElementNotAvailableException){}
             }
         }
-        return new(peers.ToArray(),items);
+        return new(peers.ToArray(),items,windows);
     }
     static bool IsChoice(Peer r) => r.Name!="" && r.Kind is "ListItem" or "MenuItem" or "TreeItem" or "Button" or "RadioButton" or "DataItem";
     static string Parent(E node)=>Id(TreeWalker.ControlViewWalker.GetParent(node));
