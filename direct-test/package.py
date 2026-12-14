@@ -70,7 +70,7 @@ def stage_files(local):
         elif rel.endswith('.streamDeckProfile'):pass
         else:dest.write_bytes(data)
     for f in Path('client').iterdir():
-        if f.is_file() and f.suffix!='.cs':shutil.copyfile(f,stage/f.name)
+        if f.is_file() and f.suffix!='.cs':(stage/f.name).write_bytes(raw(f).replace(b'\r\n',b'\n'))
     ids=make_profile()
     if not local:
         f=Path('build')/exe
@@ -123,7 +123,7 @@ def package():
     dist.mkdir(exist_ok=True)
     dest=dist/installer
     with zipfile.ZipFile(dest,'w') as z:
-        for f in sorted(stage.rglob('*')):
+        for f in sorted(stage.rglob('*'),key=lambda p:p.relative_to(stage).as_posix()):
             if f.is_file():zip_add(z,f.relative_to(stage.parent).as_posix(),raw(f))
     with zipfile.ZipFile(dest) as z:
         assert not z.testzip()

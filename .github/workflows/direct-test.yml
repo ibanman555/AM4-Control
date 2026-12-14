@@ -34,9 +34,13 @@ jobs:
           try { $s=Get-MpComputerStatus -ErrorAction Stop } catch { Write-Host 'Defender unavailable on this runner. Security hold remains.'; return }
           if (!$s.AntivirusEnabled -or !$s.AMServiceEnabled) { Write-Host 'No active Defender service. Security hold remains.'; return }
           Write-Host ('Defender version ' + $s.AntivirusSignatureVersion)
-          $target=(Resolve-Path dist).Path
           $since=Get-Date
-          Start-MpScan -ScanType CustomScan -ScanPath $target -ErrorAction Stop
-          $hits=@(Get-MpThreatDetection | Where-Object { $_.InitialDetectionTime -ge $since -and ($_.Resources -join ' ') -like ('*'+$target+'*') })
-          if($hits.Count){throw 'Defender flagged the new build. Security hold remains.'}
+          foreach ($path in 'dist','build/mapper','build/extracted') {
+            $target=(Resolve-Path $path).Path
+            Start-MpScan -ScanType CustomScan -ScanPath $target -ErrorAction Stop
+            $hits=@(Get-MpThreatDetection | Where-Object { $_.InitialDetectionTime -ge $since -and ($_.Resources -join ' ') -like ('*'+$target+'*') })
+            if($hits.Count){throw 'Defender flagged the new build. Security hold remains.'}
+            Write-Host ("Scanned "+$path)
+          }
+          Get-FileHash dist/*.zip,dist/*.streamDeckPlugin | ForEach-Object { Write-Host ('Post-scan SHA256 ' + $_.Hash) }
           Write-Host 'Runner scan returned with no matching new detections. Prior archive remains under investigation.'
